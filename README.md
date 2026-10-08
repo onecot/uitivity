@@ -1,3 +1,5 @@
+# UITivity
+
 **UITivity** is a web platform that puts every UIT club and event in one place.
 
 Students discover clubs, apply to join, and register for events. Each registration generates a signed QR ticket. Organizers scan tickets at the door to check attendees in, and training points are awarded automatically after check-in. When an event is full, students join a waitlist and are promoted automatically if someone cancels. The system also warns about schedule conflicts, and organizers get a real-time dashboard of registrations and check-ins.
