@@ -10,9 +10,9 @@ datasource db {
 // uitivity_erd: https://drive.google.com/file/d/1fq4m4XkzUZtN8gMSINtp7Xgk2y9Ylc5q/view?usp=sharing
 
 enum Role {
-	STUDENT
-	STAFF
-	ADMIN
+  STUDENT
+  STAFF
+  ADMIN
 }
 
 model User {
@@ -21,12 +21,26 @@ model User {
   email        String   @unique @db.VarChar(191)
   passwordHash String   @map("password_hash") @db.VarChar(255)
   phone        String?  @db.VarChar(10)
-  role         Role			@default(STUDENT)
+  role         Role     @default(STUDENT)
   createdAt    DateTime @default(now()) @map("created_at")
 
-  memberships ClubMember[]
+  memberships     ClubMember[]
+  organizer       Organizer[]
+  departmentStaff DepartmentStaff[]
+  studentProfile  StudentProfile?
 
   @@map("users")
+}
+
+model StudentProfile {
+  userId    Int    @id @map("user_id")
+  studentId String @unique @map("student_id")
+
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trainingLogs  TrainingPointLog[]
+  registrations Registration[]
+
+  @@map("student_profiles")
 }
 
 model Club {
@@ -34,75 +48,141 @@ model Club {
   name      String   @db.VarChar(191)
   createdAt DateTime @default(now()) @map("created_at")
 
-  members ClubMember[]
+  members   ClubMember[]
+  organizer Organizer[]
 
   @@map("clubs")
 }
 
+model Department {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(191)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  organizer Organizer[]
+  staff     DepartmentStaff[]
+
+  @@map("departments")
+}
+
+model DepartmentStaff {
+  id           Int  @id @default(autoincrement())
+  userId       Int? @map("user_id")
+  departmentId Int? @map("department_id")
+
+  user       User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@map("department_staff")
+}
+
 enum MemberStatus {
-	PENDING
-	ACTIVE
-	LEFT
+  PENDING
+  ACTIVE
+  LEFT
 }
 
 model ClubMember {
-  id       Int       		@id @default(autoincrement())
-  clubId   Int       		@map("club_id")
-  userId   Int       		@map("user_id")
-  status   MemberStatus	@default(PENDING)
-  joinedAt DateTime? 		@map("joined_at")
-  leftAt   DateTime? 		@map("left_at")
+  id       Int          @id @default(autoincrement())
+  clubId   Int          @map("club_id")
+  userId   Int          @map("user_id")
+  status   MemberStatus @default(PENDING)
+  joinedAt DateTime?    @map("joined_at")
+  leftAt   DateTime?    @map("left_at")
 
   club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([clubId, userId])
   @@map("club_members")
-    provider    = "mysql"
 }
 
-enum EnventStatus {
-    DRAFT         @map("draft")
-    PUBLISHED     @map("published")
-    ONGOING       @map("ongoing")
-    ENDED         @map("ended")
-    CANCELLED     @map("cancelled")
+enum RegistrationStatus {
+  REGISTERED @map("registered")
+  WAITLISTED @map("waitlisted")
+  CANCELLED  @map("cancelled")
+  ATTENDED   @map("attended")
 }
 
-enum OrganizerType {
-    USER         @map("user")
-    CLUB         @map("club")
-    DEPARTMENT   @map("department")
+model Registration {
+  id          Int                @id @default(autoincrement())
+  userId      Int                @map("user_id")
+  eventId     Int                @map("event_id")
+  status      RegistrationStatus @default(REGISTERED)
+  qrToken     String             @unique @map("qr_token") @db.VarChar(255)
+  checkedInAt DateTime?          @map("checked_in_at")
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  student StudentProfile @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  event   Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventId])
+  @@map("registrations")
 }
 
-model Organizer {
-    id              Int              @id @default(autoincrement())
-    type            OrganizerType
-    userId          Int              @map("user_id")
-    clubId          Int              @map("club_id")
-    departmentId    Int              @map("department_id")
-    createdAt       DateTime         @default(now()) @map("created_at")
-
-    events Event[]
-
-    @@map("organizers")
+enum EventStatus {
+  DRAFT     @map("draft")
+  PUBLISHED @map("published")
+  ONGOING   @map("ongoing")
+  ENDED     @map("ended")
+  CANCELLED @map("cancelled")
 }
 
 model Event {
-    id                        Int               @id @default(autoincrement())
-    name                      String            
-    organizerId               Int               @map("organizer_id")
-    status                    EnventStatus      @default(DRAFT)
-    speaker                   String
-    startTime                 DateTime          @map("start_time")
-    endTime                   DateTime          @map("end_time")
-    location                  String            
-    trainingPoints            Int               @default(0) @map("training_points")
-    capacity                  Int              
-    registrationDeadline      DateTime          @map("registration_deadline")
-    createdAt                 DateTime          @default(now()) @map("created at")
+  id                   Int         @id @default(autoincrement())
+  name                 String
+  organizerId          Int         @map("organizer_id")
+  status               EventStatus @default(DRAFT)
+  speaker              String
+  startTime            DateTime    @map("start_time")
+  endTime              DateTime    @map("end_time")
+  location             String
+  trainingPoints       Int         @default(0) @map("training_points")
+  capacity             Int
+  registrationDeadline DateTime    @map("registration_deadline")
+  createdAt            DateTime    @default(now()) @map("created_at")
 
-    organizer Organizer @relation(fields: [organizerId], references: [id])
+  organizer         Organizer          @relation(fields: [organizerId], references: [id])
+  trainingPointLogs TrainingPointLog[]
+  registrations     Registration[]
 
-    @@map("events")
+  @@map("events")
+}
+
+enum OrganizerType {
+  USER       @map("user")
+  CLUB       @map("club")
+  DEPARTMENT @map("department")
+}
+
+model Organizer {
+  id           Int           @id @default(autoincrement())
+  type         OrganizerType
+  userId       Int?          @map("user_id")
+  clubId       Int?          @map("club_id")
+  departmentId Int?          @map("department_id")
+  createdAt    DateTime      @default(now()) @map("created_at")
+
+  club       Club?       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user       User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+  events     Event[]
+
+  @@map("organizers")
+}
+
+model TrainingPointLog {
+  id        Int      @id @default(autoincrement())
+  studentId Int      @map("student_id")
+  eventId   Int      @map("event_id")
+  points    Int      @default(0)
+  semester  String   @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  student StudentProfile @relation(fields: [studentId], references: [userId], onDelete: Cascade)
+  event   Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, eventId])
+  @@index([studentId, semester])
+  @@map("training_point_logs")
 }
