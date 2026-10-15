@@ -6,3 +6,49 @@ generator client {
 datasource db {
     provider    = "mysql"
 }
+
+enum EnventStatus {
+    DRAFT         @map("draft")
+    PUBLISHED     @map("published")
+    ONGOING       @map("ongoing")
+    ENDED         @map("ended")
+    CANCELLED     @map("cancelled")
+}
+
+enum OrganizerType {
+    USER         @map("user")
+    CLUB         @map("club")
+    DEPARTMENT   @map("department")
+}
+
+model Organizer {
+    id              Int              @id @default(autoincrement())
+    type            OrganizerType
+    userId          Int              @map("user_id")
+    clubId          Int              @map("club_id")
+    departmentId    Int              @map("department_id")
+    createdAt       DateTime         @default(now()) @map("created_at")
+
+    events Event[]
+
+    @@map("organizers")
+}
+
+model Event {
+    id                        Int               @id @default(autoincrement())
+    name                      String            
+    organizerId               Int               @map("organizer_id")
+    status                    EnventStatus      @default(DRAFT)
+    speaker                   String
+    startTime                 DateTime          @map("start_time")
+    endTime                   DateTime          @map("end_time")
+    location                  String            
+    trainingPoints            Int               @default(0) @map("training_points")
+    capacity                  Int              
+    registrationDeadline      DateTime          @map("registration_deadline")
+    createdAt                 DateTime          @default(now()) @map("created at")
+
+    organizer Organizer @relation(fields: [organizerId], references: [id])
+
+    @@map("events")
+}
