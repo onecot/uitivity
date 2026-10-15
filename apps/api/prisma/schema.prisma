@@ -1,9 +1,63 @@
 generator client {
-    provider    = "prisma-client"
-    output      = "../generated/prisma"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 
 datasource db {
+  provider = "mysql"
+}
+
+// uitivity_erd: https://drive.google.com/file/d/1fq4m4XkzUZtN8gMSINtp7Xgk2y9Ylc5q/view?usp=sharing
+
+enum Role {
+	STUDENT
+	STAFF
+	ADMIN
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String   @db.VarChar(191)
+  email        String   @unique @db.VarChar(191)
+  passwordHash String   @map("password_hash") @db.VarChar(255)
+  phone        String?  @db.VarChar(10)
+  role         Role			@default(STUDENT)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  memberships ClubMember[]
+
+  @@map("users")
+}
+
+model Club {
+  id        Int      @id @default(autoincrement())
+  name      String   @db.VarChar(191)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  members ClubMember[]
+
+  @@map("clubs")
+}
+
+enum MemberStatus {
+	PENDING
+	ACTIVE
+	LEFT
+}
+
+model ClubMember {
+  id       Int       		@id @default(autoincrement())
+  clubId   Int       		@map("club_id")
+  userId   Int       		@map("user_id")
+  status   MemberStatus	@default(PENDING)
+  joinedAt DateTime? 		@map("joined_at")
+  leftAt   DateTime? 		@map("left_at")
+
+  club Club @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@map("club_members")
     provider    = "mysql"
 }
 
