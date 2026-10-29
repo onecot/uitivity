@@ -1,8 +1,9 @@
 # UITivity — Project Spec (bản hiện hành)
 
-> **Trạng thái:** đang xây dựng schema database.
-> **Cập nhật:** 2026-10-15
+> **Trạng thái:** schema đã chốt, đủ 10 bảng — tiếp theo là Express API.
+> **Cập nhật:** 2026-10-29
 > **ERD gốc:** https://drive.google.com/file/d/1fq4m4XkzUZtN8gMSINtp7Xgk2y9Ylc5q/view?usp=sharing
+> **API contract:** `docs/api-contract.md` (endpoint + shape JSON, FE và BE cùng bám vào đây)
 
 > **Lưu ý:** `project spec.md` và `project features.md` là bản cũ, đã lệch với ERD hiện tại
 > (bản cũ có `club_categories`, `tags`, `notifications`; ERD mới thay bằng `departments`,
@@ -27,12 +28,15 @@ Hệ thống thay thế Facebook post + Google Forms rời rạc bằng một h�
 | DB | MySQL 8 |
 | ORM | Prisma 7 (datasource config qua `prisma.config.ts`, driver adapter `@prisma/adapter-mariadb`) |
 | API | Node.js + Express + Zod + JWT |
-| Frontend | React + Vite |
+| Frontend | React + Vite + React Router + Tailwind, `fetch`/`axios`, `qrcode.react` + `html5-qrcode`, `socket.io-client` |
 | Real-time | Socket.IO |
 | Test | Jest + Supertest |
 | Docs | Swagger tại `/api/docs` |
 | Repo | Monorepo, npm workspaces (`apps/api`, `apps/web`) |
 | Deploy | Docker cho API, FE trên Vercel/Netlify, DB managed |
+
+> FE chốt thêm: **không** dùng UI kit ở giai đoạn đầu (dựng component tự viết trên Tailwind), chỉ
+> thêm nếu thiếu thời gian. Trong lúc API chưa xong, FE chạy **MSW mock theo `docs/api-contract.md`**.
 
 ---
 
@@ -50,12 +54,14 @@ Hệ thống thay thế Facebook post + Google Forms rời rạc bằng một h�
 
 - `users.role` — quyền toàn hệ thống. `ADMIN` duyệt CLB được, `STUDENT` không.
 - `club_members.status` — tình trạng tham gia CLB của **một người cụ thể**.
+- `club_members.position` — chức vụ trong CLB (`MEMBER`/`OFFICER`/`OWNER`), **không** cấp quyền
+  hệ thống. Chỉ dùng để quyết định ai được duyệt đơn / sửa hồ sơ CLB / tạo sự kiện của CLB đó.
 
-Một người có thể là `STUDENT` ở `users.role` nhưng vẫn đứng tổ chức sự kiện của một CLB.
-Khi gán quyền phải kiểm tra `role`, không dùng `club_members.status` để suy ra quyền hệ thống.
+Một người có thể là `STUDENT` ở `users.role` nhưng vẫn là `OWNER` của một CLB.
+Khi gán quyền phải kiểm tra `role` **và** `club_members.position`, không dùng `status` để suy ra quyền.
 
-> **Chưa quyết định:** CLB có phân cấp chức vụ (officer/owner) không? Nếu có thì thêm `position` vào
-> `club_members`. Xem OQ-05.
+> **Đã chốt (OQ-05):** có phân cấp chức vụ. `position` thêm vào `club_members`.
+> API trả `viewer.canManage` để FE không phải tự suy quyền.
 
 ---
 
@@ -95,10 +101,22 @@ MySQL 8, quản lý bằng Prisma 7. Quy ước: cột và bảng viết `snake_
 **`student_profiles`**
 | PK | Cột | Kiểu | Ghi chú |
 |---|---|---|---|
-| PK/FK | `user_id` | Int | → `users.id`, quan hệ 1-1 |
-| | `student_id` | VarChar | **unique** (bắt buộc — xem OQ-01) |
+| PK/FK | `user_id` | Int | → `users.id`, quan hệ 1-1, xoá user → xoá hồ sơ |
+| | `student_id` | VarChar(20) | **unique**, bắt buộc (OQ-01) |
+| | `class_name` | VarChar(50), nullable | lớp sinh hoạt — dùng in danh sách điểm danh |
+| FK | `department_id` | Int, nullable | → `departments.id` (OQ-07) |
 
-**`clubs`**: `id`, `name`, `created_at`
+**`clubs`**
+| PK | Cột | Kiểu | Ghi chú |
+|---|---|---|---|
+| PK | `id` | Int | |
+| | `name` | VarChar(191) | |
+| | `description` | Text, nullable | |
+| | `logo_url` | VarChar(500), nullable | |
+| | `status` | Enum(`PENDING`,`APPROVED`,`REJECTED`) | default **`PENDING`** — admin duyệt |
+| | `created_at` | DateTime | |
+
+Ràng buộc nghiệp vụ: chỉ CLB `APPROVED` mới hiện trong danh sách công khai và mới được tạo sự kiện.
 
 **`departments`**: `id`, `name`, `created_at`
 
@@ -111,9 +129,13 @@ khóa chính composite `(user_id, department_id)`
 | PK | `id` | Int | |
 | | `type` | Enum(`USER`,`CLUB`,`DEPARTMENT`) | |
 | FK | `user_id` | Int, nullable | → `users.id` |
-| FK | `club_id` | Int, nullable | → `clubs.id` |
+| FK | `club_id` | Int, nullable | → `clubs.id`, xoá CLB → xoá organizer |
 | FK | `department_id` | Int, nullable | → `departments.id` |
 | | `created_at` | DateTime | |
+
+OQ-06: cả 3 FK đều nullable nên DB không chặn được dữ liệu sai (`type='CLUB'` mà `club_id` NULL).
+**Chốt:** validate ở tầng service — đúng 1 FK có giá trị và khớp `type`. API luôn trả
+`organizer: { type, id, name }` để FE không phụ thuộc shape DB.
 
 **`club_members`**
 | PK | Cột | Kiểu | Ghi chú |
@@ -122,6 +144,7 @@ khóa chính composite `(user_id, department_id)`
 | FK | `user_id` | Int | → `users.id` |
 | FK | `club_id` | Int | → `clubs.id` |
 | | `status` | Enum(`PENDING`,`ACTIVE`,`LEFT`) | default **`PENDING`** |
+| | `position` | Enum(`MEMBER`,`OFFICER`,`OWNER`) | default `MEMBER` (OQ-05) |
 | | `joined_at` | DateTime, nullable | set khi officer duyệt |
 | | `left_at` | DateTime, nullable | set khi rời CLB |
 
@@ -133,12 +156,14 @@ Xóa CLB → xóa luôn `club_members` (`ON DELETE CASCADE`).
 |---|---|---|---|
 | PK | `id` | Int | |
 | | `name` | VarChar(191) | |
+| | `description` | Text, nullable | |
+| | `cover_url` | VarChar(500), nullable | |
 | FK | `organizer_id` | Int | → `organizers.id` |
-| | `status` | Enum(`draft`,`published`,`ongoing`,`ended`,`cancelled`) | |
-| | `speaker` | VarChar, nullable | người diễn giả (xem OQ-04) |
+| | `status` | Enum(`DRAFT`,`PUBLISHED`,`ONGOING`,`ENDED`,`CANCELLED`) | default `DRAFT` |
+| | `speaker` | VarChar(191), nullable | tên người diễn giả nhập tay (OQ-04) |
 | | `start_time` | DateTime | **index** — truy vấn sự kiện theo khoảng thời gian |
 | | `end_time` | DateTime | |
-| | `location` | VarChar | |
+| | `location` | VarChar(191) | |
 | | `training_points` | Int | điểm cộng khi check-in |
 | | `capacity` | Int | số slot tối đa |
 | | `registration_deadline` | DateTime | |
@@ -150,27 +175,33 @@ Xóa CLB → xóa luôn `club_members` (`ON DELETE CASCADE`).
 | PK | `id` | Int | |
 | FK | `user_id` | Int | → `users.id` |
 | FK | `event_id` | Int | → `events.id` |
-| | `status` | Enum(`registered`,`waitlisted`,`cancelled`,`attended`) | xem OQ-02 |
-| | `qr_token` | VarChar, **unique** | vé QR ký, dùng 1 lần |
-| | `checked_in_at` | DateTime, nullable | |
+| | `status` | Enum(`REGISTERED`,`WAITLISTED`,`CANCELLED`) | default `REGISTERED` (OQ-02) |
+| | `qr_token` | VarChar(255), unique, nullable | null khi `WAITLISTED`/`CANCELLED` |
+| | `checked_in_at` | DateTime, nullable | **nguồn sự thật duy nhất** của "đã điểm danh" |
+| FK | `checked_in_by` | Int, nullable | → `users.id`, ai đã quét vé (OQ-09) |
 | | `created_at` | DateTime | |
 
 Ràng buộc: **unique `(user_id, event_id)`** — chặn đăng ký trùng.
 Index `(event_id, status)` — đếm số đăng ký / check-in cho dashboard BTC.
+`qr_token` nullable: MySQL cho phép nhiều NULL trên unique index nên vé chờ không đụng nhau.
 
 **`training_point_logs`**
 | PK | Cột | Kiểu | Ghi chú |
 |---|---|---|---|
 | PK | `id` | Int | |
-| FK | `student_id` | VarChar | → `student_profiles.student_id` |
+| FK | `student_id` | VarChar(20) | → `student_profiles.student_id` |
 | FK | `event_id` | Int | → `events.id` |
 | | `points` | Int | |
 | | `created_at` | DateTime | |
-| | `semester` | VarChar | format xem OQ-03 |
+| | `semester` | VarChar(10) | format `"2024-1"` (OQ-03) |
+
+Ràng buộc: **unique `(student_id, event_id)`** — một sự kiện chỉ cộng điểm 1 lần, kể cả khi
+endpoint check-in bị gọi 2 lần.
 
 > **Luật cộng điểm:** `events.training_points` là giá trị *cấu hình*. Khi check-in thành công,
 > copy giá trị đó vào `training_point_logs.points`. Tách 2 bảng là cố ý để khi admin đổi điểm của
 > sự kiện sau này, lịch sử điểm đã cấp không bị thay đổi theo. **Không coi 2 cột này là dữ liệu trùng.**
+> `semester` lấy theo `events.start_time` tại thời điểm check-in, không phải thời điểm bấm nút.
 
 ---
 
@@ -179,12 +210,16 @@ Index `(event_id, status)` — đếm số đăng ký / check-in cho dashboard B
 | Bảng | Index | Lý do |
 |---|---|---|
 | `users` | unique `email` | đăng nhập bằng email |
-| `student_profiles` | unique `student_id` | tra cứu theo mã SV (xem OQ-01) |
+| `student_profiles` | unique `student_id` | tra cứu theo mã SV; FK đích của `training_point_logs` |
 | `club_members` | unique `(user_id, club_id)` | chặn join trùng |
+| `club_members` | `(user_id, status)` | dựng menu "CLB của tôi" |
 | `registrations` | unique `(user_id, event_id)` | chặn đăng ký trùng |
-| `registrations` | unique `qr_token` | vé QR không trùng nhau |
+| `registrations` | unique `qr_token` | vé QR không trùng + tra vé lúc check-in |
 | `registrations` | `(event_id, status)` | dashboard BTC đếm đăng ký/check-in |
 | `events` | `(start_time)` | sắp xếp/lọc sự kiện theo thời gian |
+| `events` | `(organizer_id, status)` | danh sách "sự kiện của tôi" + lọc trạng thái |
+| `training_point_logs` | unique `(student_id, event_id)` | chặn cộng điểm 2 lần |
+| `training_point_logs` | `(semester)` | lọc báo cáo theo học kỳ |
 
 **Nguyên tắc:** chỉ thêm index khi đã biết câu query nào dùng tới. Thêm thừa làm chậm
 `INSERT`/`UPDATE` và tốn ổ cứng. Mỗi index phải trả lời được "lệnh query nào cần nó".
@@ -205,64 +240,49 @@ xuất báo cáo.
 |---|---|
 | Quét QR trên điện thoại cần HTTPS | deploy HTTPS ngay tuần 1, không để cuối |
 | Vượt capacity khi nhiều người đăng ký cùng lúc | transaction + row lock khi kiểm tra slot; unique `(user_id, event_id)` là lưới an toàn cuối |
-| QR bị sao chép | token ký, gắn `event_id`, dùng 1 lần |
+| QR bị sao chép | token ký, gắn `event_id`, dùng 1 lần (`checked_in_at` khác null là đã dùng) |
 | Demo trống | seed script: 5-6 CLB, 15+ sự kiện, 50+ user giả |
 | Scope phình | ăn P1 xong mới đụng P2 |
+| Schema chưa có field → trang FE trắng | đã rà trước khi viết FE, xem §8.2 |
 
 ---
 
-## 8. Open questions
+## 8. Quyết định đã chốt (2026-10-29)
 
-Các câu hỏi dưới đây **chưa có quyết định**. Cần chốt trước khi viết `schema.prisma` cho các
-bảng liên quan.
+### 8.1. Trả lời Open Questions
 
-### OQ-01. `student_profiles.student_id` có cần unique không? — **chặn**
-`training_point_logs.student_id` trỏ tới cột này. MySQL bắt buộc cột được tham chiếu phải có
-index unique, Prisma cũng từ chối quan hệ trỏ tới cột không unique. → **Phải `@unique`.**
-Cần xác nhận mã SV có thật sự là duy nhất toàn trường không.
+| OQ | Quyết định | Ghi chú triển khai |
+|---|---|---|
+| OQ-01 `student_id` unique | **Unique + bắt buộc** | `training_point_logs.student_id` trỏ tới cột này; MySQL + Prisma đều đòi index unique |
+| OQ-02 `attended` | **Bỏ `attended`**, suy ra từ `checked_in_at != null` | Một nguồn sự thật cho "đã điểm danh" |
+| OQ-03 `semester` | **`"2024-1"`** (năm bắt đầu – học kỳ), `VarChar(10)` | Không tách `year`/`term`; FE tự ghép nhãn |
+| OQ-04 `speaker` | **String nhập tay**, VarChar(191) nullable | Khách mời ngoài UIT không có tài khoản |
+| OQ-05 chức vụ CLB | **Thêm `club_members.position`** `MEMBER/OFFICER/OWNER`, default `MEMBER` | Kèm `viewer.canManage` ở API |
+| OQ-06 `organizers` | **Giữ bảng**, 3 FK nullable, validate ở service | API trả object chuẩn hoá `{ type, id, name }` |
+| OQ-07 khoa của SV | **Thêm `student_profiles.department_id`** nullable | Mở đường lọc "sự kiện của khoa em" (P2) |
+| OQ-08 quy ước enum | **SCREAMING_SNAKE_CASE cho tất cả** | Bỏ `@map` chữ thường ở `events.status`, `registrations.status`, `organizer.type` |
+| OQ-09 ai quét vé | **Thêm `registrations.checked_in_by`** nullable → `users.id` | Dashboard có cột "Điểm danh bởi" |
+| OQ-10 chống trùng lịch | **Giữ**, xử lý ở tầng API | Trả `409 SCHEDULE_CONFLICT` + danh sách sự kiện trùng; FE cho phép gửi lại `force=true` |
 
-### OQ-02. `registrations.status` có giữ giá trị `attended` không? — **chặn**
-Có `attended` *và* `checked_in_at` nghĩa là 2 nơi cùng nói "đã điểm danh". Lệch nhau thì báo cáo điểm
-sai. Chọn 1:
-- (a) bỏ `attended` khỏi enum, suy ra từ `checked_in_at != null` — *tao nghiêng về cách này*
-- (b) giữ `attended`, bỏ `checked_in_at`
+### 8.2. Field bổ sung ngoài ERD gốc
 
-### OQ-03. Format của `semester`?
-Đề xuất `"2024-1"` / `"2024-2"`. Cần chốt để lọc báo cáo theo học kỳ không bị lệch.
-Có cần lưu `year` và `term` tách riêng không?
+Thêm vì FE không dựng được trang nếu thiếu:
 
-### OQ-04. `events.speaker` là gì?
-Tên người diễn giả nhập tay (string), hay trỏ tới một `user`? Nếu trỏ `users` thì người ngoài UIT
-(khách mời) không có tài khoản → không lưu được. Đề xuất: string.
+| Bảng | Field | Dùng cho |
+|---|---|---|
+| `clubs` | `status`, `description`, `logo_url` | trang duyệt CLB (MUST #2), hồ sơ CLB, card danh sách |
+| `events` | `description`, `cover_url` | trang chi tiết sự kiện, card sự kiện |
+| `student_profiles` | `class_name`, `department_id` | danh sách điểm danh, hồ sơ SV |
+| `registrations` | `checked_in_by` | truy vết điểm danh |
+| `training_point_logs` | unique `(student_id, event_id)` | chặn cộng điểm 2 lần |
 
-### OQ-05. CLB có phân cấp chức vụ (officer/owner) không?
-`club_members` hiện chỉ có `status`, chưa có `position`. Nếu cần phân quyền "officer của CLB này
-được duyệt đơn" thì thêm cột `position`. Chốt sớm vì ảnh hưởng logic duyệt đơn.
+### 8.3. Quy ước API (chi tiết ở `docs/api-contract.md`)
 
-### OQ-06. `organizers` — ràng buộc chưa được bảo vệ ở tầng DB
-Cấu trúc `type` enum + 3 FK nullable cho phép dữ liệu sai: `type='CLUB'` nhưng `club_id` NULL,
-hoặc cả 3 FK đều NULL, hoặc cả 3 đều có giá trị. MySQL không có CHECK constraint được Prisma hỗ trợ
-một cách tự nhiên. Cân nhắc:
-- (a) giữ nguyên, validate ở tầng code — dễ sót
-- (b) bỏ bảng `organizers`, cho `events` mang luôn 3 FK nullable — đơn giản hơn
-
-### OQ-07. Sinh viên thuộc khoa nào?
-`student_profiles` không có `department_id`. `department_staff` chỉ gắn giảng viên/nhân viên vào
-khoa. Nếu cần tính năng "sự kiện của khoa em" hoặc lọc theo khoa thì phải thêm `department_id`
-vào `student_profiles`.
-
-### OQ-08. Quy ước viết enum — hoa hay thường
-Hiện không nhất quán: `role`, `MemberStatus`, `type` viết HOA; `events.status`,
-`registrations.status` viết thường. MySQL lưu đúng chuỗi khai báo nên chạy được, nhưng dễ nhầm khi
-đọc log. Chọn 1 quy ước cho toàn bộ project.
-
-### OQ-09. Check-in: có cần lưu ai quét không?
-Nếu cần truy vết "officer nào đã quét vé này" thì phải thêm `checked_in_by` (→ `users.id`) hoặc
-tách bảng `check_ins`. Chưa có trong ERD hiện tại.
-
-### OQ-10. Có chống trùng lịch không?
-Spec cũ có nhắc cảnh báo khi đăng ký 2 sự kiện trùng giờ. Có giữ tính năng này không? Nếu có thì
-logic ở tầng API, không cần đổi schema.
+- Base `/api` (không version ở path) để không đụng `/api/docs`.
+- Envelope: `{ data }` / `{ error: { code, message, details } }`.
+- Auth: access token 15m + refresh 7d, trả trong body; FE lưu `localStorage` (đánh đổi đã chấp nhận).
+- Mọi response `club`/`event` trả kèm `viewer` (`canManage`, `canRegister`, `myMembership`,
+  `myRegistration`) thay vì để FE tự suy quyền.
 
 ---
 
@@ -271,13 +291,12 @@ logic ở tầng API, không cần đổi schema.
 - [x] Chốt tech stack, khởi tạo monorepo
 - [x] Dựng Prisma 7 + MySQL, config chạy được (`prisma.config.ts`, driver adapter)
 - [x] Viết `users`, `clubs`, `club_members` + migration
-- [ ] Sửa migration default `club_members.status` (đang còn `ACTIVE` thay vì `PENDING`)
-- [ ] Viết `departments`, `organizers` (cần OQ-06)
-- [ ] Viết `student_profiles`, `department_staff` (cần OQ-01, OQ-07)
-- [ ] Viết `events` (cần OQ-04, OQ-08)
-- [ ] Viết `registrations` (cần OQ-02, OQ-09)
-- [ ] Viết `training_point_logs` (cần OQ-03)
+- [x] Sửa default `club_members.status` về `PENDING`
+- [x] Chốt 10 Open Questions (§8.1) + bổ sung field FE cần (§8.2)
+- [x] Chốt API contract (`docs/api-contract.md`)
+- [x] Viết đủ 10 bảng trong `schema.prisma` + migration `20261029120000_full_schema_and_oq_decisions`
+- [ ] Chạy `prisma migrate dev` khi MySQL lên để xác nhận migration replay được từ đầu
 - [ ] Seed script
 - [ ] Express server + auth
 - [ ] Swagger
-- [ ] React frontend
+- [ ] React frontend (khung app → UI kit → 3 vertical slice, xem lộ trình ở `docs/api-contract.md` §6)
