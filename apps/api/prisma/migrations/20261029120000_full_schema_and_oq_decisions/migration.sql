@@ -1,13 +1,13 @@
--- Bảng còn thiếu + các field FE cần (docs/uitivity-spec.md §8, docs/api-contract.md §0).
--- Sinh bằng: npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script
--- rồi cắt bỏ 3 bảng đã có (users, clubs, club_members) thành ALTER.
+-- Missing tables + fields needed by the frontend (docs/uitivity-spec.md §8).
+-- DDL generated with: prisma migrate diff --from-empty --to-schema, then
+-- users/clubs/club_members converted to ALTER (already exist).
 
--- AlterTable: bổ sung field cho hồ sơ CLB + duyệt CLB (MUST #2)
+-- AlterTable
 ALTER TABLE `clubs` ADD COLUMN `description` TEXT NULL,
     ADD COLUMN `logo_url` VARCHAR(500) NULL,
     ADD COLUMN `status` ENUM('PENDING', 'APPROVED', 'REJECTED') NOT NULL DEFAULT 'PENDING';
 
--- AlterTable: OQ-05 position; sửa default status về PENDING (migration cũ để ACTIVE)
+-- AlterTable
 ALTER TABLE `club_members` ADD COLUMN `position` ENUM('MEMBER', 'OFFICER', 'OWNER') NOT NULL DEFAULT 'MEMBER',
     MODIFY `status` ENUM('PENDING', 'ACTIVE', 'LEFT') NOT NULL DEFAULT 'PENDING';
 

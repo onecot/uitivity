@@ -7,9 +7,8 @@ datasource db {
   provider = "mysql"
 }
 
-// uitivity_erd: https://drive.google.com/file/d/1fq4m4XkzUZtN8gMSINtp7Xgk2y9Ylc5q/view?usp=sharing
-// Quyết định đã chốt: docs/uitivity-spec.md §8 — API contract: docs/api-contract.md
-// Quy ước enum: SCREAMING_SNAKE_CASE cho toàn bộ (OQ-08).
+// ERD: https://drive.google.com/file/d/1fq4m4XkzUZtN8gMSINtp7Xgk2y9Ylc5q/view?usp=sharing
+// Decisions: docs/uitivity-spec.md §8
 
 enum Role {
   STUDENT
@@ -36,8 +35,7 @@ model User {
   @@map("users")
 }
 
-// OQ-01: student_id bắt buộc unique (training_point_logs trỏ tới cột này).
-// OQ-07: department_id nullable — mở đường cho "sự kiện của khoa em".
+// student_id is unique because training_point_logs references it.
 model StudentProfile {
   userId       Int     @id @map("user_id")
   studentId    String  @unique @map("student_id") @db.VarChar(20)
@@ -75,7 +73,7 @@ model DepartmentStaff {
   @@map("department_staff")
 }
 
-// MUST #2 "admin duyệt CLB mới" — cần status, nếu không thì không có trang duyệt.
+// Only APPROVED clubs are public and may create events.
 enum ClubStatus {
   PENDING
   APPROVED
@@ -102,7 +100,7 @@ enum MemberStatus {
   LEFT
 }
 
-// OQ-05: phân cấp chức vụ trong CLB, tách khỏi users.role.
+// Club-level role, separate from users.role.
 enum ClubPosition {
   MEMBER
   OFFICER
@@ -132,8 +130,7 @@ enum OrganizerType {
   DEPARTMENT
 }
 
-// OQ-06: giữ bảng, 3 FK nullable, validate "đúng 1 FK khớp type" ở tầng service.
-// API luôn trả organizer:{type,id,name} để FE không phụ thuộc shape DB.
+// Exactly one FK must match `type`; enforced in the service layer.
 model Organizer {
   id           Int           @id @default(autoincrement())
   type         OrganizerType
@@ -166,7 +163,7 @@ model Event {
   coverUrl             String?     @map("cover_url") @db.VarChar(500)
   organizerId          Int         @map("organizer_id")
   status               EventStatus @default(DRAFT)
-  // OQ-04: string nhập tay, khách mời ngoài UIT không có tài khoản.
+  // Free text; guest speakers have no account.
   speaker              String?     @db.VarChar(191)
   startTime            DateTime    @map("start_time")
   endTime              DateTime    @map("end_time")
@@ -186,7 +183,7 @@ model Event {
   @@map("events")
 }
 
-// OQ-02: bỏ `attended` — "đã điểm danh" suy ra từ checked_in_at != null.
+// "Attended" is derived from checked_in_at, not stored as a status.
 enum RegistrationStatus {
   REGISTERED
   WAITLISTED
@@ -198,10 +195,10 @@ model Registration {
   userId      Int                @map("user_id")
   eventId     Int                @map("event_id")
   status      RegistrationStatus @default(REGISTERED)
-  // null khi WAITLISTED/CANCELLED; MySQL cho phép nhiều NULL trên unique index.
+  // Null while waitlisted or cancelled.
   qrToken     String?            @unique @map("qr_token") @db.VarChar(255)
   checkedInAt DateTime?          @map("checked_in_at")
-  // OQ-09: truy vết ai đã quét vé.
+  // Who scanned the ticket.
   checkedInBy Int?               @map("checked_in_by")
   createdAt   DateTime           @default(now()) @map("created_at")
 
@@ -219,14 +216,14 @@ model TrainingPointLog {
   studentId String   @map("student_id") @db.VarChar(20)
   eventId   Int      @map("event_id")
   points    Int
-  // OQ-03: format "2024-1" (năm học bắt đầu - học kỳ).
+  // Format: "2024-1" (start year - term).
   semester  String   @db.VarChar(10)
   createdAt DateTime @default(now()) @map("created_at")
 
   student StudentProfile @relation(fields: [studentId], references: [studentId])
   event   Event          @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
-  // Lưới an toàn: 1 sự kiện chỉ cộng điểm 1 lần cho 1 sinh viên.
+  // One event awards points only once per student.
   @@unique([studentId, eventId])
   @@index([semester])
   @@map("training_point_logs")
