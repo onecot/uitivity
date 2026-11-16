@@ -1,11 +1,18 @@
 # UITivity — API Contract (FE ⇄ BE)
 
 > **Trạng thái:** đã chốt 2026-10-29 (FE duyệt; B đọc lại trước khi viết API).
-> **Cập nhật:** 2026-10-29
-> **Nguồn chuẩn:** `docs/uitivity-spec.md` (schema) + `docs/archive/project features.md` (tính năng).
+> **Cập nhật:** 2026-10-29 (skeleton note 2026-11-16)
+> **Nguồn chuẩn:** `docs/uitivity-spec.md` (schema).
 > **Mục đích:** một file để FE và BE cùng bám. FE dựng **MSW mock theo đúng file này** → khi API thật
 > xong chỉ đổi base URL, không sửa UI. Swagger (`/api/docs`) là bản máy đọc được, file này là bản
 > người đọc + các quyết định kèm theo. Có thể import file này/Swagger vào Postman để test tay.
+>
+> **Skeleton note (2026-11-16):** the repository was rebuilt backend-first. The
+> base path is now `/api/v1` (health is `GET /api/v1/health`), the frontend is a
+> bare React + Vite template (no MSW, no Tailwind), and `registrations` is no
+> longer unique on `(event_id, user_id)` — the enforced rule is in `AGENTS.md`.
+> Envelopes, error codes and pagination below are unchanged and remain the
+> contract.
 
 ---
 
