@@ -3,9 +3,11 @@
 > **Trạng thái:** đã chốt 2026-10-29 (FE duyệt; B đọc lại trước khi viết API).
 > **Cập nhật:** 2026-10-29 (skeleton note 2026-11-16)
 > **Nguồn chuẩn:** `docs/uitivity-spec.md` (schema).
-> **Mục đích:** một file để FE và BE cùng bám. FE dựng **MSW mock theo đúng file này** → khi API thật
-> xong chỉ đổi base URL, không sửa UI. Swagger (`/api/docs`) là bản máy đọc được, file này là bản
-> người đọc + các quyết định kèm theo. Có thể import file này/Swagger vào Postman để test tay.
+> **Purpose:** shared frontend/backend API expectations. Swagger (`/api/docs`)
+> is the machine-readable version; this file is the human-readable contract and
+> decision log. Frontend routes and presentation notes below are historical
+> integration examples from the removed product UI, not implementation work for
+> the current skeleton. JSON payloads remain API reference material.
 >
 > **Skeleton note (2026-11-16):** the repository was rebuilt backend-first. The
 > base path is now `/api/v1` (health is `GET /api/v1/health`), the frontend is a
@@ -88,7 +90,7 @@ người đang xem** dưới dạng `viewer` — FE không tự suy quyền từ
 
 ---
 
-## 2. Enum & nhãn tiếng Việt (FE dùng trực tiếp)
+## 2. Enum values & Vietnamese labels (historical frontend reference)
 
 ```ts
 export const ROLE_LABEL = {
@@ -377,7 +379,7 @@ waitlisted row in that transaction.
 
 ---
 
-## 6. Ma trận route FE ↔ endpoint
+## 6. Historical frontend route ↔ endpoint matrix (removed UI; reference only)
 
 | Route FE | Màn hình | Endpoint |
 |---|---|---|
@@ -406,5 +408,6 @@ waitlisted row in that transaction.
       `student_profiles.class_name`/`department_id`, `registrations.checked_in_by`.
 - [x] 10 OQ ở **§0.1** — đã chốt.
 - [x] Base path `/api` (không phải `/api/v1`) → không đụng `/api/docs`.
-- [ ] B xác nhận thứ tự endpoint làm trước → FE dựng MSW + slice theo đúng thứ tự đó.
+- [ ] Confirm endpoint implementation order before each backend slice. Auth is
+      planned in `docs/plans/slice-2-auth.md` and awaits approval.
 - [ ] Chạy `prisma migrate dev` khi MySQL lên để xác nhận migration mới replay được từ đầu.
