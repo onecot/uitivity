@@ -181,9 +181,21 @@ Xóa CLB → xóa luôn `club_members` (`ON DELETE CASCADE`).
 | FK | `checked_in_by` | Int, nullable | → `users.id`, ai đã quét vé (OQ-09) |
 | | `created_at` | DateTime | |
 
-Ràng buộc: **unique `(user_id, event_id)`** — chặn đăng ký trùng.
-Index `(event_id, status)` — đếm số đăng ký / check-in cho dashboard BTC.
-`qr_token` nullable: MySQL cho phép nhiều NULL trên unique index nên vé chờ không đụng nhau.
+**Constraint:** unique `(user_id, event_id)` permits one row per student per event.
+Re-registering after `CANCELLED` updates that row: set `REGISTERED` or `WAITLISTED`,
+generate a new `qr_token` only for `REGISTERED` (NULL when waitlisted), and reset
+`created_at`, `checked_in_at`, and `checked_in_by`. An existing `REGISTERED` or
+`WAITLISTED` row, including one already checked in, returns 409. If concurrent
+requests from the same user cause Prisma `P2002`, the API also returns 409.
+Trade-off: cancellation/re-registration history is discarded.
+
+This unique index **does not enforce capacity**. In one transaction, the service
+locks the event with `SELECT ... FOR UPDATE`, counts `REGISTERED` tickets (including
+checked-in tickets), then chooses `REGISTERED` or `WAITLISTED`. Cancelling a
+`REGISTERED` ticket promotes the oldest waitlisted row in the same transaction.
+
+Index `(event_id, status)` supports organizer counts for registrations/check-ins.
+`qr_token` is nullable: MySQL permits multiple NULLs in a unique index.
 
 **`training_point_logs`**
 | PK | Cột | Kiểu | Ghi chú |

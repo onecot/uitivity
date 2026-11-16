@@ -9,10 +9,10 @@
 >
 > **Skeleton note (2026-11-16):** the repository was rebuilt backend-first. The
 > base path is now `/api/v1` (health is `GET /api/v1/health`), the frontend is a
-> bare React + Vite template (no MSW, no Tailwind), and `registrations` is no
-> longer unique on `(event_id, user_id)` — the enforced rule is in `AGENTS.md`.
-> Envelopes, error codes and pagination below are unchanged and remain the
-> contract.
+> bare React + Vite template. `registrations` keeps unique `(user_id, event_id)`;
+> re-registration after cancellation updates the cancelled row. See
+> `docs/adr/001-registration-uniqueness.md`. Envelopes, error codes and pagination
+> below are unchanged and remain the contract.
 
 ---
 
@@ -246,6 +246,15 @@ export const REGISTRATION_STATUS_LABEL = {
 | GET | `/api/me/registrations` | đã đăng nhập | Vé của tôi (`scope=upcoming\|past`) |
 | GET | `/api/registrations/:id` | chính chủ | Chi tiết + `qrToken` |
 | DELETE | `/api/registrations/:id` | chính chủ | Hủy đăng ký |
+
+**Registration uniqueness:** a missing `(user_id, event_id)` row is created. A
+`CANCELLED` row is reused, with a fresh QR token for `REGISTERED`, a reset
+`createdAt`/`checkedInAt`, and `checkedInBy = null`; `WAITLISTED` keeps
+`qrToken = null`. An active or checked-in registration returns
+`409 ALREADY_REGISTERED`, as does a concurrent unique-index race (`P2002`).
+The unique index does not limit different students: capacity check and event
+row lock must share a transaction, and cancellation promotes the oldest
+waitlisted row in that transaction.
 
 `POST /api/events/:id/registrations`
 

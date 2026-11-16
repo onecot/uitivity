@@ -70,10 +70,12 @@ Settled decisions. Reuse them; do not redesign them.
 1. **`organizers` is polymorphic**: exactly one of `user_id`, `club_id`,
    `department_id` is set. MySQL cannot express that, so it is enforced in the
    service layer (reject zero or two-plus FKs) and covered by a test.
-2. **`registrations` has no unique `(event_id, user_id)`.** A student may
-   register again after cancelling. Duplicate active tickets are prevented in a
-   transaction: lock the event row, check for an existing
-   `REGISTERED`/`WAITLISTED` ticket, then insert.
+2. **`registrations` keeps unique `(user_id, event_id)`; re-registering after
+   cancellation updates the old row.** Active duplicates return 409, including
+   Prisma `P2002` from concurrent requests. Capacity is protected separately:
+   in one transaction, lock the event row, count seat-holding registrations,
+   then choose `REGISTERED` or `WAITLISTED`. Cancellation promotes the oldest
+   waitlisted row in the same transaction. See `docs/adr/001-registration-uniqueness.md`.
 3. **Training points are derived**: `SUM(training_point_logs.points)`. Never
    store a running total on `student_profiles` or `users`.
 4. **`registrations.qr_token`** is a crypto-random unique value
@@ -98,11 +100,8 @@ without asking first.
 
 ## Known TODOs
 
-- `prisma/schema.prisma` still has `@@unique([userId, eventId])` on
-  `registrations`, which contradicts constraint 2. A migration is pending the
-  owner's approval; until then, enforce constraint 2 in the service layer.
-- `prisma/seed.ts` does not exist yet; `docs/seed-data.md` is its spec.
-- `docs/api-contract.md` was written for a `/api` base path and a Tailwind + MSW
-  frontend. This skeleton uses `/api/v1` and a bare React template; the JSON
-  shapes still apply.
-- Auth, all business endpoints, Socket.IO and the UI are not implemented.
+- `backend/prisma/seed.ts` does not exist yet; `docs/seed-data.md` is its spec.
+- `docs/api-contract.md` still contains `/api` examples. The implemented base
+  path is `/api/v1`; the JSON shapes still apply.
+- Auth has a plan awaiting approval in `docs/plans/slice-2-auth.md`; all business
+  endpoints, Socket.IO and the product UI are not implemented.
