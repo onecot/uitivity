@@ -105,3 +105,5 @@ without asking first.
   path is `/api/v1`; the JSON shapes still apply.
 - Auth has a plan awaiting approval in `docs/plans/slice-2-auth.md`; all business
   endpoints, Socket.IO and the product UI are not implemented.
+- Application login rate limiting is deferred; add no dependency yet. Configure
+  host-level limiting at deployment or plan a separately approved follow-up.

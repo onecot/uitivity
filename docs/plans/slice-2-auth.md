@@ -29,7 +29,7 @@ Request, validated with Zod (`name`, `email`, `password`, `studentId` required;
   "phone": "0901234567", "studentId": "22520001" }
 ```
 
-`201` response (proposal: register also logs the student in):
+`201` response (register also logs the student in):
 
 ```json
 { "data": { "user": { "id": 1, "name": "Nguyen Van A", "email": "a@uit.edu.vn",
@@ -70,28 +70,29 @@ Request header: `Authorization: Bearer <accessToken>`; no body. `200` returns
 with the unique `studentId`; any failure rolls back both rows. Models accept the
 transaction client so neither service nor controller uses Prisma directly.
 
-Normalize email with trim + lowercase and trim MSSV before duplicate checks.
-Check email and MSSV first to return the precise 409 code, but do not rely on
-those checks for correctness: MySQL unique constraints close the concurrent
+Normalize email with trim + lowercase. Trim MSSV and require exactly eight digits
+with `/^\d{8}$/`; this rule applies only to `student_profiles.student_id`, not
+staff/admin accounts. Check email and MSSV first for precise 409 codes, but do
+not rely on those checks for correctness: MySQL unique constraints close the concurrent
 race. Translate Prisma `P2002` by its unique target to `EMAIL_TAKEN` or
 `STUDENT_ID_TAKEN`; never leave a user without its required profile.
 
 ## 3. Passwords and JWT
 
-- Use async `bcrypt.hash(password, 10)` and `bcrypt.compare`; cost **10** matches
-  `docs/seed-data.md` and the current environment default (change only if the
-  open cost question below is resolved differently). It deliberately adds work
-  to every password guess; it is not a rate limit.
+- Use async `bcrypt.hash` and `bcrypt.compare`. Fixed cost **10** matches
+  `docs/seed-data.md`; define `BCRYPT_COST = 10` once in `config/auth.ts` instead
+  of using an environment setting. It deliberately adds work to every password
+  guess; it is not a rate limit.
 - Zod rejects passwords over bcrypt's 72-byte input limit instead of allowing
   silent truncation. Never log request bodies, passwords, hashes, or tokens.
 - The login service fetches the hash internally but all outward model selects
   use a safe allowlist without `passwordHash`. For a nonexistent email, compare
   against a fixed dummy bcrypt hash to reduce the timing difference.
-- Sign `{ id: user.id, role: user.role }` using `env.JWT_SECRET`, HS256, and
-  `expiresIn: "1d"`; jsonwebtoken adds `iat`/`exp`. Do not put email, MSSV,
-  password material, or profile data in the token.
-- Remove the configurable `JWT_EXPIRES_IN=15m` setting so the one-day decision
-  has one source of truth. Tests create their own expired tokens independently.
+- Sign `{ id: user.id, role: user.role }` using `env.JWT_SECRET`, HS256, and the
+  fixed `ACCESS_TOKEN_TTL = "1d"` in `config/auth.ts`; jsonwebtoken adds
+  `iat`/`exp`. Do not put email, MSSV, password material, or profile data there.
+- Remove `JWT_EXPIRES_IN` and `BCRYPT_SALT_ROUNDS` environment settings so both
+  decisions have one source of truth. Tests create expired tokens independently.
 
 ## 4. Middleware order and errors
 
@@ -100,7 +101,9 @@ expiry, validates the decoded `{ id, role }`, and puts those safe claims on the
 request. `TOKEN_EXPIRED` maps to 401; all other verification failures map to
 `401 UNAUTHENTICATED`. `requireRole(...roles)` runs **after** `authenticate` and
 returns `403 FORBIDDEN` when authenticated claims lack every allowed role. If
-used without authentication, it fails closed with 401.
+used without authentication, it fails closed with 401. It trusts the signed JWT
+role and performs no per-request role query. Trade-off: role changes/revocation
+take effect only after re-login or token expiry, at most one day later.
 
 Public auth routes use validation only. `/me` uses `authenticate` then the
 controller. Future role-protected routes use `authenticate`, then
@@ -119,14 +122,15 @@ controller. Future role-protected routes use `authenticate`, then
 | `backend/src/routes/index.ts` (edit) | Mount the auth router at `/auth` |
 | `backend/src/middlewares/auth.ts` (new) | `authenticate` Bearer verification and `requireRole` authorization |
 | `backend/src/types/express.d.ts` (new) | Type the authenticated claims attached to Express requests |
-| `backend/src/config/env.ts` (edit) | Retain mandatory secret and bcrypt cost; remove configurable token TTL |
+| `backend/src/config/auth.ts` (new) | Export the fixed bcrypt cost 10 and access-token TTL `1d` |
+| `backend/src/config/env.ts` (edit) | Retain mandatory JWT secret; remove configurable token TTL and bcrypt cost |
 | `backend/src/config/swagger.ts` (edit) | Add Auth tag, three operations, request/safe-user schemas, bearer security, errors |
 | `backend/tests/auth.test.ts` (new) | Real HTTP integration tests for register/login/me against MySQL |
 | `backend/tests/auth.middleware.test.ts` (new) | Missing/expired tokens and role failure using a test-only Supertest route |
 | `backend/tests/helpers/auth.ts` (new) | Safe-user registration fixtures, token creation, and isolated test-data cleanup |
 | `backend/tests/setup-env.ts` (edit) | Keep test-only secret/database values; remove obsolete token TTL if present |
-| `backend/.env.example` (edit) | Document the required secret and remove `JWT_EXPIRES_IN` |
-| `.github/workflows/ci.yml` (edit) | Remove obsolete token TTL while keeping isolated MySQL and test secret |
+| `backend/.env.example` (edit) | Document the required secret; remove token TTL and bcrypt-cost settings |
+| `.github/workflows/ci.yml` (edit) | Remove obsolete token TTL/cost while keeping isolated MySQL and test secret |
 | `README.md` (edit) | Document auth environment and one-time creation/use of the local `uitivity_test` DB |
 | `docs/api-contract.md` (edit during implementation) | Replace retired refresh-flow auth text with the approved three-endpoint contract |
 | `docs/qa.md` (edit only at slice completion) | Append the approved questions below, not before implementation |
@@ -154,8 +158,9 @@ created by auth tests. Required cases:
 6. A Supertest-only route with `authenticate, requireRole("ADMIN")` returns 403
    `FORBIDDEN` for a signed `STUDENT` token and success for an `ADMIN` token; no
    production dummy admin route is added.
-7. Add validation cases for malformed payloads and confirm Swagger plus
-   typecheck, full Jest suite, and build before calling the slice complete.
+7. Add validation cases for malformed payloads, including non-eight-digit MSSV
+   (trim valid input first), then confirm Swagger plus typecheck, full Jest suite,
+   and build before calling the slice complete.
 
 ## 7. Security risks and handling
 
@@ -172,14 +177,20 @@ created by auth tests. Required cases:
   because no rate-limit dependency is approved; defer it explicitly. Before a
   public demo, use the selected host's edge limiter or approve a small follow-up
   limiter for `/auth/login`; bcrypt alone is insufficient.
-- **Stale roles/token theft:** a valid one-day token cannot be revoked and its
-  role can become stale. HTTPS is mandatory at deployment. The storage and
-  revocation trade-offs remain explicit questions below.
+- **Stale roles/token theft:** `requireRole` trusts the signed role for the
+  one-day token lifetime and does not query MySQL. This keeps authorization
+  simple, but a valid token cannot be revoked and role changes do not affect it
+  until re-login or expiry. HTTPS is mandatory at deployment.
+- **Later client storage:** the frontend will keep the access token in
+  `localStorage`, preserving login across reloads but exposing it to XSS. This is
+  an accepted trade-off for that later UI slice; Slice 2 only returns the token.
 
 ## 8. Early deployment immediately after auth
 
-1. Owner selects an API host (open question), nearby region, and Aiven MySQL
-   plan/region. Create a least-privilege application database user, not root.
+1. **TODO:** owner selects the host, nearby region, and public URL; nothing is
+   provisioned now. Default proposal: Aiven free MySQL (subject to availability),
+   Docker API on Render or Railway, and later frontend on Vercel. Then create a
+   least-privilege application database user, not root.
 2. Store production `DATABASE_URL`, a generated `JWT_SECRET`, and `NODE_ENV` in
    the host's secret manager. No production credentials or `.env` enter Git.
 3. Download the Aiven project CA when required and configure the Prisma MySQL
@@ -215,36 +226,35 @@ created by auth tests. Required cases:
    *Must mention:* Bearer parsing; `jwt.verify`; `{ id, role }`, `iat`, `exp`;
    one day; expired vs invalid codes; current safe user/profile; no hash.
 
-4. Why is `requireRole("ADMIN")` mounted after `authenticate`, and why does a
-   student receive 403 instead of 401?
-   *Must mention:* authentication establishes identity before authorization;
-   valid student identity lacks ADMIN; 401 unauthenticated vs 403 authenticated
-   but forbidden.
+4. Why is `requireRole("ADMIN")` mounted after `authenticate`, why does a
+   student receive 403, and what happens after an admin changes that student's
+   role?
+   *Must mention:* identity before authorization; valid student lacks ADMIN;
+   401 vs 403; requireRole trusts the signed JWT role without a DB query; role
+   changes/revocation wait for re-login or one-day expiry—the accepted trade-off.
 
-5. How do you test an expired token without waiting one day, and why must
-   registration duplicate handling still catch `P2002` after pre-checks?
-   *Must mention:* sign with a past expiry and run real verification; two creates
-   can pass pre-checks concurrently; DB unique constraint is final guard; map
-   unique target to the appropriate 409.
+5. How do you test an expired token, why must registration still catch `P2002`,
+   and where will the future frontend store its token?
+   *Must mention:* sign with a past expiry and run real verification; concurrent
+   creates can pass pre-checks; DB unique is the final guard; map unique target
+   to 409; client uses localStorage for persistence across reloads, accepting XSS
+   exposure; this does not change the Slice 2 backend.
 
-## 10. Open questions / owner decisions
+## 10. Locked owner decisions
 
-1. Should register return an access token immediately, as proposed and as the old
-   contract did, or return only the safe user and require a separate login?
-2. Keep bcrypt cost 10 for consistency with the seed spec, or raise it to 12 in
-   both auth and the seed spec after measuring CI/deploy latency?
-3. Is deferring application login rate limiting approved? If not, approve the
-   implementation/dependency approach before coding this slice.
-4. Is trusting the JWT role for its one-day lifetime acceptable when an admin
-   changes a role, or must `requireRole` re-read the current role from MySQL?
-5. For the later frontend, should the access token live in memory (lost on
-   reload) or `localStorage` (persists but is readable by XSS)? No refresh-token
-   fallback will be introduced.
-6. Trim + lowercase email and trim-but-preserve MSSV case are proposed. Should
-   MSSV instead be restricted to eight digits or normalized to uppercase?
-7. Which API host, Aiven cloud/region/plan, frontend origin, and public URL
-   should the deployment use? Provider credentials and spending remain owner's
-   decisions; this plan does not select or provision them.
+1. Register returns **201** with the safe user and access token; no second login.
+2. Bcrypt cost is **10**, defined once as a constant in `config/auth.ts`.
+3. Application rate limiting is deferred with no new dependency; it is tracked
+   in root `AGENTS.md` Known TODOs. Host-level limiting remains a deploy task.
+4. `requireRole` trusts the JWT role without querying MySQL. Trade-off accepted:
+   role changes/revocation apply only after re-login or one-day token expiry.
+5. The later frontend stores the token in `localStorage`: reload persistence in
+   exchange for XSS exposure. This records a future UI decision only.
+6. MSSV is trimmed and must match `/^\d{8}$/`, only for `student_profiles`.
+   Email is still trimmed and lowercased; staff/admin accounts need no MSSV.
+7. Host/region/URL remain deployment TODOs. Default proposal: Aiven free MySQL,
+   Docker API on Render or Railway, frontend on Vercel. No account or provider
+   configuration is created now.
 
 Reference checks: jsonwebtoken `verify` distinguishes `TokenExpiredError`;
 bcrypt documents async `hash`/`compare` and 72-byte truncation; Aiven documents
