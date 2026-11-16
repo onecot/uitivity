@@ -27,8 +27,10 @@ code. If an answer is shaky, that slice is not finished.
    *Must mention:* `errorHandler`, `{ error: { code, message, details } }`,
    status 409 vs a generic 500 with no internals leaked.
 
-5. Constraint: `registrations` must not be unique on `(event_id, user_id)`, but
-   the current schema still is. What breaks if someone relies on that index, and
-   why is the transaction the real guarantee?
-   *Must mention:* re-registration after cancel, race between two requests,
-   locked row + `REGISTERED`/`WAITLISTED` check before insert.
+5. `registrations` is unique on `(user_id, event_id)`. A student cancels and
+   registers again: what does the code do? And why does this unique index NOT
+   stop an event from being overbooked?
+   *Must mention:* update the cancelled row (new `qr_token`, reset
+   `checked_in_at`); duplicate active registration -> 409; unique only blocks
+   the same user twice; capacity needs a transaction + row lock on the event;
+   count active registrations before choosing REGISTERED vs WAITLISTED.
