@@ -26,4 +26,20 @@ export const registerSchema = z
   })
   .strict();
 
+const loginPasswordSchema = z
+  .string()
+  .min(1, "Password is required")
+  .refine(
+    (password) => Buffer.byteLength(password, "utf8") <= 72,
+    "Password must be at most 72 UTF-8 bytes",
+  );
+
+export const loginSchema = z
+  .object({
+    email: emailSchema,
+    password: loginPasswordSchema,
+  })
+  .strict();
+
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type LoginInput = z.infer<typeof loginSchema>;
