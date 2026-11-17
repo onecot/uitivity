@@ -1,6 +1,6 @@
 # Slice 2 plan — Authentication
 
-**Status:** proposed; implementation waits for owner approval.
+**Status:** implemented and reviewed through Milestone 2 on 2026-11-17.
 
 ## Scope and fixed decisions
 
