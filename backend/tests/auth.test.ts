@@ -7,6 +7,8 @@ import {
   makeRegisterPayload,
   newStudentId,
   removeAuthTestData,
+  signExpiredTestToken,
+  signTestToken,
   TEST_EMAIL_PREFIX,
 } from "./helpers/auth.ts";
 
@@ -175,5 +177,60 @@ describe("POST /api/v1/auth/login", () => {
         message: "Invalid email or password",
       },
     });
+  });
+});
+
+describe("GET /api/v1/auth/me", () => {
+  it("returns the current user and profile for a valid Bearer token", async () => {
+    const payload = makeRegisterPayload();
+    const registered = await register(payload);
+
+    const response = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${registered.body.data.accessToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({
+      id: registered.body.data.user.id,
+      email: payload.email,
+      role: "STUDENT",
+      studentProfile: { studentId: payload.studentId },
+    });
+    expect(JSON.stringify(response.body)).not.toMatch(/passwordHash|password_hash/);
+  });
+
+  it("returns 401 UNAUTHENTICATED when the token is missing or malformed", async () => {
+    const missing = await request(app).get("/api/v1/auth/me");
+    const malformed = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Authorization", "Bearer definitely-not-a-jwt");
+
+    expect(missing.status).toBe(401);
+    expect(missing.body.error.code).toBe("UNAUTHENTICATED");
+    expect(malformed.status).toBe(401);
+    expect(malformed.body.error.code).toBe("UNAUTHENTICATED");
+  });
+
+  it("returns 401 TOKEN_EXPIRED for a correctly signed but expired token", async () => {
+    const response = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${signExpiredTestToken("STUDENT", 1)}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      error: {
+        code: "TOKEN_EXPIRED",
+        message: "Access token has expired",
+      },
+    });
+  });
+
+  it("returns 401 UNAUTHENTICATED when the token owner no longer exists", async () => {
+    const response = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Authorization", `Bearer ${signTestToken("STUDENT", 999_999_999)}`);
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHENTICATED");
   });
 });

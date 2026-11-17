@@ -1,4 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
+import jwt from "jsonwebtoken";
+import type { Role } from "../../generated/prisma/client.ts";
+import { ACCESS_TOKEN_TTL, JWT_ALGORITHM } from "../../src/config/auth.ts";
+import { env } from "../../src/config/env.ts";
 import { prisma } from "../../src/config/prisma.ts";
 
 /** Every row created by auth tests carries this prefix and is safe to remove. */
@@ -25,6 +29,21 @@ export function makeRegisterPayload(overrides: Partial<RegisterPayload> = {}): R
     studentId: newStudentId(),
     ...overrides,
   };
+}
+
+export function signTestToken(role: Role = "STUDENT", id = 1): string {
+  return jwt.sign({ id, role }, env.JWT_SECRET, {
+    algorithm: JWT_ALGORITHM,
+    expiresIn: ACCESS_TOKEN_TTL,
+  });
+}
+
+export function signExpiredTestToken(role: Role = "STUDENT", id = 1): string {
+  return jwt.sign(
+    { id, role, exp: Math.floor(Date.now() / 1000) - 60 },
+    env.JWT_SECRET,
+    { algorithm: JWT_ALGORITHM },
+  );
 }
 
 export async function removeAuthTestData(): Promise<void> {
