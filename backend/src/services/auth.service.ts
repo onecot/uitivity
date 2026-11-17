@@ -47,6 +47,14 @@ function uniqueConflict(error: unknown): ApiError | null {
   return null;
 }
 
+export async function getCurrentUser(userId: number): Promise<userModel.PublicUser> {
+  const user = await userModel.findPublicUserById(userId);
+  if (!user) {
+    throw new ApiError(401, "UNAUTHENTICATED", "Account no longer exists");
+  }
+  return user;
+}
+
 export async function login(input: LoginInput): Promise<AuthResult> {
   const found = await userModel.findUserForLogin(input.email);
   const passwordMatches = await bcrypt.compare(
