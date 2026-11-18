@@ -43,7 +43,7 @@ keep-alive service just for this project.
 | Add validated `CORS_ORIGIN` and `DATABASE_SSL_CA` environment values in `config/env.ts` | Production must fail fast when the allowed frontend origin or database trust material is missing. |
 | Add a small exact-origin CORS middleware in `app.ts` | The Vercel origin differs from the Render API origin. Allow only `CORS_ORIGIN`, `Authorization`, and `Content-Type`, and answer preflight `OPTIONS`; do not use `*`. No new package is required. |
 | Pass TLS options to `PrismaMariaDb` in `config/prisma.ts` | The current adapter strips `DATABASE_URL` query parameters and opens no TLS configuration, so use `ssl: { ca, rejectUnauthorized: true }`; never disable certificate verification. |
-| Use `npm ci && npm run prisma:generate && npm run build`, then `node backend/dist/src/server.js` | Render starts from a clean checkout, so the generated Prisma client must be created before TypeScript builds. |
+| Use `npm ci --include=dev && npm run prisma:generate && npm run build`, then `node backend/dist/src/server.js` | `NODE_ENV=production` makes plain `npm ci` omit build tools (`prisma`, TypeScript); Render also needs a freshly generated Prisma client. |
 | Do **not** add a Dockerfile for Render | Render builds the repository directly with Node. A Dockerfile adds an image layer without removing any required step. Revisit only if the selected host cannot run `npm ci` and `npm run build` directly. |
 | Keep the current health response behavior | It is a liveness check; smoke tests must inspect `db: "up"` rather than only the HTTP status. |
 
