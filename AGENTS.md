@@ -56,6 +56,12 @@ npm run db:deploy        # prisma migrate deploy
 First run: `cp .env.example .env`, `cp backend/.env.example backend/.env`,
 `npm install`, `npm run db:up`, `npm run db:migrate`, `npm run dev`.
 
+Backend tests use a separate database; prepare it once while MySQL is running:
+```
+docker compose exec mysql mysql -uroot -ppass -e "CREATE DATABASE IF NOT EXISTS uitivity_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+DATABASE_URL=mysql://root:pass@127.0.0.1:3306/uitivity_test npm run db:deploy
+```
+
 ## Git flow
 
 - Branch `feat/<name>` off `main`; one slice per branch.
