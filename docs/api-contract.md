@@ -177,17 +177,22 @@ No `passwordHash` or `password_hash` ever appears in an API response.
 
 ### 3.2. Clubs
 
-| Method | Path | Quyền | Mô tả |
-|---|---|---|---|
-| GET | `/api/clubs` | public | Danh sách + tìm kiếm |
-| GET | `/api/clubs/:id` | public | Hồ sơ CLB + `viewer` |
-| POST | `/api/clubs` | STUDENT+ | Gửi đăng ký mở CLB (→ `PENDING`) |
-| PATCH | `/api/clubs/:id` | OWNER/ADMIN | Sửa hồ sơ CLB |
-| GET | `/api/clubs/:id/members` | public/OWNER | Thành viên; OWNER xem được `PENDING` |
-| POST | `/api/clubs/:id/join-requests` | STUDENT | Xin gia nhập (→ `PENDING`) |
-| PATCH | `/api/club-members/:id` | OWNER/OFFICER | Duyệt / từ chối / đổi chức vụ |
-| DELETE | `/api/club-members/:id` | chính chủ/OWNER | Rời CLB / xoá thành viên |
-| GET | `/api/me/clubs` | đã đăng nhập | CLB tôi tham gia (dựng menu "CLB của tôi") |
+| Method | Path | Quyền | Trạng thái | Mô tả |
+|---|---|---|---|---|
+| GET | `/api/v1/clubs` | public | **đã làm** | Danh sách CLB `APPROVED` + tìm theo tên + phân trang |
+| GET | `/api/v1/clubs/:id` | public | **đã làm** | Hồ sơ CLB + `viewer`; CLB chưa duyệt trả 404 cho người ngoài |
+| GET | `/api/v1/me/clubs` | đã đăng nhập | **đã làm** | CLB tôi đang tham gia hoặc chờ duyệt (không gồm `LEFT`) |
+| POST | `/api/v1/clubs/:id/join` | STUDENT | **đã làm** | Xin gia nhập (→ `PENDING`); dòng `LEFT` cũ được dùng lại |
+| GET | `/api/v1/clubs/:id/members` | OFFICER/OWNER của CLB đó | **đã làm** | Thành viên, lọc theo `status`; không trả email/phone |
+| PATCH | `/api/v1/clubs/:id/members/:userId` | OFFICER/OWNER của CLB đó | **đã làm** | Duyệt hoặc từ chối (`APPROVE`/`REJECT`) |
+| POST | `/api/v1/clubs` | STUDENT+ | chưa làm | Gửi đăng ký mở CLB (→ `PENDING`) |
+| PATCH | `/api/v1/clubs/:id` | OWNER/ADMIN | chưa làm | Sửa hồ sơ CLB |
+| DELETE | `/api/club-members/:id` | chính chủ/OWNER | chưa làm | Rời CLB / xoá thành viên |
+
+> **Chốt 2026-11-18 (slice 3):** hai path cũ `POST /clubs/:id/join-requests` và
+> `PATCH /club-members/:id` đã được thay bằng `/clubs/:id/join` và
+> `/clubs/:id/members/:userId` cho nhất quán với `GET /clubs/:id/members`.
+> `SET_POSITION` chưa làm; `PATCH` hiện chỉ nhận `APPROVE` và `REJECT`.
 
 `GET /api/clubs?search=&status=APPROVED&page=1&limit=20`
 
@@ -207,15 +212,18 @@ No `passwordHash` or `password_hash` ever appears in an API response.
               "myMembership": { "id": 12, "status": "ACTIVE", "position": "OFFICER" } } } }
 ```
 
-`POST /api/clubs/:id/join-requests` → `201 { "data": { "id": 12, "status": "PENDING" } }`
-→ `409 ALREADY_MEMBER` nếu đã `PENDING`/`ACTIVE`.
+`POST /api/v1/clubs/:id/join` → `201 { "data": { "id": 12, "status": "PENDING", "position": "MEMBER" } }`
+→ `409 ALREADY_MEMBER` nếu đã `PENDING`/`ACTIVE`; `422 CLUB_NOT_APPROVED` nếu CLB chưa duyệt.
+Dòng `LEFT` cũ được reset về `PENDING` (không tạo dòng thứ hai) vì `(club_id, user_id)` unique.
 
-`PATCH /api/club-members/:id`
+`PATCH /api/v1/clubs/:id/members/:userId`
 ```jsonc
-{ "action": "APPROVE" }                                  // PENDING → ACTIVE, set joinedAt
-{ "action": "REJECT" }                                   // PENDING → LEFT
-{ "action": "SET_POSITION", "position": "OFFICER" }      // OWNER mới được đổi
+{ "action": "APPROVE" }   // PENDING → ACTIVE, set joinedAt
+{ "action": "REJECT" }    // PENDING → LEFT, set leftAt
 ```
+→ `409 NOT_PENDING` nếu dòng đã được xử lý. `SET_POSITION` chưa làm.
+Chỉ `ACTIVE` `OFFICER`/`OWNER` của **chính CLB đó** mới gọi được; officer CLB A
+gọi CLB B trả `403 FORBIDDEN`.
 
 ### 3.3. Sự kiện
 

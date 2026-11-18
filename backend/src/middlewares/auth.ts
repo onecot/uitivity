@@ -59,6 +59,35 @@ export const authenticate: RequestHandler = (req, _res, next) => {
 };
 
 /**
+ * Public route variant: a valid Bearer token attaches `req.auth`, while a
+ * missing or bad one is simply treated as anonymous. This exists so public
+ * reads can still return a `viewer` block instead of always reporting null.
+ */
+export const optionalAuthenticate: RequestHandler = (req, _res, next) => {
+  const header = req.get("authorization");
+  if (!header) {
+    next();
+    return;
+  }
+
+  try {
+    const token = readBearerToken(header);
+    const decoded = jwt.verify(token, env.JWT_SECRET, {
+      algorithms: [JWT_ALGORITHM],
+    });
+    const claims = claimsSchema.safeParse(decoded);
+    if (claims.success) {
+      req.auth = claims.data;
+    }
+  } catch {
+    // Deliberately ignored: the route is public, so bad credentials mean
+    // "anonymous", not "reject the request".
+  }
+
+  next();
+};
+
+/**
  * Authorization guard. Must run after `authenticate`; it fails closed with 401
  * if no authenticated claims are present, and returns 403 when the signed role
  * is not allowed.
