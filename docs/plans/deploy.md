@@ -1,6 +1,6 @@
 # Deploy skeleton plan
 
-**Status:** proposed; implementation waits for owner approval.
+**Status:** in progress. Azure MySQL is provisioned; API/frontend deployment remains.
 
 **Goal:** a public HTTPS API connected to managed MySQL, with a public frontend
 that can call it. Optimize for the fewest accounts, commands, and moving parts,
@@ -20,16 +20,16 @@ Vercel and Render terminate managed TLS certificates for public traffic
 
 Checked against public provider documentation on 2026-11-18.
 
-| Component | Proposed choice | Why | Free conditions / caveat |
+| Component | Choice | Why | Free conditions / caveat |
 |---|---|---|---|
-| MySQL | **Owner decision required** | The approved default, Aiven free MySQL, can no longer be created. Do not switch silently. | **Verified blocked:** Aiven retired new free MySQL services on 2026-11-06. Closest replacement is Aiven MySQL Developer at **$5/month**, 1 CPU, 1 GB RAM, 8 GB storage, always on. It needs a billing method. If $5 is not approved, the owner must name another MySQL provider. |
+| MySQL | **Azure Database for MySQL Flexible Server** | The owner has an Azure for Students subscription. It provides real MySQL 8.4, managed backups, public TLS, and no credit card. | **Provisioned and Ready:** Burstable `Standard_B1ms`, 32 GiB storage, auto-grow disabled, HA disabled, 7-day backup, Malaysia West, MySQL 8.4.11. Azure for Students includes **750 hours/month + 32 GiB storage + 32 GiB backup for 12 months**, plus $100 credit. Keep one server and do not enable HA or read replicas. |
 | API | Render Web Service (Free) | Deploys a Node service directly from GitHub, supplies HTTPS, supports rollback, and has a Singapore region. | **Verified:** 0.1 CPU / 512 MB RAM, 750 instance hours per workspace per month, spins down after 15 minutes idle, and needs about one minute to wake. Render can restart free services at any time. Card requirement is not stated in the free-tier docs. |
 | API fallback | Railway | Useful if Render cannot build or wake reliably. | **Verified:** new accounts get a one-time $5 credit for 30 days, then $1 free credit per month. That is not a dependable ongoing free tier. Singapore region exists. Treat Railway as a paid Hobby fallback rather than the default. |
 | Frontend | Vercel Hobby | Static Vite build, automatic HTTPS, GitHub deploy, and instant rollback. | **Verified:** Hobby is free for personal, non-commercial projects with monthly usage caps. This course project fits that use. |
 
-**Region:** Render Singapore and Railway Singapore are verified. Aiven's
-Developer-plan region menu and nearest-Vietnam availability were **not
-verified**; choose Singapore if the console offers it.
+**Region:** Azure MySQL is in Malaysia West. Render and Railway Singapore are
+verified. Azure for Students subscriptions can restrict allowed regions; the
+current database was accepted by the portal in Malaysia West.
 
 **Demo warm-up:** request `GET /api/v1/health` about two minutes before the
 demo. The first request may spend about a minute waking Render. Do not add a
@@ -43,7 +43,7 @@ keep-alive service just for this project.
 | Add validated `CORS_ORIGIN` and `DATABASE_SSL_CA` environment values in `config/env.ts` | Production must fail fast when the allowed frontend origin or database trust material is missing. |
 | Add a small exact-origin CORS middleware in `app.ts` | The Vercel origin differs from the Render API origin. Allow only `CORS_ORIGIN`, `Authorization`, and `Content-Type`, and answer preflight `OPTIONS`; do not use `*`. No new package is required. |
 | Pass TLS options to `PrismaMariaDb` in `config/prisma.ts` | The current adapter strips `DATABASE_URL` query parameters and opens no TLS configuration, so use `ssl: { ca, rejectUnauthorized: true }`; never disable certificate verification. |
-| Use existing `npm ci`, `npm run build`, and `node backend/dist/src/server.js` | These production scripts already exist; no new build system is needed. |
+| Use `npm ci && npm run prisma:generate && npm run build`, then `node backend/dist/src/server.js` | Render starts from a clean checkout, so the generated Prisma client must be created before TypeScript builds. |
 | Do **not** add a Dockerfile for Render | Render builds the repository directly with Node. A Dockerfile adds an image layer without removing any required step. Revisit only if the selected host cannot run `npm ci` and `npm run build` directly. |
 | Keep the current health response behavior | It is a liveness check; smoke tests must inspect `db: "up"` rather than only the HTTP status. |
 
@@ -55,7 +55,7 @@ values in the Vercel dashboard.
 | Name | Where | Purpose |
 |---|---|---|
 | `DATABASE_URL` | Render build/runtime and local migration shell | Managed MySQL connection URI, including its TLS parameters. |
-| `DATABASE_SSL_CA` | Render runtime and local migration shell when needed | Aiven project CA in PEM form for verified TLS; omit only if the provider uses a publicly trusted certificate that Node already trusts. |
+| `DATABASE_SSL_CA` | Render runtime and local app shell | Combined Azure root CA bundle as PEM contents or a path to the PEM file. Azure currently uses DigiCert Global Root G2 and Microsoft RSA Root CA 2017. |
 | `JWT_SECRET` | Render runtime | 64 hex characters from `openssl rand -hex 32`; never reuse the development value. |
 | `CORS_ORIGIN` | Render runtime | Exact Vercel production origin, for example `https://project.vercel.app`; no wildcard and no trailing slash. |
 | `NODE_ENV` | Render runtime | Set to `production`. |
@@ -75,9 +75,10 @@ Options considered:
 
 **Recommendation:** run migrations manually from the owner's laptop for this
 short delivery. The schema is already frozen, so this is a small number of
-one-time operations. Before migrating, test the Aiven URI and CA locally; if
-Prisma CLI cannot verify TLS, stop and fix that rather than weakening the check.
-Do not use `migrate dev` or reset commands against the cloud database.
+one-time operations. Before migrating, test the Azure FQDN, credentials, firewall
+rule, and CA locally; if Prisma CLI cannot verify TLS, stop and fix that rather
+than weakening the check. Do not use `migrate dev` or reset commands against the
+cloud database.
 
 ## 6. Frontend deployment
 
@@ -149,26 +150,28 @@ command history or repository.
 
 ## 9. Manual checklist for the owner
 
-1. **Decide MySQL spend/provider.** Result: an explicit choice of Aiven MySQL
-   Developer at $5/month or a named alternative.
-2. **Create the managed MySQL service.** Result: service state is running, and
-   owner has the URI and CA certificate saved outside Git.
+1. **Azure MySQL is created.** Result: service is Ready, `Standard_B1ms`,
+   32 GiB storage, HA disabled, public access enabled, database `uitivity`
+   exists, and the CA bundle is saved outside Git.
+2. **Add the current home IPv4 to the Azure firewall.** Result:
+   `mysql` connects with `--ssl-mode=VERIFY_IDENTITY`.
 3. **Create the Render account and connect GitHub.** Result: a Web Service exists
-   in Singapore (if available), deployed from `main`, using the build/start
-   commands above.
+   in Singapore, deployed from `main`, using the build/start commands above.
 4. **Set backend environment variables.** Result: every variable in section 4
    exists for production; no value appears in Git.
-5. **Verify TLS and migrate from the owner's machine.** Result:
-   `prisma migrate deploy` finishes, and a simple Prisma query succeeds.
-6. **Create the Vercel project and note its production URL.** Result: the
+5. **Add Render's Singapore outbound ranges to the Azure firewall.** Result:
+   the Render service can open port 3306 without an all-IPv4 rule.
+6. **Migrate from the owner's machine after the Azure firewall allows it.**
+   Result: `prisma migrate deploy` finishes and `SHOW TABLES` returns the schema.
+7. **Create the Vercel project and note its production URL.** Result: the
    frontend domain is known before configuring API CORS.
-7. **Set `VITE_API_BASE_URL`, deploy the frontend, then set API
+8. **Set `VITE_API_BASE_URL`, deploy the frontend, then set API
    `CORS_ORIGIN` to that Vercel URL and redeploy the API.** Result: the deployed
    frontend loads data without a browser CORS error.
-8. **Run every smoke test in section 7.** Result: health reports `db: up`, Swagger
+9. **Run every smoke test in section 7.** Result: health reports `db: up`, Swagger
    loads, register/login work, and CORS returns the exact frontend origin.
-9. **Take the backup in section 8 and warm the API before the demo.** Result:
-   an off-repo dump exists and the first demo request does not hit a cold start.
+10. **Take the backup in section 8 and warm the API before the demo.** Result:
+    an off-repo dump exists and the first demo request does not hit a cold start.
 
 No provider account, service, billing method, domain, or credential is created
 by the agent.
@@ -186,17 +189,18 @@ by the agent.
 
 ## 11. Risks and open questions
 
-1. **MySQL provider decision blocks deployment.** Aiven free is verified
-   unavailable for new services; is the $5/month Developer plan acceptable, or
-   should another provider be evaluated?
-2. **Aiven region and CA behavior are unverified** for the Developer plan.
-   Confirm Singapore availability and test TLS before writing CORS/deploy code.
+1. **Home IPv4 can change.** The local ISP assigned two different IPv4 addresses
+   during setup. Update the Azure firewall rule whenever local `mysql` or Prisma
+   reports a timeout. Render uses its own documented outbound ranges.
+2. **Azure firewall must not stay open to all IPv4.** Add Render's shared
+   Singapore outbound ranges; use the all-IP rule only for a short diagnostic.
 3. **Render cold starts** may add about one minute before the demo and during
    judging. Warm the API; do not rely on a free keep-alive hack.
-4. **Free-tier limits can change.** Render's 750 hours, Railway's trial credit,
-   and Vercel's Hobby terms are current as of 2026-11-18, not contractual.
-5. **CORS and TLS are not implemented yet.** API deployment must wait for those
-   small backend changes and their tests.
+4. **Free-tier limits can change.** Azure's 12-month MySQL allowance, Render's
+   750 hours, Railway's trial credit, and Vercel's Hobby terms are current as of
+   2026-11-18, not contractual.
+5. **CORS and database TLS need tests.** The implementation is in this branch;
+   production deployment must verify both against the live URLs.
 6. **No application login rate limiting.** This remains a known security gap
    until host-level limiting or a separately approved follow-up is added.
 7. **The seed script does not exist yet.** Seed is a separate slice and must not
@@ -206,9 +210,11 @@ by the agent.
 
 ## Sources checked
 
-- Aiven MySQL free-tier retirement: https://aiven.io/free-mysql-database-retired
+- Azure for Students: https://azure.microsoft.com/en-us/free/students
+- Azure MySQL free 12-month overview: https://learn.microsoft.com/en-us/azure/mysql/flexible-server/overview
+- Azure MySQL portal quickstart: https://learn.microsoft.com/en-us/azure/mysql/flexible-server/quickstart-create-server-portal
+- Azure MySQL TLS: https://learn.microsoft.com/en-us/azure/mysql/security/security-tls
 - Render free tier: https://render.com/docs/free
-- Render regions: https://render.com/docs/regions
-- Railway free trial: https://docs.railway.com/reference/pricing/free-trial
-- Vercel Hobby: https://vercel.com/docs/plans/hobby
+- Render outbound ranges: https://render.com/docs/outbound-ip-addresses
+- Vercel Hobby: https://vercel.com/plans/hobby
 
