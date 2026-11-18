@@ -13,11 +13,13 @@ automatically when someone cancels.
 Backend-first **skeleton**. What works today:
 
 - `GET /api/v1/health` — process liveness plus a database probe
-- Swagger UI at `/api/docs` (health endpoint only)
+- `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `GET /api/v1/auth/me`
+- One-day JWT access tokens and role guards; no refresh tokens
+- Swagger UI at `/api/docs` (health and auth endpoints)
 - MySQL through `docker-compose.yml`, schema and migrations in place
 - CI: backend tests with a MySQL service, frontend typecheck and build
 
-What does not exist yet: auth, clubs, events, registrations, waitlist, tickets,
+What does not exist yet: clubs, events, registrations, waitlist, tickets,
 check-in, training points, real-time updates, the product UI.
 
 ## Stack
@@ -36,7 +38,7 @@ Jest + Supertest · swagger-ui-express · React 19 + Vite (bare template).
 │   ├── AGENTS.md             backend conventions
 │   ├── prisma/               schema.prisma + migrations
 │   ├── src/
-│   │   ├── config/           env, Prisma client, Swagger document
+│   │   ├── config/           env, auth constants, Prisma client, Swagger document
 │   │   ├── controllers/      HTTP in/out
 │   │   ├── middlewares/      error handler, request validation
 │   │   ├── models/           Prisma access
@@ -61,7 +63,21 @@ npm run dev            # API :3000 + Vite :5173
 ```
 
 Then open http://localhost:5173 (health screen) and http://localhost:3000/api/docs
-(Swagger).
+(Swagger). `JWT_SECRET` is required and must be at least 32 characters; the API
+refuses to start without it. Bcrypt cost and token lifetime are fixed in
+`backend/src/config/auth.ts`.
+
+## Tests
+
+The auth integration tests use `uitivity_test`, never the development database.
+Create and migrate it once while MySQL is running:
+
+```bash
+docker compose exec mysql mysql -uroot -ppass \
+  -e "CREATE DATABASE IF NOT EXISTS uitivity_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+DATABASE_URL=mysql://root:pass@127.0.0.1:3306/uitivity_test npm run db:deploy
+npm test
+```
 
 ## Scripts
 
@@ -80,8 +96,9 @@ Then open http://localhost:5173 (health screen) and http://localhost:3000/api/do
 
 - `organizers` is polymorphic (user, club, or department); exactly one FK is
   set, enforced in the service layer.
-- `registrations` is **not** unique on `(event_id, user_id)`; duplicate active
-  tickets are blocked inside a transaction.
+- `registrations` is unique on `(user_id, event_id)`. Re-registering after a
+  cancellation updates that row; capacity is protected separately by a
+  transaction and an event row lock.
 - Training points are `SUM(training_point_logs.points)`, never a stored counter.
 - `qr_token` is a crypto-random unique value, NULL for waitlisted or cancelled
   tickets.

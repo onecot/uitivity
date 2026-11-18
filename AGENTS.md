@@ -56,6 +56,12 @@ npm run db:deploy        # prisma migrate deploy
 First run: `cp .env.example .env`, `cp backend/.env.example backend/.env`,
 `npm install`, `npm run db:up`, `npm run db:migrate`, `npm run dev`.
 
+Backend tests use a separate database; prepare it once while MySQL is running:
+```
+docker compose exec mysql mysql -uroot -ppass -e "CREATE DATABASE IF NOT EXISTS uitivity_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+DATABASE_URL=mysql://root:pass@127.0.0.1:3306/uitivity_test npm run db:deploy
+```
+
 ## Git flow
 
 - Branch `feat/<name>` off `main`; one slice per branch.
@@ -101,9 +107,12 @@ without asking first.
 ## Known TODOs
 
 - `backend/prisma/seed.ts` does not exist yet; `docs/seed-data.md` is its spec.
-- `docs/api-contract.md` still contains `/api` examples. The implemented base
-  path is `/api/v1`; the JSON shapes still apply.
-- Auth has a plan awaiting approval in `docs/plans/slice-2-auth.md`; all business
-  endpoints, Socket.IO and the product UI are not implemented.
+  It must also create the STAFF/ADMIN demo accounts because no public route can.
+- `docs/api-contract.md` still contains `/api` examples for future endpoints.
+  Implemented auth uses `/api/v1`; the JSON shapes still apply.
+- Auth is implemented (register/login/me, middleware, Swagger, tests). The
+  remaining business endpoints, Socket.IO and the product UI are not implemented.
 - Application login rate limiting is deferred; add no dependency yet. Configure
   host-level limiting at deployment or plan a separately approved follow-up.
+- Deployment host, cloud region and public URL are undecided. Proposed defaults:
+  Aiven free MySQL, Docker API on Render or Railway, frontend on Vercel.

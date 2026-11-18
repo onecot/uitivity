@@ -1,10 +1,10 @@
 import { Router } from "express";
+import { authRouter } from "./auth.routes.ts";
 import { healthRouter } from "./health.routes.ts";
 
 /**
  * Every API module gets its own router file and is mounted here.
  *
- * TODO(slice-auth): apiRouter.use("/auth", authRouter);
  * TODO(slice-clubs): apiRouter.use("/clubs", clubRouter);
  * TODO(slice-events): apiRouter.use("/events", eventRouter);
  * TODO(slice-registrations): apiRouter.use("/registrations", registrationRouter);
@@ -13,3 +13,4 @@ import { healthRouter } from "./health.routes.ts";
 export const apiRouter = Router();
 
 apiRouter.use("/health", healthRouter);
+apiRouter.use("/auth", authRouter);

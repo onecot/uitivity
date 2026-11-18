@@ -1,7 +1,7 @@
 # UITivity — API Contract (FE ⇄ BE)
 
 > **Trạng thái:** đã chốt 2026-10-29 (FE duyệt; B đọc lại trước khi viết API).
-> **Cập nhật:** 2026-10-29 (skeleton note 2026-11-16)
+> **Cập nhật:** 2026-11-17 (auth implemented)
 > **Nguồn chuẩn:** `docs/uitivity-spec.md` (schema).
 > **Purpose:** shared frontend/backend API expectations. Swagger (`/api/docs`)
 > is the machine-readable version; this file is the human-readable contract and
@@ -57,10 +57,10 @@ Các field FE cần mà ERD gốc chưa có. Thiếu = trang tương ứng chỉ
 
 | Hạng mục | Quy ước |
 |---|---|
-| Base URL | `/api` (dev: Vite proxy `/api` → `http://localhost:3000`) |
-| Versioning | Không version ở path (đồ án nhỏ). Nếu cần, dành chỗ `/api/v1` |
+| Base URL | `/api/v1` (dev: Vite proxy `/api` → `http://localhost:3000`) |
+| Versioning | Version in path; Swagger stays outside it at `/api/docs` |
 | Content-Type | `application/json` |
-| Auth | `Authorization: Bearer <accessToken>`. Access TTL 15m, refresh TTL 7d |
+| Auth | `Authorization: Bearer <accessToken>`. One access token, TTL 1 day, no refresh token |
 | Envelope thành công | `{ "data": <payload> }`, thêm `"meta"` khi có phân trang |
 | Envelope lỗi | `{ "error": { "code": "STRING_CODE", "message": "…", "details": [...] } }` |
 | Phân trang | `?page=1&limit=20` → `meta: { page, limit, total, totalPages }` |
@@ -68,13 +68,13 @@ Các field FE cần mà ERD gốc chưa có. Thiếu = trang tương ứng chỉ
 | Thời gian | ISO 8601 UTC (`2026-10-15T08:00:00.000Z`) — FE tự đổi sang giờ VN khi hiển thị |
 | ID | Int |
 | Swagger | `/api/docs` |
-| Health | `GET /api/health` → `{ "data": { "ok": true } }` |
+| Health | `GET /api/v1/health` → `{ "data": { "ok": true, "db": "up" } }` |
 
-**D-AUTH (đã chốt):** trả cả `accessToken` + `refreshToken` trong body, FE giữ ở
-`localStorage`. Lý do: FE deploy Vercel + API domain khác → cookie `httpOnly` phải cấu hình
-`SameSite=None; Secure` + CORS credentials, dễ vỡ ở tuần 1. Đánh đổi: kém an toàn hơn cookie
-(XSS đọc được token) — chấp nhận được với đồ án. Nếu B muốn chuẩn hơn thì chuyển refresh sang cookie,
-FE chỉ cần sửa 1 chỗ trong API client.
+**D-AUTH (locked):** register/login return one `accessToken` in the body. It is
+an HS256 JWT containing `id`, `role`, `iat`, and `exp`, valid for one day. There
+is no refresh token, no refresh endpoint, and no token revocation. The later
+frontend will store it in `localStorage`; the accepted trade-off is persistence
+across reloads in exchange for XSS exposure.
 
 **D-PERM (đã chốt, bắt buộc cho FE):** mọi response "có thể tương tác" (`club`, `event`) **trả kèm quyền của
 người đang xem** dưới dạng `viewer` — FE không tự suy quyền từ `role`, tránh sai logic:
@@ -133,33 +133,47 @@ export const REGISTRATION_STATUS_LABEL = {
 
 ### 3.1. Auth
 
-| Method | Path | Quyền | Mô tả |
+| Method | Path | Access | Description |
 |---|---|---|---|
-| POST | `/api/auth/register` | public | Đăng ký (email + MSSV) |
-| POST | `/api/auth/login` | public | Đăng nhập |
-| POST | `/api/auth/refresh` | public (cần refreshToken) | Lấy access token mới |
-| POST | `/api/auth/logout` | đã đăng nhập | Thu hồi refresh token |
-| GET | `/api/auth/me` | đã đăng nhập | User hiện tại + hồ sơ SV |
+| POST | `/api/v1/auth/register` | public | Create a `STUDENT` account + profile and return a token |
+| POST | `/api/v1/auth/login` | public | Email/password login |
+| GET | `/api/v1/auth/me` | Bearer token | Current safe user + student profile |
 
-`POST /api/auth/register`
+`POST /api/v1/auth/register`
 
 ```jsonc
-// request
-{ "name": "Nguyễn Văn A", "email": "a@uit.edu.vn", "password": "secret123",
+// request; email is trimmed/lowercased, studentId is trimmed and must match ^\d{8}$
+{ "name": "Nguyen Van A", "email": "a@uit.edu.vn", "password": "secret123",
   "phone": "0901234567", "studentId": "22520001" }
 // 201
-{ "data": { "user": { "id": 1, "name": "…", "email": "…", "role": "STUDENT" },
-            "accessToken": "…", "refreshToken": "…" } }
-// 409: EMAIL_TAKEN | STUDENT_ID_TAKEN ; 422: VALIDATION_ERROR
+{ "data": { "user": { "id": 1, "name": "…", "email": "…", "phone": "…",
+                      "role": "STUDENT", "createdAt": "…",
+                      "studentProfile": { "studentId": "22520001", "className": null,
+                                          "department": null } },
+            "accessToken": "…" } }
+// 400 VALIDATION_ERROR; 409 EMAIL_TAKEN | STUDENT_ID_TAKEN
 ```
 
-`GET /api/auth/me`
+`POST /api/v1/auth/login`
 
 ```jsonc
+{ "email": "a@uit.edu.vn", "password": "secret123" }
+// 200: { "data": { "user": <safe user>, "accessToken": "…" } }
+// 400 VALIDATION_ERROR; 401 INVALID_CREDENTIALS (same response for unknown email or wrong password)
+```
+
+`GET /api/v1/auth/me`
+
+```jsonc
+// Authorization: Bearer <accessToken>
 { "data": { "id": 1, "name": "…", "email": "…", "phone": "…", "role": "STUDENT",
+            "createdAt": "…",
             "studentProfile": { "studentId": "22520001", "className": "KTMT2022",
                                 "department": { "id": 2, "name": "Khoa Khoa học Máy tính" } } } }
+// 401 UNAUTHENTICATED (missing/invalid token, missing account) | TOKEN_EXPIRED
 ```
+
+No `passwordHash` or `password_hash` ever appears in an API response.
 
 ### 3.2. Clubs
 
@@ -368,13 +382,13 @@ waitlisted row in that transaction.
 | HTTP | Code | FE xử lý |
 |---|---|---|
 | 400 | `VALIDATION_ERROR` | Highlight field theo `details[].path` |
-| 401 | `UNAUTHENTICATED` / `TOKEN_EXPIRED` | Silent refresh, fail → về `/login` |
+| 401 | `UNAUTHENTICATED` / `TOKEN_EXPIRED` / `INVALID_CREDENTIALS` | Clear the stored token and go to `/login`; there is no silent refresh |
 | 403 | `FORBIDDEN` | Trang 403 |
 | 404 | `NOT_FOUND` | Trang 404 |
 | 409 | `EMAIL_TAKEN`, `STUDENT_ID_TAKEN`, `ALREADY_MEMBER`, `ALREADY_REGISTERED` | Lỗi cạnh field / toast |
 | 409 | `EVENT_FULL_AND_WAITLIST_CLOSED`, `REGISTRATION_CLOSED`, `SCHEDULE_CONFLICT` | Toast + dialog riêng cho `SCHEDULE_CONFLICT` |
 | 409 | `INVALID_QR_TOKEN`, `ALREADY_CHECKED_IN`, `WRONG_EVENT` | Màn scanner: banner đỏ, rung |
-| 429 | `RATE_LIMITED` | Toast "chậm lại chút" |
+| 429 | `RATE_LIMITED` | Reserved for deferred/deployment rate limiting; not implemented by the API yet |
 | 500 | `INTERNAL_ERROR` | Error boundary / toast chung |
 
 ---
@@ -407,7 +421,7 @@ waitlisted row in that transaction.
 - [x] **§0.2** — đã thêm `clubs.status`/`description`/`logo_url`, `events.description`/`cover_url`,
       `student_profiles.class_name`/`department_id`, `registrations.checked_in_by`.
 - [x] 10 OQ ở **§0.1** — đã chốt.
-- [x] Base path `/api` (không phải `/api/v1`) → không đụng `/api/docs`.
-- [ ] Confirm endpoint implementation order before each backend slice. Auth is
-      planned in `docs/plans/slice-2-auth.md` and awaits approval.
+- [x] Base path `/api/v1`; Swagger remains at `/api/docs`.
+- [x] Auth slice implemented from `docs/plans/slice-2-auth.md`.
+- [ ] Confirm endpoint implementation order before the next backend slice.
 - [ ] Chạy `prisma migrate dev` khi MySQL lên để xác nhận migration mới replay được từ đầu.
