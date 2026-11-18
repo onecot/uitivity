@@ -1,0 +1,170 @@
+# Seed Data Spec
+
+> **Mục đích:** dữ liệu demo cố định, đủ để chạy hết luồng chính (§6) mà không phải nhập tay.
+> **Ai dùng:** người viết `prisma/seed.ts`. FE mock trong `apps/web/src/mocks/fixtures.ts` bám theo
+> file này để UI và bản thật giống nhau.
+
+---
+
+## 1. Nguyên tắc
+
+- **Ngày tương đối**, không hard-code: `startTime = now + N ngày`. Nhờ vậy demo tháng nào cũng còn
+  sự kiện sắp tới, không bị "toàn sự kiện đã kết thúc".
+- **Id cố định** cho 3 tài khoản demo và các bản ghi chính, để kịch bản demo viết theo id.
+- **Idempotent:** chạy lại seed không nhân đôi dữ liệu — xoá theo thứ tự FK rồi tạo lại, hoặc `upsert`
+  theo unique key.
+- Không dùng thông tin người thật. Email theo pattern `@uit.edu.vn` giả lập.
+- Mật khẩu chung `Uit@12345`, hash bcrypt cost 10 (một lần, dùng lại cho 53 user).
+
+---
+
+## 2. Tài khoản demo
+
+| id | Email | Mật khẩu | Role | Dùng để demo |
+|---|---|---|---|---|
+| 1 | `student@uit.edu.vn` | `Uit@12345` | `STUDENT` | Luồng sinh viên: join CLB, đăng ký, vé QR, điểm |
+| 2 | `staff@uit.edu.vn` | `Uit@12345` | `STAFF` | Quét QR check-in |
+| 3 | `admin@uit.edu.vn` | `Uit@12345` | `ADMIN` | Duyệt CLB, khoa |
+
+**Hồ sơ sinh viên của id 1:** `student_id = "22520001"`, `class_name = "KTMT2022"`,
+`department_id = 1`.
+
+**50 sinh viên giả:** `sv001@uit.edu.vn` … `sv050@uit.edu.vn`, `student_id = 22520002` … `22520051`,
+`class_name` xoay vòng `KTMT2022` / `KTPM2022` / `ATTT2022`. Không cần hồ sơ chi tiết.
+
+**Thành viên CLB:**
+
+- id 1 là `OFFICER` của CLB 1 (`ACTIVE`) — để demo duyệt đơn và tạo sự kiện.
+- id 1 là `MEMBER` của CLB 2 (`ACTIVE`).
+- 10 sinh viên khác `ACTIVE` ở CLB 1, 3 đơn `PENDING` chờ duyệt.
+
+---
+
+## 3. Khoa
+
+| id | Tên |
+|---|---|
+| 1 | Khoa Khoa học Máy tính |
+| 2 | Khoa Hệ thống Thông tin |
+| 3 | Khoa Mạng máy tính & Truyền thông |
+
+`department_staff`: id 2 (STAFF) thuộc khoa 1.
+
+---
+
+## 4. CLB (6)
+
+| id | Tên | Status | Thành viên |
+|---|---|---|---|
+| 1 | CLB Lập trình UIT | `APPROVED` | 13 |
+| 2 | CLB AI & Data Science | `APPROVED` | 8 |
+| 3 | CLB An toàn thông tin | `APPROVED` | 6 |
+| 4 | CLB Tiếng Anh UIT | `APPROVED` | 5 |
+| 5 | CLB Truyền thông & Sự kiện | `APPROVED` | 7 |
+| 6 | CLB Robotics | `PENDING` | 0 |
+
+CLB 6 là đơn chờ duyệt để demo trang `/admin/clubs`. Mỗi CLB có `description` 1–2 câu (không để
+trống, vì card và trang chi tiết cần nội dung).
+
+`organizers`: mỗi CLB một organizer `type=CLUB`; khoa 1 một organizer `type=DEPARTMENT`; id 2 một
+organizer `type=USER` (dùng cho sự kiện do cá nhân tổ chức).
+
+---
+
+## 5. Sự kiện (15)
+
+`N` = số ngày so với lúc chạy seed. `deadline` = `start - 2 ngày`.
+
+| # | Tên | Organizer | Status | N | Capacity | Điểm | Ghi chú |
+|---|---|---|---|---|---|---|---|
+| 1 | Workshop Git & GitHub | CLB 1 | `PUBLISHED` | +5 | 100 | 5 | Vé QR của id 1 |
+| 2 | Talkshow: AI trong học tập | CLB 2 | `PUBLISHED` | +12 | 200 | 4 | |
+| 3 | Cuộc thi Codeathon 2026 | CLB 1 | `PUBLISHED` | +20 | 30 | 8 | **Đầy** → waitlist |
+| 4 | Ngày hội CLB UIT | Khoa 1 | `ONGOING` | 0 | 500 | 6 | **Đang diễn ra** |
+| 5 | Seminar: An toàn thông tin | CLB 3 | `PUBLISHED` | +34 | 1 | 4 | Còn đúng 1 chỗ |
+| 6 | Lớp học Python cơ bản | CLB 4 | `DRAFT` | +40 | 40 | 2 | Chỉ officer thấy |
+| 7 | Gala Kết nối UIT | CLB 5 | `PUBLISHED` | +50 | 300 | 10 | |
+| 8 | Hội thảo Khoa học sinh viên | Khoa 1 | `ENDED` | −19 | 150 | 6 | Đã có điểm |
+| 9 | CTF Nội bộ UIT | CLB 3 | `PUBLISHED` | +8 | 60 | 7 | |
+| 10 | Chia sẻ du học & thực tập | CLB 4 | `PUBLISHED` | +15 | 80 | 3 | |
+| 11 | Workshop UI/UX cơ bản | CLB 5 | `PUBLISHED` | +18 | 50 | 4 | |
+| 12 | Hackathon AI mùa 1 | CLB 2 | `PUBLISHED` | +26 | 40 | 8 | |
+| 13 | Sự kiện đã huỷ (demo) | CLB 1 | `CANCELLED` | +7 | 100 | 5 | Để test badge "Đã huỷ" |
+| 14 | Robotics Demo Day | CLB 6 | `DRAFT` | +30 | 70 | 5 | CLB chưa duyệt |
+| 15 | Ôn tập Giải tích 1 | USER id 2 | `PUBLISHED` | +9 | 120 | 2 | Organizer là cá nhân |
+
+**Đăng ký cần có sẵn:**
+
+| Sự kiện | Trạng thái | Số lượng |
+|---|---|---|
+| 1 | `REGISTERED` | 1 (id 1, qr_token hợp lệ) + 20 sinh viên khác |
+| 2 | `REGISTERED` | 30 |
+| 3 | `REGISTERED` = capacity, `WAITLISTED` = 5 | 30 + 5, **id 1 nằm ở vị trí chờ #1** |
+| 4 | `REGISTERED` 40, trong đó **25 đã `checked_in_at`** | Dashboard realtime có số nhảy |
+| 5 | `REGISTERED` = 1 (sinh viên 101) | Còn 1 chỗ, test race |
+| 8 | `checked_in_at` cho id 1 | Đã sinh `training_point_logs` |
+
+**`qr_token`:** `qr-<registrationId>` cho seed (bản thật dùng token ký). Vé `WAITLISTED`/`CANCELLED`
+để `qr_token = NULL`.
+
+**`training_point_logs` của id 1:**
+
+| Học kỳ | Điểm | Nguồn |
+|---|---|---|
+| `2025-2` | 5 + 4 | sự kiện 1, 2 (mùa trước) |
+| `2026-1` | 6 | sự kiện 8 (đã check-in) |
+
+> `semester` tính từ `events.start_time` tại lúc check-in, format `"YYYY-T"`.
+
+---
+
+## 6. Kịch bản demo chạy trên dữ liệu này
+
+1. **Admin** đăng nhập → `/admin/clubs` thấy CLB 6 `PENDING` → duyệt.
+2. **Sinh viên** đăng nhập → `/clubs` thấy 6 CLB → vào CLB 6 vừa duyệt → xin gia nhập.
+3. **Officer** (id 1) vào `/clubs/1/manage` → duyệt 3 đơn `PENDING`.
+4. **Sinh viên** vào sự kiện 5 (còn 1 chỗ) → đăng ký → thành công.
+5. Sinh viên khác (seed sẵn) đăng ký sự kiện 5 trước → sinh viên demo bị **waitlist**.
+6. **Sinh viên** vào sự kiện 3 (đã đầy) → bấm "Tham gia danh sách chờ" → thấy vị trí chờ.
+7. **Staff** mở `/check-in` → quét QR vé sự kiện 1 → màn hình xanh + điểm cộng.
+8. **Officer** mở `/events/4/manage` → dashboard `40 đăng ký / 25 check-in` cập nhật realtime khi
+   staff quét thêm.
+9. **Sinh viên** vào `/me/points` → thấy 2 học kỳ, tổng điểm khớp.
+
+---
+
+## 7. Cách viết `seed.ts`
+
+```ts
+// prisma/seed.ts
+const now = new Date()
+const day = (n: number) => new Date(now.getTime() + n * 24 * 60 * 60 * 1000)
+
+const PASSWORD_HASH = await bcrypt.hash('Uit@12345', 10)
+```
+
+- Xoá theo thứ tự FK trước khi tạo:
+  `training_point_logs → registrations → events → organizers → club_members → student_profiles →
+  department_staff → clubs → departments → users`.
+- Tạo theo thứ tự ngược lại.
+- Dùng `createMany` cho 50 sinh viên và các `registrations` hàng loạt.
+- In ra cuối script: số bảng đã tạo + 3 tài khoản demo, để người chạy biết đã xong.
+
+**Kiểm tra sau khi seed:**
+
+- `GET /api/events?status=PUBLISHED` trả ≥ 8 sự kiện, tất cả `startTime > now`.
+- Sự kiện 3 có `isFull = true`, `waitlistCount = 5`.
+- id 1 có 1 vé `REGISTERED` + 1 vé `WAITLISTED`.
+- `/me/training-points/semesters` trả `2026-1` và `2025-2`.
+
+---
+
+## 8. Liên hệ với mock FE
+
+`apps/web/src/mocks/fixtures.ts` đang dùng đúng 6 CLB, 8 sự kiện đầu và cùng tài khoản demo.
+Khi seed thật xong, chỉ cần tắt `VITE_USE_MOCK` — không phải sửa component.
+
+Khác biệt có chủ ý:
+
+- Mock dùng ngày cố định (2026-11…) cho dễ so sánh; seed thật dùng ngày tương đối.
+- Mock chưa có 50 sinh viên, chỉ có vài id ảo để tạo trạng thái "đầy"/"waitlist".

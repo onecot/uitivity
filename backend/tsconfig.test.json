@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Jest transforms one file at a time and resolves imports itself, so the
+    // `.ts` -> `.js` rewrite that `tsc` performs must stay off here.
+    "rewriteRelativeImportExtensions": false,
+    "verbatimModuleSyntax": false
+  }
+}

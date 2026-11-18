@@ -1,13 +1,89 @@
 # UITivity
 
-**UITivity** is a web platform that puts every UIT club and event in one place.
+**UITivity** puts every UIT club and event in one place. Students discover clubs,
+apply to join, and register for events. Each registration gets a QR ticket,
+organizers scan tickets at the door, and training points are awarded after
+check-in. When an event is full, students join a waitlist and are promoted
+automatically when someone cancels.
 
-Students discover clubs, apply to join, and register for events. Each registration generates a signed QR ticket. Organizers scan tickets at the door to check attendees in, and training points are awarded automatically after check-in. When an event is full, students join a waitlist and are promoted automatically if someone cancels. The system also warns about schedule conflicts, and organizers get a real-time dashboard of registrations and check-ins.
+**Tagline:** _Every UIT activity, one place._
 
-**Roles:** Student, Club Officer, Club Owner, Admin.
+## Status
 
-**Tech:** React + Vite (frontend), Node.js + Express + Prisma (REST API), MySQL, Socket.IO (real-time), JWT auth, Swagger docs, Docker, single monorepo.
+Backend-first **skeleton**. What works today:
 
-**Tagline:** *Every UIT activity, one place.*
+- `GET /api/v1/health` — process liveness plus a database probe
+- Swagger UI at `/api/docs` (health endpoint only)
+- MySQL through `docker-compose.yml`, schema and migrations in place
+- CI: backend tests with a MySQL service, frontend typecheck and build
 
-**One-liner (for slides/README):** UITivity replaces scattered Facebook posts and Google Forms with one system for club management, event registration, QR check-in, and training points.
+What does not exist yet: auth, clubs, events, registrations, waitlist, tickets,
+check-in, training points, real-time updates, the product UI.
+
+## Stack
+
+Node LTS · Express 5 · TypeScript · Prisma 7 · MySQL 8 · Zod · JWT + bcrypt ·
+Jest + Supertest · swagger-ui-express · React 19 + Vite (bare template).
+
+## Structure
+
+```
+.
+├── AGENTS.md                 working contract (read this first)
+├── docker-compose.yml        MySQL for local development
+├── docs/                     spec, API contract, seed data, interview questions
+├── backend/
+│   ├── AGENTS.md             backend conventions
+│   ├── prisma/               schema.prisma + migrations
+│   ├── src/
+│   │   ├── config/           env, Prisma client, Swagger document
+│   │   ├── controllers/      HTTP in/out
+│   │   ├── middlewares/      error handler, request validation
+│   │   ├── models/           Prisma access
+│   │   ├── routes/           route wiring
+│   │   ├── services/         multi-step transactional flows
+│   │   ├── validators/       Zod schemas
+│   │   ├── app.ts            Express app (no listen)
+│   │   └── server.ts         process lifecycle
+│   └── tests/                Jest + Supertest
+└── frontend/                 Vite + React + TypeScript, health screen only
+```
+
+## Quick start
+
+```bash
+cp .env.example .env
+cp backend/.env.example backend/.env
+npm install
+npm run db:up          # MySQL 8 on :3306
+npm run db:migrate     # apply prisma/migrations
+npm run dev            # API :3000 + Vite :5173
+```
+
+Then open http://localhost:5173 (health screen) and http://localhost:3000/api/docs
+(Swagger).
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | backend and frontend together |
+| `npm run dev:backend` / `npm run dev:frontend` | one side only |
+| `npm run build` | backend `tsc`, then frontend `tsc -b && vite build` |
+| `npm run typecheck` | typecheck both workspaces |
+| `npm test` | backend Jest suite |
+| `npm run prisma:generate` | regenerate the Prisma client |
+| `npm run db:up` / `npm run db:down` | start/stop MySQL in Docker |
+| `npm run db:migrate` / `npm run db:deploy` | migrate dev / migrate deploy |
+
+## Domain constraints worth knowing
+
+- `organizers` is polymorphic (user, club, or department); exactly one FK is
+  set, enforced in the service layer.
+- `registrations` is **not** unique on `(event_id, user_id)`; duplicate active
+  tickets are blocked inside a transaction.
+- Training points are `SUM(training_point_logs.points)`, never a stored counter.
+- `qr_token` is a crypto-random unique value, NULL for waitlisted or cancelled
+  tickets.
+
+Details and the mandatory review process: [AGENTS.md](AGENTS.md).
