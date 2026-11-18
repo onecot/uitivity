@@ -24,7 +24,8 @@ Code, files and comments are English.
 ## Stack
 
 Node LTS (>= 22.18) · Express 5 · TypeScript · Prisma 7 + MySQL 8 · Zod ·
-JWT + bcrypt · Jest + Supertest · swagger-ui-express. Socket.IO comes later.
+JWT + bcrypt · Jest + Supertest · swagger-ui-express.
+Socket.IO is out of scope for this delivery.
 
 Deliberately **not** used — do not add:
 
@@ -106,13 +107,15 @@ without asking first.
 
 ## Known TODOs
 
-- `backend/prisma/seed.ts` does not exist yet; `docs/seed-data.md` is its spec.
-  It must also create the STAFF/ADMIN demo accounts because no public route can.
-- `docs/api-contract.md` still contains `/api` examples for future endpoints.
-  Implemented auth uses `/api/v1`; the JSON shapes still apply.
-- Auth is implemented (register/login/me, middleware, Swagger, tests). The
-  remaining business endpoints, Socket.IO and the product UI are not implemented.
-- Application login rate limiting is deferred; add no dependency yet. Configure
-  host-level limiting at deployment or plan a separately approved follow-up.
-- Deployment host, cloud region and public URL are undecided. Proposed defaults:
-  Aiven free MySQL, Docker API on Render or Railway, frontend on Vercel.
+Auth is complete: register/login/me, JWT middleware, Swagger, and tests. Remaining:
+
+- `backend/prisma/seed.ts` and its STAFF/ADMIN demo accounts
+- Clubs and club members, including organizer validation
+- Events and their organizer-facing flows
+- Registration, QR tickets, and waitlist promotion
+- Check-in and training points
+- Minimal product frontend (about six screens)
+- Final README, Swagger audit, PPT, Word brief, and interview practice
+- `docs/api-contract.md` still contains `/api` examples for future endpoints;
+  implemented auth uses `/api/v1`
+- Login rate limiting is deferred; add no dependency without approval

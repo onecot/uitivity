@@ -10,6 +10,12 @@ automatically when someone cancels.
 
 ## Status
 
+Live skeleton:
+
+- Frontend: https://uitivity.vercel.app
+- API: https://uitivity.onrender.com/api/v1
+- Swagger: https://uitivity.onrender.com/api/docs/
+
 Backend-first **skeleton**. What works today:
 
 - `GET /api/v1/health` — process liveness plus a database probe
@@ -66,6 +72,10 @@ Then open http://localhost:5173 (health screen) and http://localhost:3000/api/do
 (Swagger). `JWT_SECRET` is required and must be at least 32 characters; the API
 refuses to start without it. Bcrypt cost and token lifetime are fixed in
 `backend/src/config/auth.ts`.
+
+A deployed API also needs `CORS_ORIGIN` set to the exact frontend origin.
+`DATABASE_SSL_CA` accepts a CA bundle as PEM text or a path when managed MySQL
+requires verified TLS. Local development uses the Vite proxy and can omit both.
 
 ## Tests
 

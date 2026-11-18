@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "../../generated/prisma/client.ts";
 import { env } from "./env.ts";
@@ -8,6 +9,21 @@ import { env } from "./env.ts";
  * truth for the connection string.
  */
 const databaseUrl = new URL(env.DATABASE_URL);
+
+/**
+ * Managed MySQL requires verified TLS. The CA can be supplied either as PEM
+ * contents (for one-line host dashboards) or as a path to a PEM file.
+ */
+function readDatabaseCa(value: string): string {
+  if (value.includes("BEGIN CERTIFICATE")) {
+    return value;
+  }
+  return readFileSync(value, "utf8");
+}
+
+const ssl = env.DATABASE_SSL_CA
+  ? { ca: readDatabaseCa(env.DATABASE_SSL_CA), rejectUnauthorized: true }
+  : undefined;
 
 const adapter = new PrismaMariaDb({
   host: databaseUrl.hostname,
@@ -20,6 +36,7 @@ const adapter = new PrismaMariaDb({
   // leaving a query hanging in the background.
   connectTimeout: 1000,
   acquireTimeout: 2000,
+  ...(ssl ? { ssl } : {}),
 });
 
 export const prisma = new PrismaClient({ adapter });

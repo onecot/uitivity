@@ -1,8 +1,8 @@
 # Seed Data Spec
 
 > **Mục đích:** dữ liệu demo cố định, đủ để chạy hết luồng chính (§6) mà không phải nhập tay.
-> **Ai dùng:** người viết `prisma/seed.ts`. FE mock trong `apps/web/src/mocks/fixtures.ts` bám theo
-> file này để UI và bản thật giống nhau.
+> **Who uses it:** the author of `backend/prisma/seed.ts`. Every seeded row must
+> satisfy `backend/prisma/schema.prisma` and the locked decisions in `AGENTS.md`.
 
 ---
 
@@ -14,6 +14,7 @@
 - **Idempotent:** chạy lại seed không nhân đôi dữ liệu — xoá theo thứ tự FK rồi tạo lại, hoặc `upsert`
   theo unique key.
 - Không dùng thông tin người thật. Email theo pattern `@uit.edu.vn` giả lập.
+- Every `student_profiles.student_id` is exactly eight digits (`^\d{8}$`).
 - Mật khẩu chung `Uit@12345`, hash bcrypt cost 10 (một lần, dùng lại cho 53 user).
 
 ---
@@ -104,8 +105,9 @@ organizer `type=USER` (dùng cho sự kiện do cá nhân tổ chức).
 | 5 | `REGISTERED` = 1 (sinh viên 101) | Còn 1 chỗ, test race |
 | 8 | `checked_in_at` cho id 1 | Đã sinh `training_point_logs` |
 
-**`qr_token`:** `qr-<registrationId>` cho seed (bản thật dùng token ký). Vé `WAITLISTED`/`CANCELLED`
-để `qr_token = NULL`.
+**`qr_token`:** a crypto-random unique value generated with `crypto.randomBytes`
+for every seeded `REGISTERED` ticket. Do not derive it from the registration ID
+or use a signed token. `WAITLISTED`/`CANCELLED` rows keep `qr_token = NULL`.
 
 **`training_point_logs` của id 1:**
 
@@ -120,15 +122,15 @@ organizer `type=USER` (dùng cho sự kiện do cá nhân tổ chức).
 
 ## 6. Kịch bản demo chạy trên dữ liệu này
 
-1. **Admin** đăng nhập → `/admin/clubs` thấy CLB 6 `PENDING` → duyệt.
-2. **Sinh viên** đăng nhập → `/clubs` thấy 6 CLB → vào CLB 6 vừa duyệt → xin gia nhập.
+1. [CUT: out of scope for this delivery] **Admin** đăng nhập → `/admin/clubs` thấy CLB 6 `PENDING` → duyệt.
+2. [CUT: depends on admin club approval] **Sinh viên** đăng nhập → `/clubs` thấy 6 CLB → vào CLB 6 vừa duyệt → xin gia nhập.
 3. **Officer** (id 1) vào `/clubs/1/manage` → duyệt 3 đơn `PENDING`.
 4. **Sinh viên** vào sự kiện 5 (còn 1 chỗ) → đăng ký → thành công.
 5. Sinh viên khác (seed sẵn) đăng ký sự kiện 5 trước → sinh viên demo bị **waitlist**.
 6. **Sinh viên** vào sự kiện 3 (đã đầy) → bấm "Tham gia danh sách chờ" → thấy vị trí chờ.
 7. **Staff** mở `/check-in` → quét QR vé sự kiện 1 → màn hình xanh + điểm cộng.
-8. **Officer** mở `/events/4/manage` → dashboard `40 đăng ký / 25 check-in` cập nhật realtime khi
-   staff quét thêm.
+8. [CUT: Socket.IO dashboard/statistics] **Officer** mở `/events/4/manage` → dashboard
+   `40 đăng ký / 25 check-in` cập nhật realtime khi staff quét thêm.
 9. **Sinh viên** vào `/me/points` → thấy 2 học kỳ, tổng điểm khớp.
 
 ---
@@ -152,19 +154,15 @@ const PASSWORD_HASH = await bcrypt.hash('Uit@12345', 10)
 
 **Kiểm tra sau khi seed:**
 
-- `GET /api/events?status=PUBLISHED` trả ≥ 8 sự kiện, tất cả `startTime > now`.
+- `GET /api/v1/events?status=PUBLISHED` trả ≥ 8 sự kiện, tất cả `startTime > now`.
 - Sự kiện 3 có `isFull = true`, `waitlistCount = 5`.
 - id 1 có 1 vé `REGISTERED` + 1 vé `WAITLISTED`.
-- `/me/training-points/semesters` trả `2026-1` và `2025-2`.
+- `/api/v1/me/training-points/semesters` trả `2026-1` và `2025-2`.
 
 ---
 
-## 8. Liên hệ với mock FE
+## 8. Schema alignment
 
-`apps/web/src/mocks/fixtures.ts` đang dùng đúng 6 CLB, 8 sự kiện đầu và cùng tài khoản demo.
-Khi seed thật xong, chỉ cần tắt `VITE_USE_MOCK` — không phải sửa component.
-
-Khác biệt có chủ ý:
-
-- Mock dùng ngày cố định (2026-11…) cho dễ so sánh; seed thật dùng ngày tương đối.
-- Mock chưa có 50 sinh viên, chỉ có vài id ảo để tạo trạng thái "đầy"/"waitlist".
+The removed frontend mock and its fixture files are not part of this repository.
+Use `backend/prisma/schema.prisma` as the structural source of truth and this
+document only for demo values. The database is the source of truth once seeded.
