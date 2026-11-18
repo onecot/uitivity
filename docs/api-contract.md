@@ -15,6 +15,10 @@
 > re-registration after cancellation updates the cancelled row. See
 > `docs/adr/001-registration-uniqueness.md`. Envelopes, error codes and pagination
 > below are unchanged and remain the contract.
+>
+> **[CUT: out of scope for this delivery]** Schedule-conflict detection,
+> Socket.IO, admin club creation/approval, statistics, and recommendations are
+> marked below but are not implementation commitments.
 
 ---
 
@@ -33,7 +37,7 @@
 | OQ-07 khoa của SV | **Thêm `student_profiles.department_id` (nullable).** Rẻ, mở đường cho "sự kiện của khoa em" | Hồ sơ SV hiện "Khoa"; lọc sự kiện theo khoa (P2) |
 | OQ-08 quy ước enum | **SCREAMING_SNAKE_CASE cho tất cả** (`DRAFT`, `PUBLISHED`…). Migrations `users`/`club_members` đã áp dụng chữ HOA rồi, đổi `events`/`registrations` rẻ hơn đổi ngược, và FE dùng bảng nhãn nên không ảnh hưởng UI | Bảng map nhãn ở §2 dùng key chữ HOA |
 | OQ-09 ai quét vé | **Thêm `registrations.checked_in_by` (nullable → `users.id`).** Truy vết khi demo điểm danh sai | Dashboard cột "Điểm danh bởi" |
-| OQ-10 chống trùng lịch | **Giữ.** Logic tầng API, không đổi schema | Popup cảnh báo khi đăng ký trùng giờ, có nút "Vẫn đăng ký" (§3.5) |
+| OQ-10 chống trùng lịch | [CUT: out of scope for this delivery] **Giữ** trong contract cũ; không triển khai đợt này | Popup cảnh báo khi đăng ký trùng giờ, có nút "Vẫn đăng ký" (§3.5) |
 
 ### 0.2. Field bổ sung schema ✅ (đã có trong `schema.prisma`)
 
@@ -181,7 +185,7 @@ No `passwordHash` or `password_hash` ever appears in an API response.
 |---|---|---|---|
 | GET | `/api/clubs` | public | Danh sách + tìm kiếm |
 | GET | `/api/clubs/:id` | public | Hồ sơ CLB + `viewer` |
-| POST | `/api/clubs` | STUDENT+ | Gửi đăng ký mở CLB (→ `PENDING`) |
+| POST | `/api/clubs` | [CUT: out of scope for this delivery] STUDENT+ | Gửi đăng ký mở CLB (→ `PENDING`); demo clubs come from seed |
 | PATCH | `/api/clubs/:id` | OWNER/ADMIN | Sửa hồ sơ CLB |
 | GET | `/api/clubs/:id/members` | public/OWNER | Thành viên; OWNER xem được `PENDING` |
 | POST | `/api/clubs/:id/join-requests` | STUDENT | Xin gia nhập (→ `PENDING`) |
@@ -228,7 +232,7 @@ No `passwordHash` or `password_hash` ever appears in an API response.
 | DELETE | `/api/events/:id` | organizer | Xoá (chỉ `DRAFT`) |
 | POST | `/api/events/:id/publish` | organizer | `DRAFT` → `PUBLISHED` |
 | POST | `/api/events/:id/cancel` | organizer/ADMIN | → `CANCELLED` |
-| GET | `/api/events/:id/stats` | organizer | Số liệu dashboard (§3.6) |
+| GET | `/api/events/:id/stats` | [CUT: out of scope for this delivery] organizer | Số liệu dashboard (§3.6) |
 
 `GET /api/events?search=&status=PUBLISHED&clubId=3&from=&to=&mine=&page=&limit=&sort=`
 
@@ -280,7 +284,7 @@ waitlisted row in that transaction.
 // 201 — hết slot, vào waitlist
 { "data": { "id": 89, "status": "WAITLISTED", "qrToken": null, "waitlistPosition": 5 } }
 // 409 EVENT_FULL_AND_WAITLIST_CLOSED | ALREADY_REGISTERED | REGISTRATION_CLOSED
-// 409 SCHEDULE_CONFLICT  (OQ-10) — FE hiện popup, cho phép gửi lại với force=true
+// [CUT: out of scope for this delivery] 409 SCHEDULE_CONFLICT (OQ-10) — FE hiện popup, gửi lại force=true
 { "error": { "code": "SCHEDULE_CONFLICT", "message": "Trùng giờ với 1 sự kiện đã đăng ký",
   "details": [ { "eventId": 12, "name": "Talkshow AI", "startTime": "…", "endTime": "…" } ] } }
 ```
@@ -302,7 +306,7 @@ waitlisted row in that transaction.
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
 | POST | `/api/check-in` | STAFF/organizer | Quét QR điểm danh |
-| GET | `/api/events/:id/stats` | organizer | Số liệu hiện tại |
+| GET | `/api/events/:id/stats` | [CUT: out of scope for this delivery] organizer | Số liệu hiện tại |
 
 `POST /api/check-in` — body `{ "qrToken": "eyJ…" }`
 
@@ -345,21 +349,25 @@ waitlisted row in that transaction.
 
 ### 3.7. Admin
 
+[CUT: out of scope for this delivery] Admin club approval and overview
+statistics. Department management remains reference material for a later slice.
+
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
-| GET | `/api/admin/clubs?status=PENDING` | ADMIN | Đơn đăng ký mở CLB |
-| PATCH | `/api/admin/clubs/:id` | ADMIN | `{ "action": "APPROVE" \| "REJECT" }` |
+| GET | `/api/admin/clubs?status=PENDING` | [CUT] ADMIN | Đơn đăng ký mở CLB |
+| PATCH | `/api/admin/clubs/:id` | [CUT] ADMIN | `{ "action": "APPROVE" \| "REJECT" }` |
 | GET | `/api/departments` | đã đăng nhập | Danh sách khoa |
 | POST | `/api/departments` | ADMIN | Tạo khoa |
 | GET | `/api/departments/:id/staff` | ADMIN | Nhân sự khoa |
 | POST | `/api/departments/:id/staff` | ADMIN | `{ "userId": 5 }` gán vào khoa |
-| GET | `/api/admin/stats/overview` | ADMIN | Thẻ số liệu trang chủ admin |
+| GET | `/api/admin/stats/overview` | [CUT] ADMIN | Thẻ số liệu trang chủ admin |
 
-> `clubs.status` đã có (§0.2) nên 2 endpoint duyệt CLB giữ nguyên.
+> [CUT: out of scope for this delivery] The club approval endpoints above are
+> not delivered; demo clubs come from seed.
 
 ---
 
-## 4. Socket.IO
+## 4. Socket.IO [CUT: out of scope for this delivery]
 
 - **Auth:** `io(url, { auth: { token: accessToken } })`, sai token → chặn ở middleware handshake.
 - **Rooms:** FE tự `emit('join:event', eventId)` khi mở dashboard; server xác minh quyền organizer.
@@ -386,7 +394,7 @@ waitlisted row in that transaction.
 | 403 | `FORBIDDEN` | Trang 403 |
 | 404 | `NOT_FOUND` | Trang 404 |
 | 409 | `EMAIL_TAKEN`, `STUDENT_ID_TAKEN`, `ALREADY_MEMBER`, `ALREADY_REGISTERED` | Lỗi cạnh field / toast |
-| 409 | `EVENT_FULL_AND_WAITLIST_CLOSED`, `REGISTRATION_CLOSED`, `SCHEDULE_CONFLICT` | Toast + dialog riêng cho `SCHEDULE_CONFLICT` |
+| 409 | `EVENT_FULL_AND_WAITLIST_CLOSED`, `REGISTRATION_CLOSED`, [CUT] `SCHEDULE_CONFLICT` | Toast; schedule-conflict dialog is cut |
 | 409 | `INVALID_QR_TOKEN`, `ALREADY_CHECKED_IN`, `WRONG_EVENT` | Màn scanner: banner đỏ, rung |
 | 429 | `RATE_LIMITED` | Reserved for deferred/deployment rate limiting; not implemented by the API yet |
 | 500 | `INTERNAL_ERROR` | Error boundary / toast chung |

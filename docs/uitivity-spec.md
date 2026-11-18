@@ -1,13 +1,24 @@
 # UITivity — Project Spec (bản hiện hành)
 
-> **Trạng thái:** schema đã chốt, đủ 10 bảng — tiếp theo là Express API.
-> **Cập nhật:** 2026-10-29
+> **Trạng thái:** schema đã chốt, đủ 10 bảng; auth đã triển khai — tiếp theo là business API.
+> **Cập nhật:** 2026-11-18
 > **ERD gốc:** https://drive.google.com/file/d/1fq4m4XkzUZtN8gMSINtp7Xgk2y9Ylc5q/view?usp=sharing
 > **API contract:** `docs/api-contract.md` (endpoint + shape JSON, FE và BE cùng bám vào đây)
 
 > **Lưu ý:** `project spec.md` và `project features.md` là bản cũ, đã lệch với ERD hiện tại
 > (bản cũ có `club_categories`, `tags`, `notifications`; ERD mới thay bằng `departments`,
 > `organizers`, `student_profiles`, `department_staff`). File này là bản chuẩn.
+
+## Scope for this delivery
+
+In scope: the 10-table schema, JWT auth, seed data, clubs and members, events,
+event registration with QR tickets and waitlist, check-in with training points,
+a minimal product UI, and a public HTTPS deployment.
+
+[CUT: out of scope for this delivery] Schedule-conflict detection, Socket.IO
+dashboards or realtime updates, Excel/report export, admin club creation or
+approval (demo clubs are seeded), statistics, and recommendations. These stay
+documented below but are not implementation commitments.
 
 ---
 
@@ -28,15 +39,15 @@ Hệ thống thay thế Facebook post + Google Forms rời rạc bằng một h�
 | DB | MySQL 8 |
 | ORM | Prisma 7 (datasource config qua `prisma.config.ts`, driver adapter `@prisma/adapter-mariadb`) |
 | API | Node.js + Express + Zod + JWT |
-| Frontend | React + Vite + React Router + Tailwind, `fetch`/`axios`, `qrcode.react` + `html5-qrcode`, `socket.io-client` |
-| Real-time | Socket.IO |
+| Frontend | React + Vite + TypeScript, native `fetch`; no Tailwind, UI kit, MSW, or state manager |
+| Real-time | [CUT: out of scope for this delivery] Socket.IO |
 | Test | Jest + Supertest |
 | Docs | Swagger tại `/api/docs` |
-| Repo | Monorepo, npm workspaces (`apps/api`, `apps/web`) |
-| Deploy | Docker cho API, FE trên Vercel/Netlify, DB managed |
+| Repo | Monorepo, npm workspaces (`backend/`, `frontend/`) |
+| Deploy | API on a managed Node host with a managed MySQL database; frontend on Vercel |
 
-> FE chốt thêm: **không** dùng UI kit ở giai đoạn đầu (dựng component tự viết trên Tailwind), chỉ
-> thêm nếu thiếu thời gian. Trong lúc API chưa xong, FE chạy **MSW mock theo `docs/api-contract.md`**.
+> The frontend is a bare React + Vite app. Future UI work uses plain CSS and
+> native `fetch`; no UI kit, Tailwind, or mock server is part of this delivery.
 
 ---
 
@@ -46,7 +57,7 @@ Hệ thống thay thế Facebook post + Google Forms rời rạc bằng một h�
 |---|---|
 | `STUDENT` | Xem CLB/sự kiện, xin gia nhập, đăng ký sự kiện, xem vé QR, xem điểm rèn luyện |
 | `STAFF` | Đứng tổ chức sự kiện, quét QR check-in |
-| `ADMIN` | Quản lý khoa, duyệt CLB, cấu hình điểm rèn luyện, xem thống kê |
+| `ADMIN` | Quản lý khoa, [CUT: admin club approval] duyệt CLB, cấu hình điểm rèn luyện, [CUT: statistics] xem thống kê |
 
 ### 3.1. Phân biệt `role` và chức vụ trong CLB
 
@@ -113,7 +124,7 @@ MySQL 8, quản lý bằng Prisma 7. Quy ước: cột và bảng viết `snake_
 | | `name` | VarChar(191) | |
 | | `description` | Text, nullable | |
 | | `logo_url` | VarChar(500), nullable | |
-| | `status` | Enum(`PENDING`,`APPROVED`,`REJECTED`) | default **`PENDING`** — admin duyệt |
+| | `status` | Enum(`PENDING`,`APPROVED`,`REJECTED`) | default **`PENDING`**; [CUT: out of scope for this delivery] admin approval — demo clubs are seeded as `APPROVED` |
 | | `created_at` | DateTime | |
 
 Ràng buộc nghiệp vụ: chỉ CLB `APPROVED` mới hiện trong danh sách công khai và mới được tạo sự kiện.
@@ -240,9 +251,9 @@ endpoint check-in bị gọi 2 lần.
 
 ## 6. Luồng chính (demo)
 
-Tạo CLB → duyệt → tạo sự kiện → sinh viên đăng ký (đầy slot → waitlist) → có người hủy →
-người đầu waitlist được lên → quét QR check-in → dashboard nhảy số → điểm rèn luyện cộng →
-xuất báo cáo.
+[CUT: admin club creation/approval] Tạo CLB → duyệt → tạo sự kiện → sinh viên đăng ký (đầy slot → waitlist) → có người hủy →
+người đầu waitlist được lên → quét QR check-in → [CUT: Socket.IO dashboard/statistics] dashboard nhảy số → điểm rèn luyện cộng →
+[CUT: Excel/report export] xuất báo cáo.
 
 ---
 
@@ -252,7 +263,7 @@ xuất báo cáo.
 |---|---|
 | Quét QR trên điện thoại cần HTTPS | deploy HTTPS ngay tuần 1, không để cuối |
 | Vượt capacity khi nhiều người đăng ký cùng lúc | transaction + row lock khi kiểm tra slot; unique `(user_id, event_id)` là lưới an toàn cuối |
-| QR bị sao chép | token ký, gắn `event_id`, dùng 1 lần (`checked_in_at` khác null là đã dùng) |
+| QR bị sao chép | crypto-random `registrations.qr_token`; a non-null `checked_in_at` marks the ticket as used |
 | Demo trống | seed script: 5-6 CLB, 15+ sự kiện, 50+ user giả |
 | Scope phình | ăn P1 xong mới đụng P2 |
 | Schema chưa có field → trang FE trắng | đã rà trước khi viết FE, xem §8.2 |
@@ -274,7 +285,7 @@ xuất báo cáo.
 | OQ-07 khoa của SV | **Thêm `student_profiles.department_id`** nullable | Mở đường lọc "sự kiện của khoa em" (P2) |
 | OQ-08 quy ước enum | **SCREAMING_SNAKE_CASE cho tất cả** | Bỏ `@map` chữ thường ở `events.status`, `registrations.status`, `organizer.type` |
 | OQ-09 ai quét vé | **Thêm `registrations.checked_in_by`** nullable → `users.id` | Dashboard có cột "Điểm danh bởi" |
-| OQ-10 chống trùng lịch | **Giữ**, xử lý ở tầng API | Trả `409 SCHEDULE_CONFLICT` + danh sách sự kiện trùng; FE cho phép gửi lại `force=true` |
+| OQ-10 chống trùng lịch | [CUT: out of scope for this delivery] **Giữ**, xử lý ở tầng API | Trả `409 SCHEDULE_CONFLICT` + danh sách sự kiện trùng; FE cho phép gửi lại `force=true` |
 
 ### 8.2. Field bổ sung ngoài ERD gốc
 
@@ -290,9 +301,12 @@ Thêm vì FE không dựng được trang nếu thiếu:
 
 ### 8.3. Quy ước API (chi tiết ở `docs/api-contract.md`)
 
-- Base `/api` (không version ở path) để không đụng `/api/docs`.
+- Base `/api/v1`; Swagger stays at `/api/docs`.
 - Envelope: `{ data }` / `{ error: { code, message, details } }`.
-- Auth: access token 15m + refresh 7d, trả trong body; FE lưu `localStorage` (đánh đổi đã chấp nhận).
+- Auth uses one HS256 access JWT valid for one day. It contains `id` and `role`;
+  there is no refresh token. The later frontend stores it in `localStorage`.
+- Every authenticated request trusts the role in the JWT, so a role change takes
+  effect only after re-login or token expiry, at most one day later.
 - Mọi response `club`/`event` trả kèm `viewer` (`canManage`, `canRegister`, `myMembership`,
   `myRegistration`) thay vì để FE tự suy quyền.
 
@@ -307,8 +321,9 @@ Thêm vì FE không dựng được trang nếu thiếu:
 - [x] Chốt 10 Open Questions (§8.1) + bổ sung field FE cần (§8.2)
 - [x] Chốt API contract (`docs/api-contract.md`)
 - [x] Viết đủ 10 bảng trong `schema.prisma` + migration `20261029120000_full_schema_and_oq_decisions`
-- [ ] Chạy `prisma migrate dev` khi MySQL lên để xác nhận migration replay được từ đầu
-- [ ] Seed script
-- [ ] Express server + auth
-- [ ] Swagger
-- [ ] React frontend (khung app → UI kit → 3 vertical slice, xem lộ trình ở `docs/api-contract.md` §6)
+- [x] Apply the committed migrations to local and CI MySQL databases
+- [x] Express server, health endpoint, auth slice, and Swagger docs
+- [ ] Seed script, including STAFF/ADMIN accounts
+- [ ] Clubs, events, registration/waitlist, QR tickets, check-in, training points
+- [ ] Minimal React frontend and public HTTPS deployment
+- [ ] Final README, PPT, Word brief, and interview practice
