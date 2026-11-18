@@ -1,10 +1,18 @@
 # Deploy skeleton plan
 
-**Status:** in progress. Azure MySQL is provisioned; API/frontend deployment remains.
+**Status:** completed on 2026-11-18. Azure MySQL, Render API, and Vercel
+frontend are live; health, Swagger, auth, TLS, and CORS were smoke-tested.
 
 **Goal:** a public HTTPS API connected to managed MySQL, with a public frontend
 that can call it. Optimize for the fewest accounts, commands, and moving parts,
 not production-grade operations.
+
+## Live resources
+
+- Frontend: https://uitivity.vercel.app
+- API: https://uitivity.onrender.com/api/v1
+- Swagger: https://uitivity.onrender.com/api/docs/
+- Database: Azure Database for MySQL Flexible Server, Malaysia West
 
 ## 1. Architecture
 
@@ -199,8 +207,9 @@ by the agent.
 4. **Free-tier limits can change.** Azure's 12-month MySQL allowance, Render's
    750 hours, Railway's trial credit, and Vercel's Hobby terms are current as of
    2026-11-18, not contractual.
-5. **CORS and database TLS need tests.** The implementation is in this branch;
-   production deployment must verify both against the live URLs.
+5. **CORS and database TLS passed smoke tests on the live URLs.** Keep the
+   Azure firewall restricted to Render's outbound ranges and the current local
+   client; do not restore the all-IPv4 debug rule.
 6. **No application login rate limiting.** This remains a known security gap
    until host-level limiting or a separately approved follow-up is added.
 7. **The seed script does not exist yet.** Seed is a separate slice and must not

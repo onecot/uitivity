@@ -114,7 +114,6 @@ Auth is complete: register/login/me, JWT middleware, Swagger, and tests. Remaini
 - Events and their organizer-facing flows
 - Registration, QR tickets, and waitlist promotion
 - Check-in and training points
-- Deployment: host, cloud region, public URL, CORS, and database TLS
 - Minimal product frontend (about six screens)
 - Final README, Swagger audit, PPT, Word brief, and interview practice
 - `docs/api-contract.md` still contains `/api` examples for future endpoints;

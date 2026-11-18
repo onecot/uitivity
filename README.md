@@ -10,6 +10,12 @@ automatically when someone cancels.
 
 ## Status
 
+Live skeleton:
+
+- Frontend: https://uitivity.vercel.app
+- API: https://uitivity.onrender.com/api/v1
+- Swagger: https://uitivity.onrender.com/api/docs/
+
 Backend-first **skeleton**. What works today:
 
 - `GET /api/v1/health` — process liveness plus a database probe
