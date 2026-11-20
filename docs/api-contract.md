@@ -340,50 +340,78 @@ Errors:
 > **FE:** render `qrToken` with a QR component next to time and location. A
 > `WAITLISTED` ticket shows "Waitlist position #5" instead of a QR code.
 
-### 3.5. Check-in & bảng điều khiển
+### 3.5. Check-in
 
-| Method | Path | Quyền | Mô tả |
+| Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/check-in` | STAFF/organizer | Quét QR điểm danh |
-| GET | `/api/events/:id/stats` | [CUT: out of scope for this delivery] organizer | Số liệu hiện tại |
+| POST | `/api/v1/check-in` | event organizer manager | Scan a ticket QR token |
 
-`POST /api/check-in` — body `{ "qrToken": "eyJ…" }`
+There is no `GET /events/:id/stats` endpoint in this delivery.
+
+`POST /api/v1/check-in` — body `{ "qrToken": "9b1c…" }`
 
 ```jsonc
 // 200
-{ "data": { "registrationId": 88, "checkedInAt": "…", "pointsAwarded": 5,
-            "attendee": { "id": 1, "name": "Nguyễn Văn A", "studentId": "22520001",
+{ "data": { "registrationId": 88, "checkedInAt": "2026-12-01T02:05:00.000Z",
+            "pointsAwarded": 5,
+            "attendee": { "name": "Nguyen Van A", "studentId": "22520001",
                           "className": "KTMT2022" },
             "event": { "id": 10, "name": "Workshop Git" } } }
-// 409 INVALID_QR_TOKEN | ALREADY_CHECKED_IN | WRONG_EVENT | REGISTRATION_CANCELLED
 ```
 
-> **FE (scanner):** dùng `html5-qrcode`, gọi `/api/check-in` mỗi lần decode, **khoá 2s** chống quét
-> trùng 1 vé, hiện kết quả to + tiếng "bíp" (Web Audio, không cần file mp3).
+Rules:
 
-`GET /api/events/:id/stats`
+- The scanner must manage the organizer of the ticket's event, using the same
+  `canManageEvent` check as event management: an ACTIVE club OWNER/OFFICER, or a
+  STAFF whose `department_staff` row matches. A plain student gets 403. ADMIN has
+  no override and there is no "any STAFF can scan" rule.
+- One transaction: the ticket is marked checked in with a conditional write over
+  `status = 'REGISTERED' AND checked_in_at IS NULL` (`checked_in_by` = scanner),
+  then exactly one `training_point_logs` row is inserted with
+  `semesterFor(event.startTime)`. A duplicate `(student_id, event_id)` rolls the
+  check-in back too.
+- Two simultaneous scans of one token: one succeeds, the other gets
+  `409 ALREADY_CHECKED_IN`, and only one points row exists.
+- `DRAFT` and `CANCELLED` events are refused. No check-in time window is
+  enforced; a manager may scan before the event starts.
+- The response never contains email, phone, or a password hash.
 
-```jsonc
-{ "data": { "capacity": 100, "registeredCount": 87, "waitlistCount": 4,
-            "checkedInCount": 61, "cancelledCount": 3, "checkedInPercent": 61.0,
-            "recentCheckIns": [ { "name": "…", "studentId": "…", "checkedInAt": "…" } ] } }
-```
+| HTTP | Code | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | `qrToken` missing, blank, or too long |
+| 401 | `UNAUTHENTICATED` | Missing or invalid Bearer token |
+| 403 | `FORBIDDEN` | Scanner cannot manage that event |
+| 404 | `INVALID_QR_TOKEN` | No ticket matches the token |
+| 404 | `NOT_FOUND` | Event is still a DRAFT |
+| 409 | `ALREADY_CHECKED_IN` | Already scanned, including a concurrent scan |
+| 409 | `REGISTRATION_CANCELLED` | Ticket was cancelled |
+| 409 | `REGISTRATION_WAITLISTED` | Ticket is still on the waitlist |
+| 409 | `EVENT_CANCELLED` | Event was cancelled |
+| 422 | `STUDENT_PROFILE_MISSING` | No student profile to award points to |
 
-### 3.6. Điểm rèn luyện
+> **FE (scanner):** decode with a QR component, call `/api/v1/check-in` per
+> decode, lock the control for 2 s, and show the attendee name and points.
 
-| Method | Path | Quyền | Mô tả |
+### 3.6. Training points
+
+| Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/me/training-points` | đã đăng nhập | Lịch sử điểm (lọc học kỳ) |
-| GET | `/api/me/training-points/semesters` | đã đăng nhập | Danh sách học kỳ có dữ liệu |
+| GET | `/api/v1/me/training-points?semester=2026-1` | STUDENT with profile | Point total and history |
+
+- `semester` must match `\d{4}-[12]`; anything else is `400 VALIDATION_ERROR`.
+- Omitted: the current semester in Asia/Ho_Chi_Minh, where August–December is
+  `<year>-1` and January–July is `<year-1>-2`.
+- `totalPoints` is `SUM(training_point_logs.points)` for the caller; no running
+  total is stored on the profile.
+- `logs` are the caller's own rows for that semester, newest first, each joined
+  to its event. There is no `/me/training-points/semesters` endpoint.
 
 ```jsonc
-// GET /api/me/training-points?semester=2024-1
-{ "data": { "semester": "2024-1", "totalPoints": 25,
-            "logs": [ { "id": 5, "points": 5, "createdAt": "…",
-                        "event": { "id": 10, "name": "…", "startTime": "…" } } ] } }
-// GET /api/me/training-points/semesters
-{ "data": [ { "semester": "2024-1", "label": "HK1 2024–2025", "totalPoints": 25 },
-            { "semester": "2023-2", "label": "HK2 2023–2024", "totalPoints": 30 } ] }
+{ "data": { "semester": "2026-1", "totalPoints": 12,
+            "logs": [ { "id": 5, "points": 6, "semester": "2026-1",
+                        "createdAt": "…",
+                        "event": { "id": 4, "name": "Ngay hoi CLB UIT",
+                                   "startTime": "…", "status": "ENDED" } } ] } }
 ```
 
 ### 3.7. Admin
@@ -434,7 +462,9 @@ statistics. Department management remains reference material for a later slice.
 | 404 | `NOT_FOUND` | Trang 404 |
 | 409 | `EMAIL_TAKEN`, `STUDENT_ID_TAKEN`, `ALREADY_MEMBER`, `ALREADY_REGISTERED` | Lỗi cạnh field / toast |
 | 409 | `ALREADY_REGISTERED`, `REGISTRATION_CLOSED`, `EVENT_CANCELLED`, `TICKET_ALREADY_CHECKED_IN` | Toast; refetch `/me/registrations` to get the new waitlist position |
-| 409 | `INVALID_QR_TOKEN`, `ALREADY_CHECKED_IN`, `WRONG_EVENT` | Màn scanner: banner đỏ, rung |
+| 404 | `INVALID_QR_TOKEN` | Scanner: red banner, vibrate |
+| 409 | `ALREADY_CHECKED_IN`, `REGISTRATION_CANCELLED`, `REGISTRATION_WAITLISTED`, `EVENT_CANCELLED` | Scanner: red banner, vibrate |
+| 422 | `STUDENT_PROFILE_MISSING` | Show "attendee has no student profile" |
 | 429 | `RATE_LIMITED` | Reserved for deferred/deployment rate limiting; not implemented by the API yet |
 | 500 | `INTERNAL_ERROR` | Error boundary / toast chung |
 
