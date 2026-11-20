@@ -405,13 +405,17 @@ Rules:
   total is stored on the profile.
 - `logs` are the caller's own rows for that semester, newest first, each joined
   to its event. There is no `/me/training-points/semesters` endpoint.
+- `semesters` always lists every semester the caller has points in, newest
+  first, as `{ semester, total }`; the `semester` filter does not change it.
 
 ```jsonc
 { "data": { "semester": "2026-1", "totalPoints": 12,
             "logs": [ { "id": 5, "points": 6, "semester": "2026-1",
                         "createdAt": "…",
                         "event": { "id": 4, "name": "Ngay hoi CLB UIT",
-                                   "startTime": "…", "status": "ENDED" } } ] } }
+                                   "startTime": "…", "status": "ENDED" } } ],
+            "semesters": [ { "semester": "2026-1", "total": 12 },
+                           { "semester": "2025-2", "total": 9 } ] } }
 ```
 
 ### 3.7. Admin

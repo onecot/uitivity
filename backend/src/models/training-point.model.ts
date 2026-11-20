@@ -61,6 +61,22 @@ export function listPointLogs(
 }
 
 /**
+ * Every semester the student has points in, with its own total. Independent of
+ * the requested semester; `<year>-<term>` sorts newest first as a string.
+ */
+export function sumPointsBySemester(
+  studentId: string,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.trainingPointLog.groupBy({
+    by: ["semester"],
+    where: { studentId },
+    _sum: { points: true },
+    orderBy: { semester: "desc" },
+  });
+}
+
+/**
  * The unique `(student_id, event_id)` constraint is the final guard against a
  * double award. It must roll the check-in back, not be treated as a server error.
  */

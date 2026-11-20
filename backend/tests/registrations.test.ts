@@ -1,6 +1,7 @@
 import request from "supertest";
 import { createApp } from "../src/app.ts";
 import { prisma } from "../src/config/prisma.ts";
+import { isDuplicateRegistrationError } from "../src/models/registration.model.ts";
 import {
   createTestAdmin,
   createTestEvent,
@@ -59,10 +60,14 @@ describe("POST /api/v1/events/:id/registrations", () => {
     expect(await countByStatus(event.id, "WAITLISTED")).toBe(1);
   });
 
-  it("lets only one of two simultaneous requests from the same student win", async () => {
+  it("serialises two simultaneous requests from the same student into one ticket and one 409", async () => {
     const event = await createTestEvent({ capacity: 5 });
     const student = await createTestStudent();
 
+    // Both requests are real HTTP calls issued together with Promise.all. They
+    // meet on the event row lock, so the loser exits through the existing-row
+    // check (409 ALREADY_REGISTERED); the unique-index guard is covered by the
+    // next test.
     const [a, b] = await Promise.all([
       register(event.id, student.token),
       register(event.id, student.token),
@@ -72,6 +77,28 @@ describe("POST /api/v1/events/:id/registrations", () => {
     const loser = a.status === 409 ? a : b;
     expect(loser.body.error.code).toBe("ALREADY_REGISTERED");
     expect(await prisma.registration.count({ where: { eventId: event.id } })).toBe(1);
+  });
+
+  it("recognises a real duplicate-index error so the endpoint answers 409, not 500", async () => {
+    const event = await createTestEvent({ capacity: 5 });
+    const student = await createTestStudent();
+
+    // Two writers racing the same unique (user_id, event_id) key without the
+    // service transaction in between: one wins, the other gets Prisma P2002.
+    // The adapter reports the index under meta.driverAdapterError; the mapping
+    // must recognise that shape or the endpoint would return 500.
+    const results = await Promise.allSettled([
+      prisma.registration.create({ data: { userId: student.id, eventId: event.id } }),
+      prisma.registration.create({ data: { userId: student.id, eventId: event.id } }),
+    ]);
+
+    const fulfilled = results.filter((result) => result.status === "fulfilled");
+    const rejected = results.find(
+      (result): result is PromiseRejectedResult => result.status === "rejected",
+    );
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toBeDefined();
+    expect(isDuplicateRegistrationError(rejected?.reason)).toBe(true);
   });
 
   it("waitlists beyond capacity with a position and no QR token", async () => {

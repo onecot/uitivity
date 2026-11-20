@@ -923,7 +923,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Training points"],
         summary: "Read the caller's point total and history",
         description:
-          "STUDENT with a student_profiles row only. Without `semester` the current semester in Asia/Ho_Chi_Minh is used. totalPoints is SUM(points) over the matching training_point_logs rows; no running total is stored. Logs are newest first.",
+          "STUDENT with a student_profiles row only. Without `semester` the current semester in Asia/Ho_Chi_Minh is used. totalPoints is SUM(points) over the matching training_point_logs rows; no running total is stored. `semesters` always lists every semester the student has points in, newest first, independent of the filter. Logs are newest first.",
         operationId: "getMyTrainingPoints",
         security: [{ bearerAuth: [] }],
         parameters: [
@@ -958,6 +958,10 @@ export const openApiSpec: Record<string, unknown> = {
                           status: "ENDED",
                         },
                       },
+                    ],
+                    semesters: [
+                      { semester: "2026-1", total: 12 },
+                      { semester: "2025-2", total: 9 },
                     ],
                   },
                 },
@@ -1691,7 +1695,7 @@ export const openApiSpec: Record<string, unknown> = {
         properties: {
           data: {
             type: "object",
-            required: ["semester", "totalPoints", "logs"],
+            required: ["semester", "totalPoints", "logs", "semesters"],
             properties: {
               semester: {
                 type: "string",
@@ -1702,6 +1706,19 @@ export const openApiSpec: Record<string, unknown> = {
               logs: {
                 type: "array",
                 items: { $ref: "#/components/schemas/TrainingPointLog" },
+              },
+              semesters: {
+                type: "array",
+                description:
+                  "Every semester the caller has points in, newest first. Not affected by the semester filter.",
+                items: {
+                  type: "object",
+                  required: ["semester", "total"],
+                  properties: {
+                    semester: { type: "string", example: "2026-1" },
+                    total: { type: "integer", example: 12 },
+                  },
+                },
               },
             },
           },

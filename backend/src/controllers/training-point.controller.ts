@@ -28,10 +28,18 @@ export const getMyTrainingPoints: RequestHandler = async (req, res) => {
 
   const { semester } = req.query as TrainingPointsQuery;
   const selected = semester ?? semesterFor(new Date());
-  const [totalPoints, logs] = await Promise.all([
+  const [totalPoints, logs, semesterTotals] = await Promise.all([
     trainingPointModel.sumPoints(profile.studentId, selected),
     trainingPointModel.listPointLogs(profile.studentId, selected),
+    trainingPointModel.sumPointsBySemester(profile.studentId),
   ]);
 
-  res.status(200).json({ data: { semester: selected, totalPoints, logs } });
+  const semesters = semesterTotals.map((row) => ({
+    semester: row.semester,
+    total: row._sum.points ?? 0,
+  }));
+
+  res.status(200).json({
+    data: { semester: selected, totalPoints, logs, semesters },
+  });
 };

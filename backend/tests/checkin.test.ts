@@ -250,6 +250,20 @@ describe("GET /api/v1/me/training-points", () => {
       startTime: expect.any(String),
       status: "PUBLISHED",
     });
+
+    // Every semester the student has points in, newest first, not filtered by
+    // the requested semester, and never including other students.
+    expect(response.body.data.semesters).toEqual([
+      { semester: "2026-1", total: 12 },
+      { semester: "2025-2", total: 3 },
+    ]);
+
+    const otherSemester = await trainingPoints(student.token, "2025-2");
+    expect(otherSemester.body.data.totalPoints).toBe(3);
+    expect(otherSemester.body.data.semesters).toEqual([
+      { semester: "2026-1", total: 12 },
+      { semester: "2025-2", total: 3 },
+    ]);
   });
 
   it("defaults to the current Vietnam semester", async () => {
@@ -276,6 +290,7 @@ describe("GET /api/v1/me/training-points", () => {
     expect(response.status).toBe(200);
     expect(response.body.data.totalPoints).toBe(0);
     expect(response.body.data.logs).toEqual([]);
+    expect(response.body.data.semesters).toEqual([]);
   });
 
   it("rejects invalid semesters and non-students", async () => {
