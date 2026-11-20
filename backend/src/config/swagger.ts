@@ -14,6 +14,7 @@ export const openApiSpec: Record<string, unknown> = {
     { name: "Health", description: "Service status" },
     { name: "Auth", description: "Student registration, login, and current session" },
     { name: "Clubs", description: "Club discovery, join requests, and member management" },
+    { name: "Events", description: "Organizer event management and public event discovery" },
   ],
   paths: {
     "/health": {
@@ -544,6 +545,201 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/events": {
+      get: {
+        tags: ["Events"],
+        summary: "List public events",
+        description:
+          "Returns PUBLISHED and ONGOING events only, sorted by start time. DRAFT and CANCELLED events are never listed publicly.",
+        operationId: "listEvents",
+        parameters: [
+          { name: "search", in: "query", schema: { type: "string", maxLength: 191 } },
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Public events",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data", "meta"],
+                  properties: {
+                    data: { type: "array", items: { $ref: "#/components/schemas/Event" } },
+                    meta: { $ref: "#/components/schemas/PaginationMeta" },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      post: {
+        tags: ["Events"],
+        summary: "Create a DRAFT event for a club or department",
+        description:
+          "Allowed for an ACTIVE club OWNER/OFFICER or STAFF with a matching department_staff row. ADMIN has no automatic override. An organizer row must already exist.",
+        operationId: "createEvent",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/EventCreateRequest" },
+              example: {
+                organizer: { type: "CLUB", id: 1 },
+                name: "Workshop Git",
+                description: "Beginner workshop",
+                speaker: "Nguyen Van B",
+                startTime: "2026-12-01T01:00:00.000Z",
+                endTime: "2026-12-01T04:00:00.000Z",
+                location: "UIT Hall",
+                trainingPoints: 5,
+                capacity: 100,
+                registrationDeadline: "2026-11-29T17:00:00.000Z",
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "DRAFT event created",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EventResponse" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "422": { $ref: "#/components/responses/EventConfigurationError" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}": {
+      get: {
+        tags: ["Events"],
+        summary: "Get one event with the caller's viewer permission",
+        description:
+          "Public for PUBLISHED, ONGOING, and ENDED events. DRAFT and CANCELLED events return 404 unless the caller manages the organizer. A valid Bearer token is optional and adds viewer.",
+        operationId: "getEvent",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Event detail",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data", "viewer"],
+                  properties: {
+                    data: { $ref: "#/components/schemas/Event" },
+                    viewer: { $ref: "#/components/schemas/EventViewer" },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      patch: {
+        tags: ["Events"],
+        summary: "Edit a DRAFT event",
+        description: "Only the organizer manager may edit, and only while the event is DRAFT.",
+        operationId: "updateEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/EventUpdateRequest" },
+              example: { name: "Workshop Git advanced", capacity: 120 },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Updated DRAFT event",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EventResponse" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/EventStateConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/publish": {
+      post: {
+        tags: ["Events"],
+        summary: "Publish a DRAFT event",
+        description:
+          "DRAFT → PUBLISHED. Start time and registration deadline must still be in the future.",
+        operationId: "publishEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Published event",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EventResponse" },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/EventStateConflict" },
+          "422": { $ref: "#/components/responses/EventConfigurationError" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/cancel": {
+      post: {
+        tags: ["Events"],
+        summary: "Cancel a PUBLISHED or ONGOING event",
+        description: "PUBLISHED/ONGOING → CANCELLED. Other source states return 409.",
+        operationId: "cancelEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Cancelled event",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EventResponse" },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/EventStateConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -608,6 +804,66 @@ export const openApiSpec: Record<string, unknown> = {
             schema: { $ref: "#/components/schemas/ErrorResponse" },
             example: {
               error: { code: "INTERNAL_ERROR", message: "Unexpected server error" },
+            },
+          },
+        },
+      },
+      EventStateConflict: {
+        description: "The event is not in a state that allows this transition",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            example: {
+              error: {
+                code: "EVENT_STATE_CONFLICT",
+                message: "Only DRAFT events can be published",
+              },
+            },
+          },
+        },
+      },
+      EventConfigurationError: {
+        description: "Organizer or event schedule is not usable",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            examples: {
+              organizerMissing: {
+                summary: "No organizer row exists",
+                value: {
+                  error: {
+                    code: "ORGANIZER_NOT_CONFIGURED",
+                    message: "No organizer is configured for this group",
+                  },
+                },
+              },
+              organizerInvalid: {
+                summary: "Organizer FK invariant is broken",
+                value: {
+                  error: {
+                    code: "ORGANIZER_INVALID",
+                    message: "Event organizer configuration is invalid",
+                  },
+                },
+              },
+              clubNotApproved: {
+                summary: "Club is not approved",
+                value: {
+                  error: {
+                    code: "CLUB_NOT_APPROVED",
+                    message: "This club is not allowed to create events",
+                  },
+                },
+              },
+              scheduleInvalid: {
+                summary: "Event schedule is no longer publishable",
+                value: {
+                  error: {
+                    code: "EVENT_SCHEDULE_INVALID",
+                    message: "Start time and registration deadline must be in the future",
+                  },
+                },
+              },
             },
           },
         },
@@ -806,6 +1062,131 @@ export const openApiSpec: Record<string, unknown> = {
               status: { type: "string", enum: ["PENDING", "APPROVED", "REJECTED"] },
             },
           },
+        },
+      },
+      EventOrganizer: {
+        type: "object",
+        required: ["type", "id", "name"],
+        properties: {
+          type: { type: "string", enum: ["CLUB", "DEPARTMENT", "USER"] },
+          id: { type: "integer", example: 1 },
+          name: { type: "string", example: "CLB Lap trinh UIT" },
+        },
+      },
+      Event: {
+        type: "object",
+        required: [
+          "id",
+          "name",
+          "description",
+          "coverUrl",
+          "speaker",
+          "status",
+          "startTime",
+          "endTime",
+          "location",
+          "trainingPoints",
+          "capacity",
+          "registrationDeadline",
+          "createdAt",
+          "organizer",
+          "registeredCount",
+          "waitlistCount",
+          "seatsLeft",
+          "isFull",
+        ],
+        properties: {
+          id: { type: "integer", example: 10 },
+          name: { type: "string", example: "Workshop Git" },
+          description: { type: "string", nullable: true },
+          coverUrl: { type: "string", nullable: true },
+          speaker: { type: "string", nullable: true },
+          status: {
+            type: "string",
+            enum: ["DRAFT", "PUBLISHED", "ONGOING", "ENDED", "CANCELLED"],
+          },
+          startTime: { type: "string", format: "date-time" },
+          endTime: { type: "string", format: "date-time" },
+          location: { type: "string", example: "UIT Hall" },
+          trainingPoints: { type: "integer", example: 5 },
+          capacity: { type: "integer", example: 100 },
+          registrationDeadline: { type: "string", format: "date-time" },
+          createdAt: { type: "string", format: "date-time" },
+          organizer: { $ref: "#/components/schemas/EventOrganizer" },
+          registeredCount: { type: "integer", example: 0 },
+          waitlistCount: { type: "integer", example: 0 },
+          seatsLeft: { type: "integer", example: 100 },
+          isFull: { type: "boolean", example: false },
+        },
+      },
+      EventViewer: {
+        type: "object",
+        nullable: true,
+        required: ["canManage"],
+        properties: {
+          canManage: {
+            type: "boolean",
+            description: "True for an active club OWNER/OFFICER or matching department STAFF.",
+          },
+        },
+      },
+      EventCreateRequest: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "organizer",
+          "name",
+          "startTime",
+          "endTime",
+          "location",
+          "trainingPoints",
+          "capacity",
+          "registrationDeadline",
+        ],
+        properties: {
+          organizer: {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "id"],
+            properties: {
+              type: { type: "string", enum: ["CLUB", "DEPARTMENT"] },
+              id: { type: "integer", example: 1 },
+            },
+          },
+          name: { type: "string", minLength: 1, maxLength: 191 },
+          description: { type: "string", maxLength: 10000, nullable: true },
+          coverUrl: { type: "string", format: "uri", maxLength: 500, nullable: true },
+          speaker: { type: "string", maxLength: 191, nullable: true },
+          startTime: { type: "string", format: "date-time" },
+          endTime: { type: "string", format: "date-time" },
+          location: { type: "string", minLength: 1, maxLength: 191 },
+          trainingPoints: { type: "integer", minimum: 0, example: 5 },
+          capacity: { type: "integer", minimum: 1, example: 100 },
+          registrationDeadline: { type: "string", format: "date-time" },
+        },
+      },
+      EventUpdateRequest: {
+        type: "object",
+        additionalProperties: false,
+        minProperties: 1,
+        properties: {
+          name: { type: "string", minLength: 1, maxLength: 191 },
+          description: { type: "string", maxLength: 10000, nullable: true },
+          coverUrl: { type: "string", format: "uri", maxLength: 500, nullable: true },
+          speaker: { type: "string", maxLength: 191, nullable: true },
+          startTime: { type: "string", format: "date-time" },
+          endTime: { type: "string", format: "date-time" },
+          location: { type: "string", minLength: 1, maxLength: 191 },
+          trainingPoints: { type: "integer", minimum: 0 },
+          capacity: { type: "integer", minimum: 1 },
+          registrationDeadline: { type: "string", format: "date-time" },
+        },
+      },
+      EventResponse: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { $ref: "#/components/schemas/Event" },
         },
       },
     },
