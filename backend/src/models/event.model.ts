@@ -1,4 +1,5 @@
 import { Prisma } from "../../generated/prisma/client.ts";
+import type { EventStatus } from "../../generated/prisma/client.ts";
 import { prisma } from "../config/prisma.ts";
 import { organizerSelect } from "./organizer.model.ts";
 
@@ -66,6 +67,33 @@ export function listPublicEvents(
 
 export function findEventById(id: number, db: Prisma.TransactionClient = prisma) {
   return db.event.findUnique({ where: { id }, select: eventSelect });
+}
+
+/** Columns needed to decide a registration, read under the row lock. */
+export type LockedEventRow = {
+  id: number;
+  status: EventStatus;
+  capacity: number;
+  registrationDeadline: Date;
+};
+
+/**
+ * Locks one event row for the rest of the transaction. Registration,
+ * cancellation, and waitlist promotion all call this as their first statement:
+ * MySQL REPEATABLE READ fixes a transaction's snapshot at its first plain read,
+ * so locking before counting keeps the capacity check current instead of
+ * serving a stale snapshot. Keep this the first query in every transaction.
+ */
+export function lockEventRow(
+  id: number,
+  db: Prisma.TransactionClient,
+): Promise<LockedEventRow[]> {
+  return db.$queryRaw<LockedEventRow[]>`
+    SELECT id, status, capacity, registration_deadline AS registrationDeadline
+    FROM events
+    WHERE id = ${id}
+    FOR UPDATE
+  `;
 }
 
 export function createEvent(

@@ -266,48 +266,79 @@ gọi CLB B trả `403 FORBIDDEN`.
                         "myRegistration": null } } }
 ```
 
-### 3.4. Đăng ký & vé
+### 3.4. Registration and tickets
 
-| Method | Path | Quyền | Mô tả |
+| Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/events/:id/registrations` | STUDENT | Đăng ký (tự waitlist nếu đầy) |
-| GET | `/api/me/registrations` | đã đăng nhập | Vé của tôi (`scope=upcoming\|past`) |
-| GET | `/api/registrations/:id` | chính chủ | Chi tiết + `qrToken` |
-| DELETE | `/api/registrations/:id` | chính chủ | Hủy đăng ký |
+| POST | `/api/v1/events/:id/registrations` | STUDENT | Register, or join the waitlist when full |
+| GET | `/api/v1/me/registrations` | authenticated | Own tickets and waitlist entries |
+| DELETE | `/api/v1/registrations/:id` | ticket owner | Cancel a ticket |
+
+There is no `GET /registrations/:id` in this delivery: `/me/registrations`
+already carries the QR token and the event status. `scope` filtering is not
+implemented; the list is sorted by event start time.
 
 **Registration uniqueness:** a missing `(user_id, event_id)` row is created. A
 `CANCELLED` row is reused, with a fresh QR token for `REGISTERED`, a reset
 `createdAt`/`checkedInAt`, and `checkedInBy = null`; `WAITLISTED` keeps
-`qrToken = null`. An active or checked-in registration returns
-`409 ALREADY_REGISTERED`, as does a concurrent unique-index race (`P2002`).
-The unique index does not limit different students: capacity check and event
-row lock must share a transaction, and cancellation promotes the oldest
-waitlisted row in that transaction.
+`qrToken = null`. An active registration returns `409 ALREADY_REGISTERED`, as
+does a concurrent unique-index race (`P2002`).
 
-`POST /api/events/:id/registrations`
+The unique index does not limit different students. Every registration,
+cancellation, and promotion transaction starts with
+`SELECT ... FROM events WHERE id = ? FOR UPDATE`, then counts seat holders, so
+MySQL REPEATABLE READ cannot serve a stale snapshot. Cancellation promotes the
+oldest waitlisted row, ordered by `(created_at, id)`, in the same transaction.
+`DELETE` is idempotent: repeating it on a cancelled ticket returns 204 and
+promotes nobody.
+
+`POST /api/v1/events/:id/registrations` — no request body.
 
 ```jsonc
-// 201 — còn slot
-{ "data": { "id": 88, "status": "REGISTERED", "qrToken": "eyJ…", "waitlistPosition": null } }
-// 201 — hết slot, vào waitlist
+// 201 — seat available
+{ "data": { "id": 88, "status": "REGISTERED",
+            "qrToken": "9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+            "waitlistPosition": null } }
+// 201 — event full, waitlisted (no QR token)
 { "data": { "id": 89, "status": "WAITLISTED", "qrToken": null, "waitlistPosition": 5 } }
-// 409 EVENT_FULL_AND_WAITLIST_CLOSED | ALREADY_REGISTERED | REGISTRATION_CLOSED
-// [CUT: out of scope for this delivery] 409 SCHEDULE_CONFLICT (OQ-10) — FE hiện popup, gửi lại force=true
-{ "error": { "code": "SCHEDULE_CONFLICT", "message": "Trùng giờ với 1 sự kiện đã đăng ký",
-  "details": [ { "eventId": 12, "name": "Talkshow AI", "startTime": "…", "endTime": "…" } ] } }
 ```
 
-`GET /api/me/registrations?scope=upcoming`
+Errors:
+
+| HTTP | Code | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Event ID is not a positive integer |
+| 401 | `UNAUTHENTICATED` | Missing or invalid Bearer token |
+| 403 | `FORBIDDEN` | Caller is not a STUDENT, or has no `student_profiles` row |
+| 404 | `NOT_FOUND` | Event does not exist, or is still a DRAFT |
+| 409 | `ALREADY_REGISTERED` | An active ticket already exists for this student |
+| 409 | `REGISTRATION_CLOSED` | Deadline passed, or the event is not PUBLISHED |
+| 409 | `EVENT_CANCELLED` | The event was cancelled |
+
+`GET /api/v1/me/registrations`
 
 ```jsonc
-{ "data": [ { "id": 88, "status": "REGISTERED", "checkedInAt": null,
-              "qrToken": "eyJ…",   // null khi WAITLISTED/CANCELLED
-              "event": { "id": 10, "name": "…", "startTime": "…", "location": "…",
-                         "trainingPoints": 5, "organizer": { "name": "…" } } } ] }
+{ "data": [ { "id": 88, "status": "REGISTERED",
+              "qrToken": "9b1c…",        // null unless REGISTERED
+              "checkedInAt": null, "createdAt": "2026-11-20T08:00:00.000Z",
+              "waitlistPosition": null,  // number only while WAITLISTED
+              "event": { "id": 10, "name": "Workshop Git", "status": "PUBLISHED",
+                         "startTime": "…", "endTime": "…", "location": "UIT Hall",
+                         "coverUrl": null, "trainingPoints": 5, "capacity": 100,
+                         "organizer": { "type": "CLUB", "id": 3, "name": "…" } } } ] }
 ```
 
-> **FE:** `qrToken` render bằng `qrcode.react` cạnh giờ/địa điểm. Vé `WAITLISTED` không hiện QR mà
-> hiện "Vị trí chờ #5".
+`DELETE /api/v1/registrations/:id`
+
+- 204 on success. A `REGISTERED` ticket is set to `CANCELLED` with
+  `qrToken = NULL`, and the oldest `WAITLISTED` student is promoted with a new
+  QR token. A `WAITLISTED` ticket is cancelled without promotion.
+- 403 `FORBIDDEN` when the caller does not own the ticket.
+- 404 `NOT_FOUND` when the ticket does not exist.
+- 409 `TICKET_ALREADY_CHECKED_IN` for a checked-in ticket.
+
+> **FE:** render `qrToken` with a QR component next to time and location. A
+> `WAITLISTED` ticket shows "Waitlist position #5" instead of a QR code.
 
 ### 3.5. Check-in & bảng điều khiển
 
@@ -402,7 +433,7 @@ statistics. Department management remains reference material for a later slice.
 | 403 | `FORBIDDEN` | Trang 403 |
 | 404 | `NOT_FOUND` | Trang 404 |
 | 409 | `EMAIL_TAKEN`, `STUDENT_ID_TAKEN`, `ALREADY_MEMBER`, `ALREADY_REGISTERED` | Lỗi cạnh field / toast |
-| 409 | `EVENT_FULL_AND_WAITLIST_CLOSED`, `REGISTRATION_CLOSED`, [CUT] `SCHEDULE_CONFLICT` | Toast; schedule-conflict dialog is cut |
+| 409 | `ALREADY_REGISTERED`, `REGISTRATION_CLOSED`, `EVENT_CANCELLED`, `TICKET_ALREADY_CHECKED_IN` | Toast; refetch `/me/registrations` to get the new waitlist position |
 | 409 | `INVALID_QR_TOKEN`, `ALREADY_CHECKED_IN`, `WRONG_EVENT` | Màn scanner: banner đỏ, rung |
 | 429 | `RATE_LIMITED` | Reserved for deferred/deployment rate limiting; not implemented by the API yet |
 | 500 | `INTERNAL_ERROR` | Error boundary / toast chung |
