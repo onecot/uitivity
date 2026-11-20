@@ -881,7 +881,7 @@ export const openApiSpec: Record<string, unknown> = {
               schema: { $ref: "#/components/schemas/CheckInRequest" },
               example: {
                 qrToken:
-                  "9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+                  "0000000000000000000000000000000000000000000000000000000000000000",
               },
             },
           },
