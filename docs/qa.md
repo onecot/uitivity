@@ -67,3 +67,28 @@ code. If an answer is shaky, that slice is not finished.
    creates can pass pre-checks; DB unique is the final guard; map unique target
    to 409; client uses localStorage for persistence across reloads, accepting XSS
    exposure; this does not change the Slice 2 backend.
+
+## Slice 5, Milestone 1 — events
+
+1. A STUDENT is an ACTIVE `OFFICER` of club A and submits
+   `POST /api/v1/events` with `organizer: { type: "CLUB", id: clubB }`. Which
+   code decides the result, what status is returned, and why can't the JWT role
+   answer this alone?
+   *Must mention:* route → `authenticate` → Zod → controller → event service;
+   `canManageEvent` reads `club_members` for the organizer's club ID; the body ID
+   is not authorization; a plain STUDENT token cannot prove club-office;
+   403 `FORBIDDEN`.
+
+2. An organizer row has both `clubId` and `departmentId` set. What happens when
+   its club officer tries to create an event, and why is this enforced in the
+   service rather than only in Zod?
+   *Must mention:* the service resolves an existing organizer, counts non-null
+   FKs, requires exactly one matching `type`, returns 422 `ORGANIZER_INVALID`;
+   MySQL cannot express the XOR constraint; no organizer is created; no migration
+   is added.
+
+3. A `DRAFT` event exists. Explain its visibility, editing, publishing, and
+   cancellation rules, including what ADMIN can do.
+   *Must mention:* 404 for outsiders, 200 for its organizer manager with
+   `viewer.canManage`; only DRAFT is editable; publish only DRAFT → PUBLISHED;
+   cancel only PUBLISHED/ONGOING → CANCELLED; ADMIN has no override.
