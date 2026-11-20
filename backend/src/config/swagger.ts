@@ -19,6 +19,14 @@ export const openApiSpec: Record<string, unknown> = {
       name: "Registrations",
       description: "Student registration, waitlist, QR tickets, and cancellation",
     },
+    {
+      name: "Check-in",
+      description: "Organizer ticket scanning at the door",
+    },
+    {
+      name: "Training points",
+      description: "Per-semester training point totals and history",
+    },
   ],
   paths: {
     "/health": {
@@ -858,6 +866,115 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/check-in": {
+      post: {
+        tags: ["Check-in"],
+        summary: "Scan a ticket QR token",
+        description:
+          "Only a manager of the event's organizer may scan: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN has no override and there is no any-STAFF rule. Check-in and the training point award share one transaction: the ticket is marked checked in with a conditional write and one training_point_logs row is inserted. A second scan, including two scans at the same time, returns 409 and still leaves one log. No check-in time window is enforced; DRAFT and CANCELLED events are refused.",
+        operationId: "checkIn",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/CheckInRequest" },
+              example: {
+                qrToken:
+                  "0000000000000000000000000000000000000000000000000000000000000000",
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Ticket checked in and points awarded",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/CheckInResult" },
+                example: {
+                  data: {
+                    registrationId: 88,
+                    checkedInAt: "2026-12-01T02:05:00.000Z",
+                    pointsAwarded: 5,
+                    attendee: {
+                      name: "Nguyen Van A",
+                      studentId: "22520001",
+                      className: "KTMT2022",
+                    },
+                    event: { id: 10, name: "Workshop Git" },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/InvalidQrToken" },
+          "409": { $ref: "#/components/responses/CheckInConflict" },
+          "422": { $ref: "#/components/responses/StudentProfileMissing" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/training-points": {
+      get: {
+        tags: ["Training points"],
+        summary: "Read the caller's point total and history",
+        description:
+          "STUDENT with a student_profiles row only. Without `semester` the current semester in Asia/Ho_Chi_Minh is used. totalPoints is SUM(points) over the matching training_point_logs rows; no running total is stored. `semesters` always lists every semester the student has points in, newest first, independent of the filter. Logs are newest first.",
+        operationId: "getMyTrainingPoints",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "semester",
+            in: "query",
+            required: false,
+            schema: { type: "string", pattern: "^\\d{4}-[12]$", example: "2026-1" },
+            description: "Academic semester, for example 2026-1. Defaults to the current one.",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Points for the selected semester",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/TrainingPointsResult" },
+                example: {
+                  data: {
+                    semester: "2026-1",
+                    totalPoints: 12,
+                    logs: [
+                      {
+                        id: 5,
+                        points: 6,
+                        semester: "2026-1",
+                        createdAt: "2026-11-18T03:00:00.000Z",
+                        event: {
+                          id: 4,
+                          name: "Ngay hoi CLB UIT",
+                          startTime: "2026-11-17T01:00:00.000Z",
+                          status: "ENDED",
+                        },
+                      },
+                    ],
+                    semesters: [
+                      { semester: "2026-1", total: 12 },
+                      { semester: "2025-2", total: 9 },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -1024,6 +1141,74 @@ export const openApiSpec: Record<string, unknown> = {
                     message: "A checked-in ticket cannot be cancelled",
                   },
                 },
+              },
+            },
+          },
+        },
+      },
+      InvalidQrToken: {
+        description: "No ticket matches the scanned QR token",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            example: {
+              error: { code: "INVALID_QR_TOKEN", message: "No ticket matches this QR token" },
+            },
+          },
+        },
+      },
+      CheckInConflict: {
+        description: "The ticket cannot be checked in",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            examples: {
+              alreadyCheckedIn: {
+                summary: "Scanned twice, including a simultaneous scan",
+                value: {
+                  error: {
+                    code: "ALREADY_CHECKED_IN",
+                    message: "This ticket is already checked in",
+                  },
+                },
+              },
+              cancelledTicket: {
+                summary: "Ticket was cancelled",
+                value: {
+                  error: {
+                    code: "REGISTRATION_CANCELLED",
+                    message: "A cancelled ticket cannot be checked in",
+                  },
+                },
+              },
+              waitlistedTicket: {
+                summary: "Ticket is still on the waitlist",
+                value: {
+                  error: {
+                    code: "REGISTRATION_WAITLISTED",
+                    message: "A waitlisted ticket cannot be checked in",
+                  },
+                },
+              },
+              eventCancelled: {
+                summary: "Event was cancelled",
+                value: {
+                  error: { code: "EVENT_CANCELLED", message: "This event has been cancelled" },
+                },
+              },
+            },
+          },
+        },
+      },
+      StudentProfileMissing: {
+        description: "The attendee has no student profile, so no points can be awarded",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            example: {
+              error: {
+                code: "STUDENT_PROFILE_MISSING",
+                message: "The attendee has no student profile to award points to",
               },
             },
           },
@@ -1428,6 +1613,115 @@ export const openApiSpec: Record<string, unknown> = {
         required: ["data"],
         properties: {
           data: { type: "array", items: { $ref: "#/components/schemas/MyRegistration" } },
+        },
+      },
+      CheckInRequest: {
+        type: "object",
+        additionalProperties: false,
+        required: ["qrToken"],
+        properties: {
+          qrToken: {
+            type: "string",
+            minLength: 1,
+            maxLength: 255,
+            description: "The value rendered as the ticket QR code.",
+          },
+        },
+      },
+      CheckInResult: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: {
+            type: "object",
+            required: [
+              "registrationId",
+              "checkedInAt",
+              "pointsAwarded",
+              "attendee",
+              "event",
+            ],
+            properties: {
+              registrationId: { type: "integer", example: 88 },
+              checkedInAt: { type: "string", format: "date-time" },
+              pointsAwarded: { type: "integer", example: 5 },
+              attendee: {
+                type: "object",
+                required: ["name", "studentId", "className"],
+                properties: {
+                  name: { type: "string", example: "Nguyen Van A" },
+                  studentId: { type: "string", example: "22520001" },
+                  className: { type: "string", nullable: true, example: "KTMT2022" },
+                },
+              },
+              event: {
+                type: "object",
+                required: ["id", "name"],
+                properties: {
+                  id: { type: "integer", example: 10 },
+                  name: { type: "string", example: "Workshop Git" },
+                },
+              },
+            },
+          },
+        },
+      },
+      TrainingPointLog: {
+        type: "object",
+        required: ["id", "points", "semester", "createdAt", "event"],
+        properties: {
+          id: { type: "integer", example: 5 },
+          points: { type: "integer", example: 6 },
+          semester: { type: "string", example: "2026-1" },
+          createdAt: { type: "string", format: "date-time" },
+          event: {
+            type: "object",
+            required: ["id", "name", "startTime", "status"],
+            properties: {
+              id: { type: "integer", example: 4 },
+              name: { type: "string", example: "Ngay hoi CLB UIT" },
+              startTime: { type: "string", format: "date-time" },
+              status: {
+                type: "string",
+                enum: ["DRAFT", "PUBLISHED", "ONGOING", "ENDED", "CANCELLED"],
+              },
+            },
+          },
+        },
+      },
+      TrainingPointsResult: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: {
+            type: "object",
+            required: ["semester", "totalPoints", "logs", "semesters"],
+            properties: {
+              semester: {
+                type: "string",
+                description: "The semester that was summed, resolved in Asia/Ho_Chi_Minh.",
+                example: "2026-1",
+              },
+              totalPoints: { type: "integer", example: 12 },
+              logs: {
+                type: "array",
+                items: { $ref: "#/components/schemas/TrainingPointLog" },
+              },
+              semesters: {
+                type: "array",
+                description:
+                  "Every semester the caller has points in, newest first. Not affected by the semester filter.",
+                items: {
+                  type: "object",
+                  required: ["semester", "total"],
+                  properties: {
+                    semester: { type: "string", example: "2026-1" },
+                    total: { type: "integer", example: 12 },
+                  },
+                },
+              },
+            },
+          },
         },
       },
     },

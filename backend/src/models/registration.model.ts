@@ -2,6 +2,7 @@ import { Prisma } from "../../generated/prisma/client.ts";
 import type { RegistrationStatus } from "../../generated/prisma/client.ts";
 import { prisma } from "../config/prisma.ts";
 import { organizerSelect } from "./organizer.model.ts";
+import { isUniqueConstraintError } from "./prisma-errors.ts";
 
 export const registrationSelect = {
   id: true,
@@ -37,6 +38,39 @@ export type RegistrationRecord = Prisma.RegistrationGetPayload<{
   select: typeof registrationSelect;
 }>;
 
+/**
+ * Only the fields a scanner needs. Email, phone, and any other user column are
+ * deliberately absent so they cannot leak into the response or a log line.
+ */
+export const checkInRegistrationSelect = {
+  id: true,
+  userId: true,
+  eventId: true,
+  status: true,
+  checkedInAt: true,
+  createdAt: true,
+  user: {
+    select: {
+      name: true,
+      studentProfile: { select: { studentId: true, className: true } },
+    },
+  },
+  event: {
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      startTime: true,
+      trainingPoints: true,
+      organizer: { select: organizerSelect },
+    },
+  },
+} satisfies Prisma.RegistrationSelect;
+
+export type CheckInRegistration = Prisma.RegistrationGetPayload<{
+  select: typeof checkInRegistrationSelect;
+}>;
+
 export type MyRegistrationRecord = Prisma.RegistrationGetPayload<{
   select: typeof myRegistrationSelect;
 }>;
@@ -54,6 +88,32 @@ export function findRegistrationById(
   db: Prisma.TransactionClient = prisma,
 ) {
   return db.registration.findUnique({ where: { id }, select: registrationSelect });
+}
+
+export function findRegistrationByQrToken(
+  qrToken: string,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.registration.findUnique({
+    where: { qrToken },
+    select: checkInRegistrationSelect,
+  });
+}
+
+/**
+ * Conditional write: only an active, not-yet-checked-in ticket changes. Zero
+ * updated rows is how a concurrent scan loses the race.
+ */
+export function markCheckedIn(
+  id: number,
+  checkedInAt: Date,
+  checkedInBy: number,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.registration.updateMany({
+    where: { id, status: "REGISTERED", checkedInAt: null },
+    data: { checkedInAt, checkedInBy },
+  });
 }
 
 export function findRegistrationByUserAndEvent(
@@ -165,19 +225,5 @@ export function markRegistered(
  * surprise unique violation (for example a QR token collision) stays a 500.
  */
 export function isDuplicateRegistrationError(error: unknown): boolean {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
-    return false;
-  }
-
-  const target = error.meta?.target;
-  const fields = (Array.isArray(target) ? target.map(String) : [String(target ?? "")])
-    .join(",")
-    .toLowerCase();
-
-  return (
-    fields.includes("user_id") ||
-    fields.includes("userid") ||
-    fields.includes("event_id") ||
-    fields.includes("eventid")
-  );
+  return isUniqueConstraintError(error, "user_id", "userid", "event_id", "eventid");
 }
