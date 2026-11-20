@@ -1,6 +1,6 @@
 # Slice 4 plan — Seed data and staff/admin accounts
 
-**Status:** proposed; implementation waits for approval.
+**Status:** approved on 2026-11-20; implementation follows this document.
 
 ## Scope
 
@@ -21,13 +21,20 @@ account used for future administrative demos.
 - Reuse the application Prisma client and adapter, so the same `DATABASE_URL`,
   TLS CA, and connection pool settings are tested.
 - Reuse bcrypt cost 10 from `config/auth.ts`.
+- Read the demo password from `SEED_DEMO_PASSWORD`; fail before deleting anything
+  when it is absent. A local ignored `.env` may contain a development-only value.
+  Never hardcode a shared password in live instructions or commit it.
 - A full reseed is destructive. Require `SEED_ALLOW_RESET=yes`; print the target
   host and database (never the password) before deleting anything.
-- Run in one transaction. If any insert or final count fails, roll back and exit
-  non-zero.
-- Refuse to touch `information_schema` or `mysql`; only the configured database.
+- Hash the demo password exactly once, reuse the hash for all 53 users, and use
+  `createMany` for bulk inserts. One bcrypt hash plus bulk writes keeps the seed
+  within a reasonable transaction window.
+- Run in one transaction with an explicit large timeout (for example 30 seconds);
+  Prisma's default interactive-transaction timeout is 5 seconds and is too tight
+  for a full demo reset on a cold database. If any insert or final invariant
+  fails, roll back and exit non-zero.
 - Do not add a production bypass. Running against Azure requires the owner's
-  explicit `SEED_ALLOW_RESET=yes` and a recent backup.
+  explicit `SEED_ALLOW_RESET=yes`, `SEED_DEMO_PASSWORD`, and a recent backup.
 
 ## Data creation
 
@@ -39,18 +46,23 @@ account used for future administrative demos.
    - `student@uit.edu.vn` — STUDENT, profile `22520001`, class `KTMT2022`
    - `staff@uit.edu.vn` — STAFF, department 1
    - `admin@uit.edu.vn` — ADMIN, no student profile
-   - Shared password `Uit@12345`, bcrypt cost 10.
+   - One bcrypt hash of `SEED_DEMO_PASSWORD`, reused for all users.
 4. Create 50 student fixtures with eight-digit IDs `22520002`–`22520051`.
-5. Create six clubs, memberships, and the club/department/user organizers.
-6. Create 15 events with relative dates from `docs/seed-data.md`.
+5. Create six clubs, memberships, six CLUB organizers, and one DEPARTMENT
+   organizer for department 1. Remove the USER organizer and event 15.
+6. Create 14 events with relative dates from `docs/seed-data.md`; use
+   `createMany` where relations allow it. Seed events 4 and 8 as `ENDED`.
 7. Create registrations, waitlist rows, checked-in rows, and training-point logs.
-8. Generate each active QR token with `crypto.randomBytes(32).toString("hex")`.
+   Historical points come from checked-in events 4 and 8, not events 1/2.
+8. "Student 101" becomes one of the 50 fixture students.
+9. Generate each active QR token with `crypto.randomBytes(32).toString("hex")`.
    Never derive it from the registration ID and never store it for
    `WAITLISTED`/`CANCELLED`.
-9. Print row counts and the three demo credentials at the end.
+10. Print row counts and the three demo emails at the end; never print the demo
+    password or a password hash.
 
-Explicit IDs make the documented demo scenarios stable. The script must not
-assume the database is empty: it deletes app rows and recreates them by design.
+Explicit IDs from a full reset make the documented demo scenarios stable. The
+script is destructive by design, protected by the explicit environment guards.
 
 ## Files
 
@@ -60,7 +72,7 @@ assume the database is empty: it deletes app rows and recreates them by design.
 | `backend/package.json` | Add `db:seed` script |
 | `package.json` | Add root `db:seed` script |
 | `README.md` | Document seed command and destructive guard |
-| `docs/seed-data.md` | Resolve the historical-point inconsistency below; describe actual QR format |
+| `docs/seed-data.md` | Remove event 15/USER organizer, use 14 events, document event 4/8 point history, password env source, and QR format |
 | `.github/workflows/ci.yml` | After tests, seed the disposable test DB and verify counts |
 
 No app model/service/controller changes and no new npm package.
@@ -68,12 +80,19 @@ No app model/service/controller changes and no new npm package.
 ## Verification
 
 - Seed exits successfully and prints expected counts.
+- `node prisma/seed.ts` is the real command (no ts-node/tsx dependency); imports
+  use explicit `.ts` paths compatible with the project's Node runtime.
 - Users: 53 total; exactly one STAFF and one ADMIN; all student IDs match
   `^\d{8}$`; no user exposes a plaintext password.
-- Clubs: 6; event: 15; organizers: 6 club + 1 department + 1 user.
+- Clubs: 6; events: 14; organizers: 6 CLUB + 1 DEPARTMENT, no USER organizer.
 - Event 3 has 30 `REGISTERED` and 5 `WAITLISTED`.
 - Event 4 has 40 registrations and 25 check-ins.
+- Historical training logs come only from checked-in registrations for events 4
+  and 8. Every checked-in registration has exactly one matching
+  `training_point_logs` row.
 - Every `REGISTERED` row has a unique QR token; every other row has NULL.
+- All WAITLISTED rows have distinct `createdAt` values so promotion order by
+  `(created_at, id)` is deterministic.
 - Demo STAFF and ADMIN can log in through the live API after a future seed run.
 - Rerunning produces the same IDs and counts, not duplicates.
 - CI seeds only its disposable MySQL database after the regular test suite.
@@ -87,16 +106,17 @@ No app model/service/controller changes and no new npm package.
 - Relative dates mean every run changes timestamps.
 - A partially completed seed must roll back, not leave a demo database half full.
 
-## Open questions
+## Decisions
 
-1. `docs/seed-data.md` gives user 1 training points for events 1 and 2 as
-   “last season”, but those events are scheduled in the future. Choose: add two
-   historical events for points, or reduce the point history to event 8 only.
-2. The spec mentions “student 101” for event 5, but only 50 fixture students are
-   defined. Use one of the 50 or add a dedicated fixture?
-3. Should seed use fixed IDs 1–3 and fail if unrelated users already occupy
-   those IDs, or reset the table so IDs are guaranteed?
-4. Should CI reseed after tests (recommended), or keep seed verification manual?
+1. Historical points come from checked-in registrations for events 4 and 8.
+   Events 1/2 stay in the future and have no training-point history for user 1.
+2. "Student 101" is one of the 50 existing fixture students; no extra account.
+3. Seed performs a full reset and recreates fixed IDs, with the explicit reset
+   guard and a pre-seed backup for the cloud database.
+4. CI seeds the disposable `uitivity_test` database after the normal test suite
+   and verifies counts/invariants.
+5. Remove event 15 and the USER organizer from seed data. Organizers are six
+   CLUB rows plus one DEPARTMENT row for department 1.
 
 ## Interview questions
 
