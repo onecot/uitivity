@@ -15,6 +15,10 @@ export const openApiSpec: Record<string, unknown> = {
     { name: "Auth", description: "Student registration, login, and current session" },
     { name: "Clubs", description: "Club discovery, join requests, and member management" },
     { name: "Events", description: "Organizer event management and public event discovery" },
+    {
+      name: "Registrations",
+      description: "Student registration, waitlist, QR tickets, and cancellation",
+    },
   ],
   paths: {
     "/health": {
@@ -740,6 +744,120 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/events/{id}/registrations": {
+      post: {
+        tags: ["Registrations"],
+        summary: "Register for a PUBLISHED event",
+        description:
+          "Students with a student profile only. The event row is locked for the transaction, seat holders are counted, and the caller becomes REGISTERED or WAITLISTED. Re-registering after cancellation reuses the cancelled row with a fresh QR token. No request body is required.",
+        operationId: "registerForEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "201": {
+            description: "Ticket created, or the cancelled row reused",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/RegistrationTicketResponse" },
+                examples: {
+                  registered: {
+                    summary: "Seat available",
+                    value: {
+                      data: {
+                        id: 88,
+                        status: "REGISTERED",
+                        qrToken:
+                          "0000000000000000000000000000000000000000000000000000000000000000",
+                        waitlistPosition: null,
+                      },
+                    },
+                  },
+                  waitlisted: {
+                    summary: "Event full",
+                    value: {
+                      data: { id: 89, status: "WAITLISTED", qrToken: null, waitlistPosition: 5 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/RegistrationConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/registrations": {
+      get: {
+        tags: ["Registrations"],
+        summary: "List the caller's tickets and waitlist entries",
+        description:
+          "Returns only the authenticated caller's rows, newest event first by start time, with the embedded event status so a client can tell whether a ticket belongs to a cancelled event. qrToken is null unless the row is REGISTERED; waitlistPosition is set only while WAITLISTED.",
+        operationId: "listMyRegistrations",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "Own registrations",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/MyRegistrationsResponse" },
+                example: {
+                  data: [
+                    {
+                      id: 88,
+                      status: "REGISTERED",
+                      qrToken:
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                      checkedInAt: null,
+                      createdAt: "2026-11-20T08:00:00.000Z",
+                      waitlistPosition: null,
+                      event: {
+                        id: 10,
+                        name: "Workshop Git",
+                        status: "PUBLISHED",
+                        startTime: "2026-12-01T01:00:00.000Z",
+                        endTime: "2026-12-01T04:00:00.000Z",
+                        location: "UIT Hall",
+                        coverUrl: null,
+                        trainingPoints: 5,
+                        capacity: 100,
+                        organizer: { type: "CLUB", id: 3, name: "CLB Lap trinh UIT" },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/registrations/{id}": {
+      delete: {
+        tags: ["Registrations"],
+        summary: "Cancel the caller's ticket",
+        description:
+          "The ticket owner only. Cancelling a REGISTERED ticket clears its QR token and promotes the oldest WAITLISTED row, ordered by (created_at, id), inside the same transaction. Cancelling a WAITLISTED ticket promotes nobody. Repeating the call on an already cancelled ticket returns 204 and changes nothing. A checked-in ticket returns 409 TICKET_ALREADY_CHECKED_IN.",
+        operationId: "cancelRegistration",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "204": { description: "Ticket cancelled, waitlist promoted if a seat was freed" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/RegistrationConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -861,6 +979,49 @@ export const openApiSpec: Record<string, unknown> = {
                   error: {
                     code: "EVENT_SCHEDULE_INVALID",
                     message: "Start time and registration deadline must be in the future",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      RegistrationConflict: {
+        description: "The ticket cannot be created or changed in its current state",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            examples: {
+              alreadyRegistered: {
+                summary: "An active ticket already exists",
+                value: {
+                  error: {
+                    code: "ALREADY_REGISTERED",
+                    message: "You are already registered for this event",
+                  },
+                },
+              },
+              registrationClosed: {
+                summary: "Deadline passed or event is not open",
+                value: {
+                  error: {
+                    code: "REGISTRATION_CLOSED",
+                    message: "The registration deadline has passed",
+                  },
+                },
+              },
+              eventCancelled: {
+                summary: "Event was cancelled",
+                value: {
+                  error: { code: "EVENT_CANCELLED", message: "This event has been cancelled" },
+                },
+              },
+              ticketCheckedIn: {
+                summary: "Checked-in ticket cannot be cancelled",
+                value: {
+                  error: {
+                    code: "TICKET_ALREADY_CHECKED_IN",
+                    message: "A checked-in ticket cannot be cancelled",
                   },
                 },
               },
@@ -1187,6 +1348,86 @@ export const openApiSpec: Record<string, unknown> = {
         required: ["data"],
         properties: {
           data: { $ref: "#/components/schemas/Event" },
+        },
+      },
+      RegistrationTicket: {
+        type: "object",
+        required: ["id", "status", "qrToken", "waitlistPosition"],
+        properties: {
+          id: { type: "integer", example: 88 },
+          status: { type: "string", enum: ["REGISTERED", "WAITLISTED", "CANCELLED"] },
+          qrToken: {
+            type: "string",
+            nullable: true,
+            description:
+              "64 hex characters from crypto.randomBytes(32) while REGISTERED; null while WAITLISTED or CANCELLED.",
+            example: "0000000000000000000000000000000000000000000000000000000000000000",
+          },
+          waitlistPosition: {
+            type: "integer",
+            nullable: true,
+            description:
+              "Position among WAITLISTED rows ordered by (created_at, id); null when not waitlisted.",
+            example: null,
+          },
+        },
+      },
+      RegistrationTicketResponse: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { $ref: "#/components/schemas/RegistrationTicket" },
+        },
+      },
+      RegistrationEvent: {
+        type: "object",
+        required: [
+          "id",
+          "name",
+          "status",
+          "startTime",
+          "endTime",
+          "location",
+          "coverUrl",
+          "trainingPoints",
+          "capacity",
+          "organizer",
+        ],
+        properties: {
+          id: { type: "integer", example: 10 },
+          name: { type: "string", example: "Workshop Git" },
+          status: {
+            type: "string",
+            enum: ["DRAFT", "PUBLISHED", "ONGOING", "ENDED", "CANCELLED"],
+          },
+          startTime: { type: "string", format: "date-time" },
+          endTime: { type: "string", format: "date-time" },
+          location: { type: "string", example: "UIT Hall" },
+          coverUrl: { type: "string", nullable: true },
+          trainingPoints: { type: "integer", example: 5 },
+          capacity: { type: "integer", example: 100 },
+          organizer: { $ref: "#/components/schemas/EventOrganizer" },
+        },
+      },
+      MyRegistration: {
+        allOf: [
+          { $ref: "#/components/schemas/RegistrationTicket" },
+          {
+            type: "object",
+            required: ["checkedInAt", "createdAt", "event"],
+            properties: {
+              checkedInAt: { type: "string", format: "date-time", nullable: true },
+              createdAt: { type: "string", format: "date-time" },
+              event: { $ref: "#/components/schemas/RegistrationEvent" },
+            },
+          },
+        ],
+      },
+      MyRegistrationsResponse: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { type: "array", items: { $ref: "#/components/schemas/MyRegistration" } },
         },
       },
     },

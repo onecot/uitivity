@@ -7,7 +7,8 @@ import {
   publishEventHandler,
   updateEventHandler,
 } from "../controllers/event.controller.ts";
-import { authenticate, optionalAuthenticate } from "../middlewares/auth.ts";
+import { registerForEventHandler } from "../controllers/registration.controller.ts";
+import { authenticate, optionalAuthenticate, requireRole } from "../middlewares/auth.ts";
 import { validate } from "../middlewares/validate.ts";
 import {
   eventCreateSchema,
@@ -49,4 +50,11 @@ eventRouter.post(
   authenticate,
   validate({ params: eventIdParamsSchema }),
   cancelEventHandler,
+);
+eventRouter.post(
+  "/:id/registrations",
+  authenticate,
+  requireRole("STUDENT"),
+  validate({ params: eventIdParamsSchema }),
+  registerForEventHandler,
 );

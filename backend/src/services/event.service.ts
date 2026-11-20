@@ -51,7 +51,7 @@ export function assertOrganizerShape(organizer: OrganizerRecord): void {
   }
 }
 
-function organizerReference(organizer: OrganizerRecord): OrganizerReference {
+export function organizerReference(organizer: OrganizerRecord): OrganizerReference {
   assertOrganizerShape(organizer);
 
   if (organizer.type === "CLUB" && organizer.club) {

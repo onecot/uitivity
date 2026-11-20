@@ -43,4 +43,19 @@ describe("OpenAPI auth contract", () => {
       expect.arrayContaining(["200", "401", "403", "404", "409"]),
     );
   });
+
+  it("documents registration, waitlist, and cancellation endpoints", () => {
+    expect(Object.keys(spec.paths["/events/{id}/registrations"] ?? {})).toEqual(["post"]);
+    expect(Object.keys(spec.paths["/me/registrations"] ?? {})).toEqual(["get"]);
+    expect(Object.keys(spec.paths["/registrations/{id}"] ?? {})).toEqual(["delete"]);
+    expect(Object.keys(spec.paths["/events/{id}/registrations"]?.post?.responses ?? {})).toEqual(
+      expect.arrayContaining(["201", "400", "401", "403", "404", "409", "500"]),
+    );
+    expect(Object.keys(spec.paths["/me/registrations"]?.get?.responses ?? {})).toEqual(
+      expect.arrayContaining(["200", "401", "500"]),
+    );
+    expect(Object.keys(spec.paths["/registrations/{id}"]?.delete?.responses ?? {})).toEqual(
+      expect.arrayContaining(["204", "400", "401", "403", "404", "409", "500"]),
+    );
+  });
 });
