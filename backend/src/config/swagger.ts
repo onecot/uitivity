@@ -767,7 +767,7 @@ export const openApiSpec: Record<string, unknown> = {
                         id: 88,
                         status: "REGISTERED",
                         qrToken:
-                          "9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+                          "0000000000000000000000000000000000000000000000000000000000000000",
                         waitlistPosition: null,
                       },
                     },
@@ -811,7 +811,7 @@ export const openApiSpec: Record<string, unknown> = {
                       id: 88,
                       status: "REGISTERED",
                       qrToken:
-                        "9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+                        "0000000000000000000000000000000000000000000000000000000000000000",
                       checkedInAt: null,
                       createdAt: "2026-11-20T08:00:00.000Z",
                       waitlistPosition: null,
@@ -1361,7 +1361,7 @@ export const openApiSpec: Record<string, unknown> = {
             nullable: true,
             description:
               "64 hex characters from crypto.randomBytes(32) while REGISTERED; null while WAITLISTED or CANCELLED.",
-            example: "9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+            example: "0000000000000000000000000000000000000000000000000000000000000000",
           },
           waitlistPosition: {
             type: "integer",
