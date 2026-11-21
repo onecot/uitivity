@@ -136,7 +136,8 @@ the demo student. The demo student is not among event 4's 25 attendees.
 4. **Sinh viên** vào sự kiện 5 (còn 1 chỗ) → đăng ký → thành công.
 5. Sinh viên khác (seed sẵn) đăng ký sự kiện 5 trước → sinh viên demo bị **waitlist**.
 6. **Sinh viên** vào sự kiện 3 (đã đầy) → bấm "Tham gia danh sách chờ" → thấy vị trí chờ.
-7. **Staff** mở `/check-in` → quét QR vé sự kiện 1 → màn hình xanh + điểm cộng.
+7. **Staff** mở `/check-in` → quét QR vé **sự kiện 4** (sự kiện của khoa 1) → màn hình xanh + điểm cộng.
+   Staff nhận 403 với vé sự kiện 1 vì sự kiện đó thuộc CLB 1; officer `student@uit.edu.vn` quét vé sự kiện 1.
 8. [CUT: Socket.IO dashboard/statistics] **Officer** mở `/events/4/manage` → dashboard
    `40 đăng ký / 25 check-in` cập nhật realtime khi staff quét thêm.
 9. **Sinh viên** vào `/me/points` → thấy học kỳ `2026-1`, tổng điểm khớp.
