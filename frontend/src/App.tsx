@@ -9,6 +9,7 @@ import {
 } from "@/components/layout/app-layout.tsx";
 import { ToastProvider } from "@/components/ui/toast.tsx";
 import EventsPage from "@/pages/events-page.tsx";
+import EventDetailPage from "@/pages/event-detail-page.tsx";
 import EventFormPage from "@/pages/event-form-page.tsx";
 import LoginPage from "@/pages/login-page.tsx";
 import ManageEventsPage from "@/pages/manage-events-page.tsx";
@@ -26,6 +27,7 @@ export default function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<EventsPage />} />
+          <Route path="events/:id" element={<EventDetailPage />} />
 
           <Route
             path="login"

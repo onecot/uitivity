@@ -9,6 +9,16 @@ const TOKEN_STORAGE_KEY = "uitivity.accessToken";
 /** Fired when the API rejects a stored token, so AuthContext can sign out. */
 export const AUTH_EXPIRED_EVENT = "uitivity:auth-expired";
 
+/**
+ * Fired while a request is taking unusually long (a sleeping Render instance).
+ * The detail is `{ active: boolean }`; `SlowServerNotice` listens for it.
+ */
+export const API_SLOW_EVENT = "uitivity:api-slow";
+
+const SLOW_REQUEST_MS = 3_500;
+const RETRY_DELAY_MS = 800;
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+
 type ApiEnvelope = {
   data?: unknown;
   meta?: unknown;
@@ -54,6 +64,20 @@ export function storeToken(token: string | null): void {
   }
 }
 
+function announceSlow(active: boolean): void {
+  window.dispatchEvent(new CustomEvent(API_SLOW_EVENT, { detail: { active } }));
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+  });
+}
+
+function isAbort(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
 type RequestOptions = {
   method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
@@ -61,13 +85,19 @@ type RequestOptions = {
 };
 
 /**
- * Fetches `API_BASE_URL + path`, attaches the stored Bearer token, and unwraps
- * nothing: callers read `data` and `meta` from the typed response.
+ * Fetches `API_BASE_URL + path`, attaches the stored Bearer token, and leaves
+ * the envelope to the caller (`data`, `meta`).
+ *
+ * A sleeping Render instance can take tens of seconds. After 3.5 s the wrapper
+ * emits `API_SLOW_EVENT` so the layout can show "starting the server", and a
+ * failed GET is retried once (reads are safe; writes are not retried so a
+ * double click can never create two registrations).
  *
  * A 401 on a request that carried a token clears the session and emits
  * `AUTH_EXPIRED_EVENT`, so an expired token can never keep the UI signed in.
  */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const method = options.method ?? "GET";
   const token = getStoredToken();
   const headers: Record<string, string> = { Accept: "application/json" };
 
@@ -78,46 +108,80 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     headers.Authorization = `Bearer ${token}`;
   }
 
-  let response: Response;
+  let slow = false;
+  const slowTimer = window.setTimeout(() => {
+    slow = true;
+    announceSlow(true);
+  }, SLOW_REQUEST_MS);
+
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      method: options.method ?? "GET",
-      headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: options.signal,
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      throw error;
+    const attempts = method === "GET" ? 2 : 1;
+    let response: Response | null = null;
+
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      try {
+        const candidate = await fetch(`${API_BASE_URL}${path}`, {
+          method,
+          headers,
+          body: options.body === undefined ? undefined : JSON.stringify(options.body),
+          signal: options.signal,
+        });
+
+        // A cold proxy or instance answers 502/503/504 before it is ready.
+        if (attempt + 1 < attempts && RETRYABLE_STATUSES.has(candidate.status)) {
+          await delay(RETRY_DELAY_MS);
+          continue;
+        }
+
+        response = candidate;
+        break;
+      } catch (error) {
+        if (isAbort(error) || options.signal?.aborted) {
+          throw error;
+        }
+        if (attempt + 1 < attempts) {
+          await delay(RETRY_DELAY_MS);
+          continue;
+        }
+        throw new ApiError(0, "NETWORK_ERROR", "Could not reach the API");
+      }
     }
-    throw new ApiError(0, "NETWORK_ERROR", "Could not reach the API");
-  }
 
-  const payload = (await response.json().catch(() => null)) as ApiEnvelope | null;
-
-  if (response.status === 204) {
-    return undefined as T;
-  }
-
-  if (!response.ok) {
-    const code = payload?.error?.code ?? "UNKNOWN_ERROR";
-
-    if (response.status === 401 && token) {
-      storeToken(null);
-      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    if (!response) {
+      throw new ApiError(0, "NETWORK_ERROR", "Could not reach the API");
     }
 
-    throw new ApiError(
-      response.status,
-      code,
-      payload?.error?.message ?? "Request failed",
-      payload?.error?.details,
-    );
-  }
+    const payload = (await response.json().catch(() => null)) as ApiEnvelope | null;
 
-  if (!payload) {
-    throw new ApiError(response.status, "EMPTY_RESPONSE", "The API returned no body");
-  }
+    if (response.status === 204) {
+      return undefined as T;
+    }
 
-  return payload as T;
+    if (!response.ok) {
+      const code = payload?.error?.code ?? "UNKNOWN_ERROR";
+
+      if (response.status === 401 && token) {
+        storeToken(null);
+        window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+      }
+
+      throw new ApiError(
+        response.status,
+        code,
+        payload?.error?.message ?? "Request failed",
+        payload?.error?.details,
+      );
+    }
+
+    if (!payload) {
+      throw new ApiError(response.status, "EMPTY_RESPONSE", "The API returned no body");
+    }
+
+    return payload as T;
+  } finally {
+    window.clearTimeout(slowTimer);
+    if (slow) {
+      announceSlow(false);
+    }
+  }
 }

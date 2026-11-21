@@ -1,25 +1,24 @@
+import { Link } from "react-router-dom";
 import { CalendarIcon, MapPinIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { EventCover } from "@/components/events/event-cover.tsx";
 import { formatEventTime, formatPoints, formatSeats } from "@/lib/format.ts";
 import type { ApiEvent } from "@/types/api.ts";
 
-/** Presentational event card: no navigation yet, the detail screen is next. */
+/** The whole card is the link to the detail screen. */
 export function EventCard({ event }: { event: ApiEvent }) {
   return (
-    <article className="overflow-hidden rounded-card border border-border bg-card">
-      <div className="relative aspect-[16/9] bg-primary-soft">
-        {event.coverUrl ? (
-          <img
-            src={event.coverUrl}
-            alt={`Ảnh bìa ${event.name}`}
-            loading="lazy"
-            className="size-full object-cover"
-          />
-        ) : (
-          <div className="flex size-full items-center justify-center">
-            <CalendarIcon className="size-8 text-primary/35" />
-          </div>
-        )}
+    <Link
+      to={`/events/${event.id}`}
+      aria-label={`Xem chi tiết ${event.name}`}
+      className="group block overflow-hidden rounded-card border border-border bg-card transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+    >
+      <div className="relative aspect-[16/9] overflow-hidden">
+        <EventCover
+          coverUrl={event.coverUrl}
+          name={event.name}
+          organizerName={event.organizer.name}
+        />
         {event.status === "ONGOING" ? (
           <span className="absolute left-3 top-3">
             <Badge variant="success">Đang diễn ra</Badge>
@@ -55,6 +54,6 @@ export function EventCard({ event }: { event: ApiEvent }) {
           </Badge>
         </div>
       </div>
-    </article>
+    </Link>
   );
 }
