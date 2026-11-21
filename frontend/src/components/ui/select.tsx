@@ -56,7 +56,7 @@ function SelectItem({ className, children, ...props }: ComponentProps<typeof Sel
   return (
     <SelectPrimitive.Item
       className={cn(
-        "relative flex h-10 cursor-pointer select-none items-center rounded-[6px] pl-3 pr-8 text-sm text-foreground outline-none",
+        "relative flex h-10 cursor-pointer select-none items-center rounded-chip pl-3 pr-8 text-sm text-foreground outline-none",
         "data-[highlighted]:bg-muted data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
         className,
       )}

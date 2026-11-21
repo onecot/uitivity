@@ -2,8 +2,11 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
+import { school } from "@/config/school.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { AlertIcon, ArrowLeftIcon, CalendarIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
@@ -112,6 +115,7 @@ function formFromEvent(event: ApiEvent): FormState {
 }
 
 export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
+  useDocumentTitle(mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện");
   const { id } = useParams();
   const eventId = Number(id);
   const navigate = useNavigate();
@@ -379,19 +383,12 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
     <div className="mx-auto w-full max-w-2xl space-y-4 pb-12">
       {backLink}
 
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện"}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Sự kiện mới được lưu ở trạng thái nháp; công bố khi đã sẵn sàng.
-        </p>
-        {mode === "edit" && event ? (
-          <div className="mt-2">
-            <EventStatusBadge status={event.status} />
-          </div>
-        ) : null}
-      </div>
+      <PageHeader
+        title={mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện"}
+        description="Sự kiện mới được lưu ở trạng thái nháp; công bố khi đã sẵn sàng."
+      >
+        {mode === "edit" && event ? <EventStatusBadge status={event.status} /> : null}
+      </PageHeader>
 
       <Card>
         <CardContent className="space-y-5 p-5 sm:p-6">
@@ -467,7 +464,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 value={form.description}
                 onChange={(input) => update("description", input.target.value)}
                 className={cn(
-                  "w-full rounded-control border border-input bg-card px-3 py-2.5 text-[15px] text-foreground",
+                  "w-full rounded-control border border-input bg-card px-3 py-2.5 text-body text-foreground",
                   "placeholder:text-muted-foreground/70",
                   "focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
                 )}
@@ -545,7 +542,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 onChange={(input) => update("capacity", input.target.value)}
               />
               <TextField
-                label="Điểm rèn luyện"
+                label={school.labels.trainingPoints}
                 name="trainingPoints"
                 type="number"
                 min={0}

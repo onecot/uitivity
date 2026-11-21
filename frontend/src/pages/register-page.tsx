@@ -4,6 +4,8 @@ import { TextField } from "@/components/common/text-field.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
+import { school } from "@/config/school.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import {
@@ -23,6 +25,7 @@ type Errors = {
 };
 
 export default function RegisterPage() {
+  useDocumentTitle("Tạo tài khoản");
   const { register } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -62,7 +65,7 @@ export default function RegisterPage() {
         ...(phone.trim() ? { phone: phone.trim() } : {}),
       });
       toast({ title: "Đăng ký thành công", variant: "success" });
-      navigate("/", { replace: true });
+      navigate("/events", { replace: true });
     } catch (error) {
       setFormError(messageForError(error));
     } finally {
@@ -74,13 +77,13 @@ export default function RegisterPage() {
     <div className="mx-auto flex w-full max-w-md flex-col justify-center py-6 sm:py-12">
       <div className="mb-7 text-center">
         <span className="mx-auto flex size-11 items-center justify-center rounded-control bg-primary text-lg font-semibold text-primary-foreground">
-          U
+          {school.appName.charAt(0)}
         </span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">
           Tạo tài khoản
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Dùng MSSV của bạn để nhận điểm rèn luyện sau mỗi sự kiện.
+          Dùng {school.labels.studentId} của bạn để nhận điểm rèn luyện sau mỗi sự kiện.
         </p>
       </div>
 
@@ -107,7 +110,7 @@ export default function RegisterPage() {
             />
 
             <TextField
-              label="MSSV"
+              label={school.labels.studentId}
               name="studentId"
               inputMode="numeric"
               autoComplete="off"
@@ -123,7 +126,7 @@ export default function RegisterPage() {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="ban@uit.edu.vn"
+              placeholder={school.emailPlaceholder}
               value={email}
               error={errors.email}
               onChange={(event) => setEmail(event.target.value)}
@@ -156,9 +159,12 @@ export default function RegisterPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-muted-foreground">
-            Đã có tài khoản?{" "}
-            <Link to="/login" className="font-medium text-primary hover:underline">
+          <p className="flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+            Đã có tài khoản?
+            <Link
+              to="/login"
+              className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+            >
               Đăng nhập
             </Link>
           </p>

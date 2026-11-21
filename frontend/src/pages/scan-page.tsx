@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { AlertIcon, CheckIcon } from "@/components/icons.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Input } from "@/components/ui/input.tsx";
+import { school } from "@/config/school.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { cn } from "@/lib/utils.ts";
@@ -33,6 +36,7 @@ function describeCameraError(error: unknown): string {
 }
 
 export default function ScanPage() {
+  useDocumentTitle("Quét QR");
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>("idle");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -174,14 +178,10 @@ export default function ScanPage() {
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Quét QR
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Điểm danh vé của sinh viên tại cửa sự kiện.
-        </p>
-      </div>
+      <PageHeader
+        title="Quét QR"
+        description="Điểm danh vé của sinh viên tại cửa sự kiện."
+      />
 
       {outcome ? (
         <div className="space-y-4">
@@ -199,9 +199,9 @@ export default function ScanPage() {
                 {outcome.result.attendee.name}
               </p>
               <p className="mt-1 text-sm text-foreground">
-                MSSV {outcome.result.attendee.studentId}
+                {school.labels.studentId} {outcome.result.attendee.studentId}
                 {outcome.result.attendee.className
-                  ? ` · Lớp ${outcome.result.attendee.className}`
+                  ? ` ·  `
                   : ""}
               </p>
 
@@ -238,7 +238,7 @@ export default function ScanPage() {
                 </div>
               ) : null}
 
-              <div className="relative min-h-[260px] overflow-hidden rounded-card border border-border bg-foreground">
+              <div className="relative min-h-64 overflow-hidden rounded-card border border-border bg-foreground">
                 <div id={READER_ID} className="[&_video]:w-full" />
 
                 {cameraStatus !== "running" ? (

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ClubCard } from "@/components/clubs/club-card.tsx";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { Pagination } from "@/components/common/pagination.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
 import { SearchIcon, UsersIcon } from "@/components/icons.tsx";
@@ -12,6 +13,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDate } from "@/lib/format.ts";
@@ -91,6 +93,7 @@ function MyClubRow({ membership }: { membership: Membership }) {
 }
 
 export default function ClubsPage() {
+  useDocumentTitle("Câu lạc bộ");
   const { status: authStatus } = useAuth();
   const [tab, setTab] = useState<"all" | "mine">("all");
 
@@ -170,14 +173,10 @@ export default function ClubsPage() {
     <div className="space-y-6">
       <SlowServerNotice />
 
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Câu lạc bộ
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Tìm câu lạc bộ phù hợp và gửi đơn xin gia nhập.
-        </p>
-      </div>
+      <PageHeader
+        title="Câu lạc bộ"
+        description="Tìm câu lạc bộ phù hợp và gửi đơn xin gia nhập."
+      />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as "all" | "mine")}>
         <TabsList className="grid w-full grid-cols-2 sm:inline-grid sm:w-auto">

@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
+import { school } from "@/config/school.ts";
 import { EventListSkeleton } from "@/components/common/loaders.tsx";
 import { Pagination } from "@/components/common/pagination.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
@@ -10,6 +12,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import type { ApiEvent, ListEventsResponse, PaginationMeta } from "@/types/api.ts";
 
@@ -21,6 +24,7 @@ type EventsState =
 const PAGE_SIZES = [12, 24, 48];
 
 export default function EventsPage() {
+  useDocumentTitle("Sự kiện");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(PAGE_SIZES[0]);
   const [searchInput, setSearchInput] = useState("");
@@ -68,14 +72,10 @@ export default function EventsPage() {
   return (
     <div className="space-y-6">
       <SlowServerNotice />
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Sự kiện
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Hoạt động đang mở đăng ký tại Đại học Công nghệ Thông tin.
-        </p>
-      </div>
+      <PageHeader
+        title="Sự kiện"
+        description={`Hoạt động đang mở đăng ký tại ${school.name}.`}
+      />
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">

@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
+import { school } from "@/config/school.ts";
 import {
   RegistrationPanel,
   type RegistrationAction,
@@ -30,6 +31,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import {
@@ -139,6 +141,7 @@ export default function EventDetailPage() {
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+  useDocumentTitle(event?.name ?? "Chi tiết sự kiện");
 
   useEffect(() => {
     if (!Number.isInteger(eventId) || eventId <= 0) {
@@ -283,7 +286,7 @@ export default function EventDetailPage() {
           description="Sự kiện không tồn tại, chưa được công bố hoặc đã bị huỷ."
           action={
             <Button asChild variant="secondary">
-              <Link to="/">Về danh sách sự kiện</Link>
+              <Link to="/events">Về danh sách sự kiện</Link>
             </Button>
           }
         />
@@ -298,7 +301,7 @@ export default function EventDetailPage() {
       <SlowServerNotice />
 
       <Link
-        to="/"
+        to="/events"
         className="inline-flex min-h-11 items-center gap-1.5 rounded-control text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeftIcon className="size-4" />
@@ -384,7 +387,7 @@ export default function EventDetailPage() {
             <div className="flex gap-3">
               <AwardIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div>
-                <dt className="text-xs text-muted-foreground">Điểm rèn luyện</dt>
+                <dt className="text-xs text-muted-foreground">{school.labels.trainingPoints}</dt>
                 <dd className="mt-0.5 text-sm text-foreground">
                   {event.trainingPoints > 0 ? formatPoints(event.trainingPoints) : "Không có"}
                 </dd>

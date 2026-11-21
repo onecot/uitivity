@@ -40,7 +40,7 @@ shadcn/ui, React Router.
 .
 ├── AGENTS.md                 working contract (read this first)
 ├── docker-compose.yml        MySQL for local development
-├── docs/                     spec, API contract, seed data, roadmap
+├── docs/                     spec, API contract, seed data, roadmap, UI guide
 ├── backend/
 │   ├── AGENTS.md             backend conventions
 │   ├── prisma/               schema.prisma + migrations

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { RefreshIcon, TicketIcon } from "@/components/icons.tsx";
 import { TicketCard } from "@/components/tickets/ticket-card.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -16,7 +17,9 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
+import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatEventTime } from "@/lib/format.ts";
@@ -90,6 +93,7 @@ function TicketListSkeleton() {
 }
 
 export default function TicketsPage() {
+  useDocumentTitle("Vé của tôi");
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -143,14 +147,10 @@ export default function TicketsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Vé của tôi
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Mã QR để điểm danh và các suất đang chờ.
-          </p>
-        </div>
+        <PageHeader
+          title="Vé của tôi"
+          description="Mã QR để điểm danh và các suất đang chờ."
+        />
         <Button
           variant="secondary"
           className="shrink-0 px-3"
@@ -178,7 +178,7 @@ export default function TicketsPage() {
           description="Khám phá các sự kiện đang mở đăng ký và giữ chỗ của bạn."
           action={
             <Button asChild>
-              <Link to="/">Xem danh sách sự kiện</Link>
+              <Link to="/events">Xem danh sách sự kiện</Link>
             </Button>
           }
         />
@@ -223,9 +223,9 @@ export default function TicketsPage() {
                     size={480}
                     level="M"
                     marginSize={2}
-                    // Pure black on white keeps the code scannable at the door.
-                    fgColor="#101828"
-                    bgColor="#ffffff"
+                    // CSS variables keep the QR on the same palette as the app.
+                    fgColor="var(--color-qr-ink)"
+                    bgColor="var(--color-qr-paper)"
                     className="h-auto w-full"
                     title={`Mã QR vé ${selected.event.name}`}
                   />
@@ -240,7 +240,7 @@ export default function TicketsPage() {
                 <p className="text-sm font-medium text-foreground">{user?.name}</p>
                 {user?.studentProfile ? (
                   <p className="text-xs text-muted-foreground">
-                    MSSV {user.studentProfile.studentId}
+                    {school.labels.studentId} {user.studentProfile.studentId}
                   </p>
                 ) : null}
                 <p className="text-xs text-muted-foreground">

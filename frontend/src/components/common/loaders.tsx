@@ -1,5 +1,4 @@
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { cn } from "@/lib/utils.ts";
 
 /** Full-page spinner used while the session is being restored. */
 export function PageLoader({ label = "Đang tải…" }: { label?: string }) {
@@ -29,19 +28,6 @@ export function EventListSkeleton({ count = 6 }: { count?: number }) {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-/** Section-level loading text with a spinner, for small blocks. */
-export function InlineLoader({ label = "Đang tải…", className }: { label?: string; className?: string }) {
-  return (
-    <div
-      className={cn("flex items-center justify-center gap-2 py-10 text-sm text-muted-foreground", className)}
-      role="status"
-    >
-      <span className="size-4 animate-spin rounded-full border-2 border-muted border-t-primary" />
-      {label}
     </div>
   );
 }

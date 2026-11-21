@@ -1,9 +1,11 @@
 import { Link } from "react-router-dom";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { ShieldIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 
 export default function AccessDeniedPage() {
+  useDocumentTitle("Không có quyền truy cập");
   return (
     <div className="mx-auto max-w-md py-10">
       <Card>
@@ -20,7 +22,7 @@ export default function AccessDeniedPage() {
           </p>
           <div className="pt-2">
             <Button asChild variant="secondary">
-              <Link to="/">Về danh sách sự kiện</Link>
+              <Link to="/events">Về danh sách sự kiện</Link>
             </Button>
           </div>
         </CardContent>

@@ -33,7 +33,7 @@ export function EventCard({ event }: { event: ApiEvent }) {
         </p>
 
         <div>
-          <h2 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight text-foreground">
+          <h2 className="line-clamp-2 text-body font-semibold leading-snug tracking-tight text-foreground">
             {event.name}
           </h2>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">

@@ -66,7 +66,7 @@ export function TicketCard({ ticket, onOpenQr, onCancel }: TicketCardProps) {
           ) : null}
         </div>
 
-        <h3 className="mt-2.5 line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight text-foreground">
+        <h3 className="mt-2.5 line-clamp-2 text-body font-semibold leading-snug tracking-tight text-foreground">
           {ticket.event.name}
         </h3>
 
