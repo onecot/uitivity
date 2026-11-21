@@ -46,6 +46,11 @@ export function formatSeats(seatsLeft: number, isFull: boolean): string {
   return `Còn ${seatsLeft} chỗ`;
 }
 
+/** `08:00` in Vietnam time, for compact calendar labels. */
+export function formatTime(iso: string): string {
+  return timeFormatter.format(new Date(iso));
+}
+
 /** `01/12/2026` for a point-history row. */
 export function formatDate(iso: string): string {
   return dayKey(new Date(iso));
