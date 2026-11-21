@@ -1,83 +1,44 @@
-/* Plain global styles. This is deliberately not a design system. */
-:root {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  line-height: 1.5;
-  color: #1f2933;
-  background-color: #f7f9fc;
+@import "tailwindcss";
+
+/*
+ * Design tokens live here once. Components use the generated utilities
+ * (bg-background, rounded-card, ...) instead of repeating hex values.
+ */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-background: #f7f8fa;
+  --color-foreground: #101828;
+  --color-card: #ffffff;
+  --color-muted: #f2f4f7;
+  --color-muted-foreground: #667085;
+  --color-border: #eaecf0;
+  --color-input: #d0d5dd;
+  --color-primary: #155eef;
+  --color-primary-foreground: #ffffff;
+  --color-primary-soft: #eff4ff;
+  --color-destructive: #d92d20;
+  --color-destructive-soft: #fef3f2;
+  --color-success: #067647;
+  --color-success-soft: #ecfdf3;
+  --color-warning: #b54708;
+  --color-warning-soft: #fffaeb;
+
+  --radius-card: 12px;
+  --radius-control: 8px;
 }
 
-* {
-  box-sizing: border-box;
-}
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
 
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
 
-.page {
-  width: min(32rem, 90vw);
-  padding: 2rem;
-  background: #ffffff;
-  border: 1px solid #dde3ea;
-  border-radius: 8px;
-}
-
-.page h1 {
-  margin: 0 0 0.25rem;
-  font-size: 1.5rem;
-}
-
-.subtitle {
-  margin: 0 0 1.5rem;
-  color: #616e7c;
-}
-
-.card {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.5rem 1rem;
-  margin: 0 0 1.5rem;
-  padding: 1rem;
-  border: 1px solid #dde3ea;
-  border-radius: 6px;
-}
-
-.card dt {
-  color: #616e7c;
-}
-
-.card dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-}
-
-.card.error {
-  display: block;
-  border-color: #f0b4b4;
-  background: #fff5f5;
-}
-
-.detail {
-  margin: 0.5rem 0 0;
-  color: #616e7c;
-  font-size: 0.875rem;
-}
-
-button {
-  font: inherit;
-  padding: 0.5rem 1rem;
-  border: 1px solid #1f2933;
-  border-radius: 6px;
-  background: #1f2933;
-  color: #ffffff;
-  cursor: pointer;
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: progress;
+  /* The mobile bottom bar must clear the iPhone home indicator. */
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
 }

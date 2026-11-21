@@ -1,0 +1,152 @@
+export type Role = "STUDENT" | "STAFF" | "ADMIN";
+
+export type StudentProfile = {
+  studentId: string;
+  className: string | null;
+  department: { id: number; name: string } | null;
+};
+
+export type User = {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: Role;
+  createdAt: string;
+  studentProfile: StudentProfile | null;
+};
+
+export type AuthResponse = {
+  data: { user: User; accessToken: string };
+};
+
+export type LoginPayload = {
+  email: string;
+  password: string;
+};
+
+export type RegisterPayload = {
+  name: string;
+  email: string;
+  password: string;
+  phone?: string;
+  studentId: string;
+};
+
+export type EventStatus = "DRAFT" | "PUBLISHED" | "ONGOING" | "ENDED" | "CANCELLED";
+
+export type EventOrganizer = {
+  type: "CLUB" | "DEPARTMENT" | "USER";
+  id: number;
+  name: string;
+};
+
+export type ApiEvent = {
+  id: number;
+  name: string;
+  description: string | null;
+  coverUrl: string | null;
+  speaker: string | null;
+  status: EventStatus;
+  startTime: string;
+  endTime: string;
+  location: string;
+  trainingPoints: number;
+  capacity: number;
+  registrationDeadline: string;
+  createdAt: string;
+  organizer: EventOrganizer;
+  registeredCount: number;
+  waitlistCount: number;
+  seatsLeft: number;
+  isFull: boolean;
+};
+
+export type PaginationMeta = {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+};
+
+export type ListEventsResponse = {
+  data: ApiEvent[];
+  meta: PaginationMeta;
+};
+
+export type Membership = {
+  id: number;
+  status: "PENDING" | "ACTIVE" | "LEFT";
+  position: "MEMBER" | "OFFICER" | "OWNER";
+  joinedAt: string | null;
+  club: { id: number; name: string; logoUrl: string | null; status: string };
+};
+
+export type MyClubsResponse = {
+  data: Membership[];
+};
+
+export type RegistrationStatus = "REGISTERED" | "WAITLISTED" | "CANCELLED";
+
+export type MyRegistrationEvent = {
+  id: number;
+  name: string;
+  status: EventStatus;
+  startTime: string;
+  endTime: string;
+  location: string;
+  coverUrl: string | null;
+  trainingPoints: number;
+  capacity: number;
+  organizer: EventOrganizer;
+};
+
+export type MyRegistration = {
+  id: number;
+  status: RegistrationStatus;
+  qrToken: string | null;
+  checkedInAt: string | null;
+  createdAt: string;
+  waitlistPosition: number | null;
+  event: MyRegistrationEvent;
+};
+
+export type MyRegistrationsResponse = {
+  data: MyRegistration[];
+};
+
+export type CheckInResult = {
+  registrationId: number;
+  checkedInAt: string;
+  pointsAwarded: number;
+  attendee: { name: string; studentId: string; className: string | null };
+  event: { id: number; name: string };
+};
+
+export type CheckInResponse = {
+  data: CheckInResult;
+};
+
+export type TrainingPointLog = {
+  id: number;
+  points: number;
+  semester: string;
+  createdAt: string;
+  event: { id: number; name: string; startTime: string; status: EventStatus };
+};
+
+export type SemesterTotal = {
+  semester: string;
+  total: number;
+};
+
+export type TrainingPoints = {
+  semester: string;
+  totalPoints: number;
+  logs: TrainingPointLog[];
+  semesters: SemesterTotal[];
+};
+
+export type TrainingPointsResponse = {
+  data: TrainingPoints;
+};

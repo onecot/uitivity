@@ -1,65 +1,77 @@
-import { useCallback, useEffect, useState } from "react";
-import { fetchHealth, type HealthPayload } from "./api.ts";
+import { lazy, Suspense } from "react";
+import { Route, Routes } from "react-router-dom";
+import { PageLoader } from "@/components/common/loaders.tsx";
+import {
+  AppLayout,
+  GuestOnly,
+  RequireAuth,
+  RequireManager,
+} from "@/components/layout/app-layout.tsx";
+import { ToastProvider } from "@/components/ui/toast.tsx";
+import EventsPage from "@/pages/events-page.tsx";
+import LoginPage from "@/pages/login-page.tsx";
+import NotFoundPage from "@/pages/not-found-page.tsx";
+import PointsPage from "@/pages/points-page.tsx";
+import RegisterPage from "@/pages/register-page.tsx";
+import TicketsPage from "@/pages/tickets-page.tsx";
 
-type State =
-  | { status: "loading" }
-  | { status: "ready"; health: HealthPayload }
-  | { status: "error"; message: string };
+// The QR scanner bundle is only downloaded by organizer managers.
+const ScanPage = lazy(() => import("@/pages/scan-page.tsx"));
 
 export default function App() {
-  const [state, setState] = useState<State>({ status: "loading" });
-
-  const load = useCallback(async () => {
-    setState({ status: "loading" });
-    try {
-      const health = await fetchHealth();
-      setState({ status: "ready", health });
-    } catch (error) {
-      setState({
-        status: "error",
-        message: error instanceof Error ? error.message : "Unknown error",
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   return (
-    <main className="page">
-      <h1>UITivity</h1>
-      <p className="subtitle">Backend health check</p>
+    <ToastProvider>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<EventsPage />} />
 
-      {state.status === "loading" && <p>Checking the API…</p>}
+          <Route
+            path="login"
+            element={
+              <GuestOnly>
+                <LoginPage />
+              </GuestOnly>
+            }
+          />
+          <Route
+            path="register"
+            element={
+              <GuestOnly>
+                <RegisterPage />
+              </GuestOnly>
+            }
+          />
 
-      {state.status === "ready" && (
-        <dl className="card">
-          <dt>API</dt>
-          <dd>{state.health.ok ? "up" : "down"}</dd>
+          <Route
+            path="tickets"
+            element={
+              <RequireAuth>
+                <TicketsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="points"
+            element={
+              <RequireAuth>
+                <PointsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="scan"
+            element={
+              <RequireManager>
+                <Suspense fallback={<PageLoader label="Đang tải camera…" />}>
+                  <ScanPage />
+                </Suspense>
+              </RequireManager>
+            }
+          />
 
-          <dt>Database</dt>
-          <dd>{state.health.db}</dd>
-
-          <dt>Uptime</dt>
-          <dd>{state.health.uptimeSeconds}s</dd>
-
-          <dt>Checked at</dt>
-          <dd>{new Date(state.health.timestamp).toLocaleString()}</dd>
-        </dl>
-      )}
-
-      {state.status === "error" && (
-        <div className="card error">
-          <p>Could not reach the API.</p>
-          <p className="detail">{state.message}</p>
-          <p className="detail">Is the backend running on port 3000?</p>
-        </div>
-      )}
-
-      <button type="button" onClick={() => void load()} disabled={state.status === "loading"}>
-        Refresh
-      </button>
-    </main>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </ToastProvider>
   );
 }
