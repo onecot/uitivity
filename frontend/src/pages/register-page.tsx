@@ -159,9 +159,12 @@ export default function RegisterPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-muted-foreground">
-            Đã có tài khoản?{" "}
-            <Link to="/login" className="font-medium text-primary hover:underline">
+          <p className="flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+            Đã có tài khoản?
+            <Link
+              to="/login"
+              className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+            >
               Đăng nhập
             </Link>
           </p>

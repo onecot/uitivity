@@ -102,9 +102,12 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-muted-foreground">
-            Chưa có tài khoản?{" "}
-            <Link to="/register" className="font-medium text-primary hover:underline">
+          <p className="flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+            Chưa có tài khoản?
+            <Link
+              to="/register"
+              className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+            >
               Đăng ký
             </Link>
           </p>
