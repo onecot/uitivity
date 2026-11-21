@@ -58,6 +58,13 @@
     @apply bg-background font-sans text-foreground antialiased;
   }
 
+  /* Keyboard users always see where they are; components may refine this
+     with their own ring, but nothing loses focus visibility. */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+
   /* The mobile bottom bar must clear the iPhone home indicator. */
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);

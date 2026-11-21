@@ -30,6 +30,8 @@ import { cn } from "@/lib/utils.ts";
 type NavItem = {
   to: string;
   label: string;
+  /** Shorter label for the mobile tab bar, where six items share 375px. */
+  shortLabel?: string;
   icon: typeof CalendarIcon;
   end?: boolean;
   requiresAuth?: boolean;
@@ -38,13 +40,14 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Sự kiện", icon: CalendarIcon, end: true },
-  { to: "/clubs", label: "CLB", icon: UsersIcon },
-  { to: "/tickets", label: "Vé của tôi", icon: TicketIcon, requiresAuth: true },
-  { to: "/points", label: "Điểm", icon: AwardIcon, requiresAuth: true },
-  { to: "/scan", label: "Quét QR", icon: ScanIcon, requiresAuth: true, requiresManager: true },
+  { to: "/clubs", label: "CLB", icon: UsersIcon, shortLabel: "CLB" },
+  { to: "/tickets", label: "Vé của tôi", shortLabel: "Vé", icon: TicketIcon, requiresAuth: true },
+  { to: "/points", label: "Điểm", shortLabel: "Điểm", icon: AwardIcon, requiresAuth: true },
+  { to: "/scan", label: "Quét QR", shortLabel: "Quét", icon: ScanIcon, requiresAuth: true, requiresManager: true },
   {
     to: "/manage/events",
     label: "Quản lý",
+    shortLabel: "Quản lý",
     icon: ShieldIcon,
     requiresAuth: true,
     requiresManager: true,
@@ -153,13 +156,15 @@ function BottomNav() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-caption font-medium",
-                  isActive ? "text-primary" : "text-muted-foreground",
+                  "mx-1 my-1 flex min-h-14 flex-col items-center justify-center gap-1 rounded-control px-1 py-2 text-caption font-medium",
+                  isActive
+                    ? "bg-primary-soft text-primary"
+                    : "text-muted-foreground hover:text-foreground",
                 )
               }
             >
               <item.icon className="size-5" />
-              {item.label}
+              <span className="max-w-full truncate">{item.shortLabel ?? item.label}</span>
             </NavLink>
           </li>
         ))}
@@ -169,8 +174,10 @@ function BottomNav() {
               to="/login"
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-caption font-medium",
-                  isActive ? "text-primary" : "text-muted-foreground",
+                  "mx-1 my-1 flex min-h-14 flex-col items-center justify-center gap-1 rounded-control px-1 py-2 text-caption font-medium",
+                  isActive
+                    ? "bg-primary-soft text-primary"
+                    : "text-muted-foreground hover:text-foreground",
                 )
               }
             >
