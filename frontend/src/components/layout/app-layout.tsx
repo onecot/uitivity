@@ -39,7 +39,7 @@ type NavItem = {
 };
 
 const NAV_ITEMS: NavItem[] = [
-  { to: "/", label: "Sự kiện", icon: CalendarIcon, end: true },
+  { to: "/events", label: "Sự kiện", icon: CalendarIcon },
   { to: "/clubs", label: "CLB", icon: UsersIcon, shortLabel: "CLB" },
   { to: "/tickets", label: "Vé của tôi", shortLabel: "Vé", icon: TicketIcon, requiresAuth: true },
   { to: "/points", label: "Điểm", shortLabel: "Điểm", icon: AwardIcon, requiresAuth: true },
@@ -287,7 +287,7 @@ export function RequireManager({ children }: { children: ReactNode }) {
 export function GuestOnly({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  const from = (location.state as { from?: string } | null)?.from ?? "/events";
 
   if (status === "loading") {
     return <PageLoader label="Đang tải…" />;

@@ -178,7 +178,7 @@ export default function TicketsPage() {
           description="Khám phá các sự kiện đang mở đăng ký và giữ chỗ của bạn."
           action={
             <Button asChild>
-              <Link to="/">Xem danh sách sự kiện</Link>
+              <Link to="/events">Xem danh sách sự kiện</Link>
             </Button>
           }
         />

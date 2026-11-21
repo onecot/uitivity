@@ -286,7 +286,7 @@ export default function EventDetailPage() {
           description="Sự kiện không tồn tại, chưa được công bố hoặc đã bị huỷ."
           action={
             <Button asChild variant="secondary">
-              <Link to="/">Về danh sách sự kiện</Link>
+              <Link to="/events">Về danh sách sự kiện</Link>
             </Button>
           }
         />
@@ -301,7 +301,7 @@ export default function EventDetailPage() {
       <SlowServerNotice />
 
       <Link
-        to="/"
+        to="/events"
         className="inline-flex min-h-11 items-center gap-1.5 rounded-control text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeftIcon className="size-4" />

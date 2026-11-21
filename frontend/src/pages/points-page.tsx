@@ -129,7 +129,7 @@ export default function PointsPage() {
                 description="Tham gia sự kiện và điểm danh để nhận điểm rèn luyện."
                 action={
                   <Button asChild variant="secondary">
-                    <Link to="/">Xem sự kiện đang mở</Link>
+                    <Link to="/events">Xem sự kiện đang mở</Link>
                   </Button>
                 }
               />

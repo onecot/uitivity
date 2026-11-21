@@ -30,7 +30,7 @@ export default function App() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route element={<AppLayout />}>
-            <Route index element={<EventsPage />} />
+            <Route path="events" element={<EventsPage />} />
             <Route path="clubs" element={<ClubsPage />} />
             <Route path="clubs/:id" element={<ClubDetailPage />} />
             <Route path="events/:id" element={<EventDetailPage />} />

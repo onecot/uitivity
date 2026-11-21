@@ -22,7 +22,7 @@ export default function AccessDeniedPage() {
           </p>
           <div className="pt-2">
             <Button asChild variant="secondary">
-              <Link to="/">Về danh sách sự kiện</Link>
+              <Link to="/events">Về danh sách sự kiện</Link>
             </Button>
           </div>
         </CardContent>

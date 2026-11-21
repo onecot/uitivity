@@ -65,7 +65,7 @@ export default function RegisterPage() {
         ...(phone.trim() ? { phone: phone.trim() } : {}),
       });
       toast({ title: "Đăng ký thành công", variant: "success" });
-      navigate("/", { replace: true });
+      navigate("/events", { replace: true });
     } catch (error) {
       setFormError(messageForError(error));
     } finally {
