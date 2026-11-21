@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
+import { AddToCalendar } from "@/components/events/add-to-calendar.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
 import { school } from "@/config/school.ts";
 import {
@@ -406,6 +407,12 @@ export default function EventDetailPage() {
               </div>
             </div>
           </dl>
+
+          <AddToCalendar
+            event={event}
+            registered={ticket?.status === "REGISTERED"}
+            waitlisted={ticket?.status === "WAITLISTED"}
+          />
 
           <section className="rounded-card border border-border bg-card p-5">
             <h2 className="text-sm font-semibold text-foreground">Giới thiệu</h2>
