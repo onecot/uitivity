@@ -25,16 +25,28 @@ Code, files and comments are English.
 
 Node LTS (>= 22.18) · Express 5 · TypeScript · Prisma 7 + MySQL 8 · Zod ·
 JWT + bcrypt · Jest + Supertest · swagger-ui-express.
+Frontend: React + Vite, Tailwind CSS, shadcn/ui, React Router.
 Socket.IO is out of scope for this delivery.
+
+Frontend dependencies that are allowed:
+
+- **Tailwind CSS** and **shadcn/ui** (Radix primitives, `cva`, `clsx`,
+  `tailwind-merge`) for styling and accessible components.
+- **React Router** for routing.
+- One QR display library and one camera QR scanner library.
 
 Deliberately **not** used — do not add:
 
 - Nuxt / Vue (the frontend is React + Vite)
-- any UI kit or CSS framework (no Tailwind, no MUI, no shadcn)
+- MUI or another component kit next to shadcn/ui
 - any state manager (Redux, Zustand, TanStack Query, …)
 - any chart library
+- any i18n library
+- any form library (React Hook Form, Formik, …)
 - Redis, message queue, scheduler
 - refresh tokens (one access token per session, see `api-contract.md` D-AUTH)
+
+Any other dependency needs explicit approval before it is installed.
 
 ## Commands
 

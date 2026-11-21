@@ -1,65 +1,78 @@
-import { useCallback, useEffect, useState } from "react";
-import { fetchHealth, type HealthPayload } from "./api.ts";
-
-type State =
-  | { status: "loading" }
-  | { status: "ready"; health: HealthPayload }
-  | { status: "error"; message: string };
+import { Route, Routes } from "react-router-dom";
+import {
+  AppLayout,
+  GuestOnly,
+  RequireAuth,
+  RequireManager,
+} from "@/components/layout/app-layout.tsx";
+import { ToastProvider } from "@/components/ui/toast.tsx";
+import ComingSoonPage from "@/pages/coming-soon-page.tsx";
+import EventsPage from "@/pages/events-page.tsx";
+import LoginPage from "@/pages/login-page.tsx";
+import NotFoundPage from "@/pages/not-found-page.tsx";
+import RegisterPage from "@/pages/register-page.tsx";
 
 export default function App() {
-  const [state, setState] = useState<State>({ status: "loading" });
-
-  const load = useCallback(async () => {
-    setState({ status: "loading" });
-    try {
-      const health = await fetchHealth();
-      setState({ status: "ready", health });
-    } catch (error) {
-      setState({
-        status: "error",
-        message: error instanceof Error ? error.message : "Unknown error",
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   return (
-    <main className="page">
-      <h1>UITivity</h1>
-      <p className="subtitle">Backend health check</p>
+    <ToastProvider>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<EventsPage />} />
 
-      {state.status === "loading" && <p>Checking the API…</p>}
+          <Route
+            path="login"
+            element={
+              <GuestOnly>
+                <LoginPage />
+              </GuestOnly>
+            }
+          />
+          <Route
+            path="register"
+            element={
+              <GuestOnly>
+                <RegisterPage />
+              </GuestOnly>
+            }
+          />
 
-      {state.status === "ready" && (
-        <dl className="card">
-          <dt>API</dt>
-          <dd>{state.health.ok ? "up" : "down"}</dd>
+          <Route
+            path="tickets"
+            element={
+              <RequireAuth>
+                <ComingSoonPage
+                  title="Vé của tôi"
+                  description="Vé QR, vị trí danh sách chờ và huỷ đăng ký."
+                />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="points"
+            element={
+              <RequireAuth>
+                <ComingSoonPage
+                  title="Điểm rèn luyện"
+                  description="Tổng điểm theo học kỳ và lịch sử sự kiện đã tham gia."
+                />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="manage"
+            element={
+              <RequireManager>
+                <ComingSoonPage
+                  title="Quản lý sự kiện"
+                  description="Tạo sự kiện, điểm danh bằng QR và theo dõi người tham gia."
+                />
+              </RequireManager>
+            }
+          />
 
-          <dt>Database</dt>
-          <dd>{state.health.db}</dd>
-
-          <dt>Uptime</dt>
-          <dd>{state.health.uptimeSeconds}s</dd>
-
-          <dt>Checked at</dt>
-          <dd>{new Date(state.health.timestamp).toLocaleString()}</dd>
-        </dl>
-      )}
-
-      {state.status === "error" && (
-        <div className="card error">
-          <p>Could not reach the API.</p>
-          <p className="detail">{state.message}</p>
-          <p className="detail">Is the backend running on port 3000?</p>
-        </div>
-      )}
-
-      <button type="button" onClick={() => void load()} disabled={state.status === "loading"}>
-        Refresh
-      </button>
-    </main>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </ToastProvider>
   );
 }
