@@ -151,6 +151,23 @@ export type TrainingPointsResponse = {
   data: TrainingPoints;
 };
 
+export type ManagedEvent = ApiEvent & { checkedInCount: number };
+
+export type MyEventsResponse = {
+  data: ManagedEvent[];
+  meta: PaginationMeta;
+};
+
+export type MyOrganizer = {
+  type: "CLUB" | "DEPARTMENT";
+  id: number;
+  name: string;
+};
+
+export type MyOrganizersResponse = {
+  data: MyOrganizer[];
+};
+
 export type EventDetailResponse = {
   data: ApiEvent;
   viewer: { canManage: boolean } | null;
