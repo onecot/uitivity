@@ -87,14 +87,14 @@ organizer for department 1. There is no `type=USER` organizer.
 | 3 | Cuộc thi Codeathon 2026 | CLB 1 | `PUBLISHED` | +20 | 30 | 8 | **Đầy** → waitlist |
 | 4 | Ngày hội CLB UIT | Khoa 1 | `ENDED` | 0 | 500 | 6 | Đã kết thúc, có check-in |
 | 5 | Seminar: An toàn thông tin | CLB 3 | `PUBLISHED` | +34 | 1 | 4 | Còn đúng 1 chỗ |
-| 6 | Lớp học Python cơ bản | CLB 4 | `DRAFT` | +40 | 40 | 2 | Chỉ officer thấy |
+| 6 | Lớp học Python cơ bản | CLB 1 | `DRAFT` | +40 | 40 | 2 | DRAFT của CLB 1; officer demo thấy và công bố được |
 | 7 | Gala Kết nối UIT | CLB 5 | `PUBLISHED` | +50 | 300 | 10 | |
 | 8 | Hội thảo Khoa học sinh viên | Khoa 1 | `ENDED` | −19 | 150 | 6 | Đã có điểm |
 | 9 | CTF Nội bộ UIT | CLB 3 | `PUBLISHED` | +8 | 60 | 7 | |
 | 10 | Chia sẻ du học & thực tập | CLB 4 | `PUBLISHED` | +15 | 80 | 3 | |
 | 11 | Workshop UI/UX cơ bản | CLB 5 | `PUBLISHED` | +18 | 50 | 4 | |
 | 12 | Hackathon AI mùa 1 | CLB 2 | `PUBLISHED` | +26 | 40 | 8 | |
-| 13 | Sự kiện đã huỷ (demo) | CLB 1 | `CANCELLED` | +7 | 100 | 5 | Để test badge "Đã huỷ" |
+| 13 | Workshop Kỹ năng thuyết trình | CLB 1 | `CANCELLED` | +7 | 100 | 5 | Để test badge "Đã huỷ" |
 | 14 | Robotics Demo Day | CLB 6 | `DRAFT` | +30 | 70 | 5 | CLB chưa duyệt |
 
 **Đăng ký cần có sẵn:**
