@@ -1,20 +1,5 @@
+import { coverTint } from "@/lib/cover-tint.ts";
 import { cn } from "@/lib/utils.ts";
-
-const TINTS = [
-  { bg: "bg-primary-soft", text: "text-primary" },
-  { bg: "bg-success-soft", text: "text-success" },
-  { bg: "bg-warning-soft", text: "text-warning" },
-  { bg: "bg-muted", text: "text-muted-foreground" },
-] as const;
-
-/** Deterministic tint so the same organizer always gets the same fallback. */
-function tintFor(seed: string) {
-  let hash = 0;
-  for (const char of seed) {
-    hash = (hash * 31 + (char.codePointAt(0) ?? 0)) % 9973;
-  }
-  return TINTS[hash % TINTS.length] ?? TINTS[0];
-}
 
 type EventCoverProps = {
   coverUrl: string | null;
@@ -36,7 +21,7 @@ export function EventCover({ coverUrl, name, organizerName, className }: EventCo
     );
   }
 
-  const tint = tintFor(organizerName);
+  const tint = coverTint(organizerName);
   const initial = organizerName.trim().charAt(0).toUpperCase();
 
   return (

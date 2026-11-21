@@ -4,6 +4,8 @@ import { TextField } from "@/components/common/text-field.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
+import { school } from "@/config/school.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { validateEmail, validatePassword } from "@/lib/validation.ts";
@@ -11,11 +13,12 @@ import { validateEmail, validatePassword } from "@/lib/validation.ts";
 type Errors = { email?: string; password?: string };
 
 export default function LoginPage() {
+  useDocumentTitle("Đăng nhập");
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  const from = (location.state as { from?: string } | null)?.from ?? "/events";
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -52,11 +55,11 @@ export default function LoginPage() {
     <div className="mx-auto flex w-full max-w-md flex-col justify-center py-6 sm:py-12">
       <div className="mb-7 text-center">
         <span className="mx-auto flex size-11 items-center justify-center rounded-control bg-primary text-lg font-semibold text-primary-foreground">
-          U
+          {school.appName.charAt(0)}
         </span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">Đăng nhập</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Tiếp tục với tài khoản UIT của bạn.
+          Tiếp tục với tài khoản {school.shortName} của bạn.
         </p>
       </div>
 
@@ -77,7 +80,7 @@ export default function LoginPage() {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="ban@uit.edu.vn"
+              placeholder={school.emailPlaceholder}
               value={email}
               error={errors.email}
               onChange={(event) => setEmail(event.target.value)}
@@ -99,9 +102,12 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <p className="text-center text-sm text-muted-foreground">
-            Chưa có tài khoản?{" "}
-            <Link to="/register" className="font-medium text-primary hover:underline">
+          <p className="flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+            Chưa có tài khoản?
+            <Link
+              to="/register"
+              className="inline-flex min-h-11 items-center font-medium text-primary hover:underline"
+            >
               Đăng ký
             </Link>
           </p>

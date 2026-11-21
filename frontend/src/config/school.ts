@@ -1,0 +1,32 @@
+/**
+ * UIT-specific product copy. Everything the school may want to rename lives
+ * here so the rest of the UI stays generic.
+ */
+export const school = {
+  name: "Trường Đại học Công nghệ Thông tin",
+  shortName: "UIT",
+  appName: "UITivity",
+  tagline: "Mọi hoạt động UIT, một nơi.",
+  labels: {
+    studentId: "MSSV",
+    department: "Khoa",
+    className: "Lớp",
+    trainingPoints: "Điểm rèn luyện",
+  },
+  emailDomain: "uit.edu.vn",
+  emailPlaceholder: "ban@uit.edu.vn",
+  course: "CSBU109",
+  footer: "UITivity · Trường Đại học Công nghệ Thông tin",
+} as const;
+
+/** `2026-1` → `Học kỳ 1 năm học 2026–2027`. */
+export function semesterLabel(semester: string): string {
+  const [yearText, term] = semester.split("-");
+  const year = Number(yearText);
+
+  if (!Number.isInteger(year) || (term !== "1" && term !== "2")) {
+    return semester;
+  }
+
+  return `Học kỳ ${term} năm học ${year}–${year + 1}`;
+}

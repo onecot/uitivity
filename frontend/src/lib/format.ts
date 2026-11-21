@@ -46,18 +46,6 @@ export function formatSeats(seatsLeft: number, isFull: boolean): string {
   return `Còn ${seatsLeft} chỗ`;
 }
 
-/** `2026-1` → `HK1 2026–2027`. */
-export function formatSemester(semester: string): string {
-  const [yearText, term] = semester.split("-");
-  const year = Number(yearText);
-
-  if (!Number.isInteger(year) || (term !== "1" && term !== "2")) {
-    return semester;
-  }
-
-  return `HK${term} ${year}–${year + 1}`;
-}
-
 /** `01/12/2026` for a point-history row. */
 export function formatDate(iso: string): string {
   return dayKey(new Date(iso));
