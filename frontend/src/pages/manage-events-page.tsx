@@ -193,7 +193,7 @@ export default function ManageEventsPage() {
                               </Badge>
                             </div>
 
-                            <h3 className="line-clamp-2 text-[15px] font-semibold leading-snug tracking-tight text-foreground">
+                            <h3 className="line-clamp-2 text-body font-semibold leading-snug tracking-tight text-foreground">
                               {event.name}
                             </h3>
 

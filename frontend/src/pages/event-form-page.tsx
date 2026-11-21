@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
+import { school } from "@/config/school.ts";
 import { AlertIcon, ArrowLeftIcon, CalendarIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
@@ -467,7 +468,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 value={form.description}
                 onChange={(input) => update("description", input.target.value)}
                 className={cn(
-                  "w-full rounded-control border border-input bg-card px-3 py-2.5 text-[15px] text-foreground",
+                  "w-full rounded-control border border-input bg-card px-3 py-2.5 text-body text-foreground",
                   "placeholder:text-muted-foreground/70",
                   "focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
                 )}
@@ -545,7 +546,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 onChange={(input) => update("capacity", input.target.value)}
               />
               <TextField
-                label="Điểm rèn luyện"
+                label={school.labels.trainingPoints}
                 name="trainingPoints"
                 type="number"
                 min={0}

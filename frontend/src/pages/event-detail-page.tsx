@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
+import { school } from "@/config/school.ts";
 import {
   RegistrationPanel,
   type RegistrationAction,
@@ -384,7 +385,7 @@ export default function EventDetailPage() {
             <div className="flex gap-3">
               <AwardIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
               <div>
-                <dt className="text-xs text-muted-foreground">Điểm rèn luyện</dt>
+                <dt className="text-xs text-muted-foreground">{school.labels.trainingPoints}</dt>
                 <dd className="mt-0.5 text-sm text-foreground">
                   {event.trainingPoints > 0 ? formatPoints(event.trainingPoints) : "Không có"}
                 </dd>

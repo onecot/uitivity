@@ -4,6 +4,7 @@ import { AlertIcon, CheckIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Input } from "@/components/ui/input.tsx";
+import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { cn } from "@/lib/utils.ts";
@@ -199,9 +200,9 @@ export default function ScanPage() {
                 {outcome.result.attendee.name}
               </p>
               <p className="mt-1 text-sm text-foreground">
-                MSSV {outcome.result.attendee.studentId}
+                {school.labels.studentId} {outcome.result.attendee.studentId}
                 {outcome.result.attendee.className
-                  ? ` · Lớp ${outcome.result.attendee.className}`
+                  ? ` ·  `
                   : ""}
               </p>
 
@@ -238,7 +239,7 @@ export default function ScanPage() {
                 </div>
               ) : null}
 
-              <div className="relative min-h-[260px] overflow-hidden rounded-card border border-border bg-foreground">
+              <div className="relative min-h-64 overflow-hidden rounded-card border border-border bg-foreground">
                 <div id={READER_ID} className="[&_video]:w-full" />
 
                 {cameraStatus !== "running" ? (

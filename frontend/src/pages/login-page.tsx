@@ -4,6 +4,7 @@ import { TextField } from "@/components/common/text-field.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
+import { school } from "@/config/school.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { validateEmail, validatePassword } from "@/lib/validation.ts";
@@ -77,7 +78,7 @@ export default function LoginPage() {
               name="email"
               type="email"
               autoComplete="email"
-              placeholder="ban@uit.edu.vn"
+              placeholder={school.emailPlaceholder}
               value={email}
               error={errors.email}
               onChange={(event) => setEmail(event.target.value)}

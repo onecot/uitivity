@@ -20,7 +20,7 @@ function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitiv
   return (
     <TabsPrimitive.Trigger
       className={cn(
-        "inline-flex h-9 items-center justify-center rounded-[6px] px-3 text-sm font-medium text-muted-foreground transition-colors",
+        "inline-flex h-9 items-center justify-center rounded-chip px-3 text-sm font-medium text-muted-foreground transition-colors",
         "hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         "data-[state=active]:bg-primary-soft data-[state=active]:text-primary",
         "disabled:pointer-events-none disabled:opacity-50",

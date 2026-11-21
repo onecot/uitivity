@@ -26,6 +26,27 @@
 
   --radius-card: 12px;
   --radius-control: 8px;
+  --radius-chip: 6px;
+
+  /* Type scale used by cards, inputs, buttons, and the mobile tab bar. */
+  --text-brand: 17px;
+  --text-body: 15px;
+  --text-meta: 13px;
+  --text-caption: 11px;
+
+  /* Colored fallback covers, tinted by organizer/club name. */
+  --color-cover-1: #eef4ff;
+  --color-cover-1-foreground: #155eef;
+  --color-cover-2: #ecfdf3;
+  --color-cover-2-foreground: #067647;
+  --color-cover-3: #fffaeb;
+  --color-cover-3-foreground: #b54708;
+  --color-cover-4: #f0fdfa;
+  --color-cover-4-foreground: #0f766e;
+
+  /* The QR ticket must stay pure black on white to scan reliably. */
+  --color-qr-ink: #101828;
+  --color-qr-paper: #ffffff;
 }
 
 @layer base {

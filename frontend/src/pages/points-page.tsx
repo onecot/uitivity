@@ -7,9 +7,10 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { school, semesterLabel } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
-import { formatDate, formatSemester } from "@/lib/format.ts";
+import { formatDate } from "@/lib/format.ts";
 import type { TrainingPoints, TrainingPointsResponse } from "@/types/api.ts";
 
 type PointsState =
@@ -52,7 +53,7 @@ export default function PointsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Điểm rèn luyện
+          {school.labels.trainingPoints}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Điểm được cộng sau khi bạn điểm danh tại sự kiện.
@@ -81,7 +82,7 @@ export default function PointsPage() {
               <CardContent className="flex items-center justify-between gap-4 p-5">
                 <div>
                   <p className="text-sm text-muted-foreground">
-                    Tổng điểm {formatSemester(data.semester)}
+                    Tổng điểm {semesterLabel(data.semester)}
                   </p>
                   <p className="mt-1 text-4xl font-semibold tracking-tight text-foreground">
                     {data.totalPoints}
@@ -94,7 +95,7 @@ export default function PointsPage() {
               </CardContent>
             </Card>
 
-            <div className="sm:w-64">
+            <div className="sm:w-80">
               <label
                 htmlFor="semester-select"
                 className="mb-1.5 block text-sm font-medium text-foreground"
@@ -111,7 +112,7 @@ export default function PointsPage() {
                 <SelectContent>
                   {options.map((option) => (
                     <SelectItem key={option.semester} value={option.semester}>
-                      {formatSemester(option.semester)} · {option.total} điểm
+                      {semesterLabel(option.semester)} · {option.total} điểm
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -145,7 +146,7 @@ export default function PointsPage() {
                         {log.event.name}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {formatDate(log.event.startTime)} · {formatSemester(log.semester)}
+                        {formatDate(log.event.startTime)} · {semesterLabel(log.semester)}
                       </p>
                     </div>
                     <span className="shrink-0 text-sm font-semibold text-success">

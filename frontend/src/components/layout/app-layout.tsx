@@ -11,6 +11,7 @@ import {
   UsersIcon,
 } from "@/components/icons.tsx";
 import { PageLoader } from "@/components/common/loaders.tsx";
+import { school } from "@/config/school.ts";
 import AccessDeniedPage from "@/pages/access-denied-page.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -76,7 +77,7 @@ function Header({ onOpenAccount }: { onOpenAccount: () => void }) {
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Link to="/" className="flex items-center gap-2 rounded-control">
           <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
-          <span className="text-[17px] font-semibold tracking-tight text-foreground">UITivity</span>
+          <span className="text-brand font-semibold tracking-tight text-foreground">{school.appName}</span>
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Điều hướng chính">
@@ -152,7 +153,7 @@ function BottomNav() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium",
+                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-caption font-medium",
                   isActive ? "text-primary" : "text-muted-foreground",
                 )
               }
@@ -168,7 +169,7 @@ function BottomNav() {
               to="/login"
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-medium",
+                  "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-caption font-medium",
                   isActive ? "text-primary" : "text-muted-foreground",
                 )
               }
@@ -207,7 +208,7 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 
         <div className="mt-4 flex flex-wrap gap-2">
           {user?.studentProfile ? (
-            <Badge variant="neutral">MSSV {user.studentProfile.studentId}</Badge>
+            <Badge variant="neutral">{school.labels.studentId} {user.studentProfile.studentId}</Badge>
           ) : null}
           {canManage ? <Badge variant="primary">Có quyền quản lý sự kiện</Badge> : null}
         </div>
@@ -236,6 +237,10 @@ export function AppLayout() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 sm:pt-8 md:pb-16">
         <Outlet />
       </main>
+
+      <footer className="mx-auto hidden w-full max-w-6xl px-6 pb-8 text-xs text-muted-foreground md:block">
+        {school.footer}
+      </footer>
 
       <BottomNav />
       <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />

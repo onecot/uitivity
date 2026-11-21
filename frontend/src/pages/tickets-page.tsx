@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
+import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
@@ -223,9 +224,9 @@ export default function TicketsPage() {
                     size={480}
                     level="M"
                     marginSize={2}
-                    // Pure black on white keeps the code scannable at the door.
-                    fgColor="#101828"
-                    bgColor="#ffffff"
+                    // CSS variables keep the QR on the same palette as the app.
+                    fgColor="var(--color-qr-ink)"
+                    bgColor="var(--color-qr-paper)"
                     className="h-auto w-full"
                     title={`Mã QR vé ${selected.event.name}`}
                   />
@@ -240,7 +241,7 @@ export default function TicketsPage() {
                 <p className="text-sm font-medium text-foreground">{user?.name}</p>
                 {user?.studentProfile ? (
                   <p className="text-xs text-muted-foreground">
-                    MSSV {user.studentProfile.studentId}
+                    {school.labels.studentId} {user.studentProfile.studentId}
                   </p>
                 ) : null}
                 <p className="text-xs text-muted-foreground">

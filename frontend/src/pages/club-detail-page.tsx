@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
+import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
@@ -72,7 +73,7 @@ function MemberRow({ member, showStudentId }: { member: ClubMember; showStudentI
         <p className="truncate text-sm font-medium text-foreground">{member.name}</p>
         {showStudentId && member.studentId ? (
           <p className="mt-0.5 text-xs text-muted-foreground">
-            MSSV {member.studentId}
+            {school.labels.studentId} {member.studentId}
             {member.className ? ` · ${member.className}` : ""}
           </p>
         ) : null}
@@ -423,7 +424,7 @@ export default function ClubDetailPage() {
                     <p className="truncate text-sm font-medium text-foreground">{member.name}</p>
                     {member.studentId ? (
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        MSSV {member.studentId}
+                        {school.labels.studentId} {member.studentId}
                         {member.className ? ` · ${member.className}` : ""}
                       </p>
                     ) : null}
