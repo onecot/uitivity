@@ -15,7 +15,8 @@ export default function AccessDeniedPage() {
             Bạn không có quyền truy cập
           </h1>
           <p className="text-sm text-muted-foreground">
-            Chỉ quản lý câu lạc bộ hoặc nhân sự khoa phụ trách sự kiện mới được quét QR điểm danh.
+            Chỉ quản lý câu lạc bộ hoặc nhân sự khoa phụ trách sự kiện mới truy cập được trang
+            này.
           </p>
           <div className="pt-2">
             <Button asChild variant="secondary">

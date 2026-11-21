@@ -5,6 +5,7 @@ import {
   CalendarIcon,
   LogOutIcon,
   ScanIcon,
+  ShieldIcon,
   TicketIcon,
   UserIcon,
 } from "@/components/icons.tsx";
@@ -38,6 +39,13 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/tickets", label: "Vé của tôi", icon: TicketIcon, requiresAuth: true },
   { to: "/points", label: "Điểm", icon: AwardIcon, requiresAuth: true },
   { to: "/scan", label: "Quét QR", icon: ScanIcon, requiresAuth: true, requiresManager: true },
+  {
+    to: "/manage/events",
+    label: "Quản lý",
+    icon: ShieldIcon,
+    requiresAuth: true,
+    requiresManager: true,
+  },
 ];
 
 function visibleItems(authenticated: boolean, canManage: boolean): NavItem[] {
@@ -119,7 +127,13 @@ function BottomNav() {
   const items = visibleItems(authenticated, canManage);
   const totalItems = items.length + (authenticated ? 0 : 1);
   const gridClass =
-    totalItems >= 4 ? "grid-cols-4" : totalItems === 3 ? "grid-cols-3" : "grid-cols-2";
+    totalItems >= 5
+      ? "grid-cols-5"
+      : totalItems >= 4
+        ? "grid-cols-4"
+        : totalItems === 3
+          ? "grid-cols-3"
+          : "grid-cols-2";
 
   return (
     <nav
