@@ -8,6 +8,8 @@ import {
   RequireManager,
 } from "@/components/layout/app-layout.tsx";
 import { ToastProvider } from "@/components/ui/toast.tsx";
+import ClubsPage from "@/pages/clubs-page.tsx";
+import ClubDetailPage from "@/pages/club-detail-page.tsx";
 import EventsPage from "@/pages/events-page.tsx";
 import EventDetailPage from "@/pages/event-detail-page.tsx";
 import EventFormPage from "@/pages/event-form-page.tsx";
@@ -27,6 +29,8 @@ export default function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route index element={<EventsPage />} />
+          <Route path="clubs" element={<ClubsPage />} />
+          <Route path="clubs/:id" element={<ClubDetailPage />} />
           <Route path="events/:id" element={<EventDetailPage />} />
 
           <Route

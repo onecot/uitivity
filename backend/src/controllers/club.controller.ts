@@ -5,6 +5,7 @@ import {
   decideMembership,
   findMembership,
   isManagerPosition,
+  leaveMembership,
   listMembers,
   listMembershipsForUser,
   requestToJoin,
@@ -120,12 +121,12 @@ export const joinClub: RequestHandler = async (req, res) => {
   });
 };
 
-/** `GET /api/v1/clubs/:id/members` — officer/owner of that club only. */
+/**
+ * `GET /api/v1/clubs/:id/members` — public for the ACTIVE roster, complete for
+ * that club's managers. Anonymous and non-manager callers never receive student
+ * IDs or class names, and may not filter by another status.
+ */
 export const listClubMembers: RequestHandler = async (req, res) => {
-  if (!req.auth) {
-    throw new ApiError(401, "UNAUTHENTICATED", "Authentication is required");
-  }
-
   const { id } = req.params as unknown as ClubIdParams;
   const query = req.query as unknown as ListMembersQuery;
 
@@ -134,7 +135,17 @@ export const listClubMembers: RequestHandler = async (req, res) => {
     throw new ApiError(404, "NOT_FOUND", "Club not found");
   }
 
-  await assertClubManager(id, req.auth.id);
+  const membership = req.auth ? await findMembership(id, req.auth.id) : null;
+  const isManager =
+    membership?.status === "ACTIVE" && isManagerPosition(membership.position);
+
+  // An unapproved club keeps its 404 for outsiders, exactly like GET /clubs/:id.
+  if (!isManager && club.status !== "APPROVED") {
+    throw new ApiError(404, "NOT_FOUND", "Club not found");
+  }
+  if (!isManager && query.status !== "ACTIVE") {
+    throw new ApiError(403, "FORBIDDEN", "Only ACTIVE members are public");
+  }
 
   const [rows, total] = await listMembers(id, {
     status: query.status,
@@ -142,16 +153,49 @@ export const listClubMembers: RequestHandler = async (req, res) => {
   });
 
   res.status(200).json({
-    data: rows.map(({ user, ...membership }) => ({
-      userId: user.id,
-      name: user.name,
-      studentId: user.studentProfile?.studentId ?? null,
-      className: user.studentProfile?.className ?? null,
-      status: membership.status,
-      position: membership.position,
-      joinedAt: membership.joinedAt,
-    })),
+    data: rows.map(({ user, ...member }) =>
+      isManager
+        ? {
+            userId: user.id,
+            name: user.name,
+            studentId: user.studentProfile?.studentId ?? null,
+            className: user.studentProfile?.className ?? null,
+            status: member.status,
+            position: member.position,
+            joinedAt: member.joinedAt,
+          }
+        : {
+            userId: user.id,
+            name: user.name,
+            status: member.status,
+            position: member.position,
+            joinedAt: member.joinedAt,
+          },
+    ),
     meta: buildPaginationMeta(query, total),
+  });
+};
+
+/**
+ * `DELETE /api/v1/clubs/:id/membership` — the caller leaves their own
+ * membership. Officers cannot remove other people through this route; that is
+ * the management decision endpoint.
+ */
+export const leaveClub: RequestHandler = async (req, res) => {
+  if (!req.auth) {
+    throw new ApiError(401, "UNAUTHENTICATED", "Authentication is required");
+  }
+
+  const { id } = req.params as unknown as ClubIdParams;
+  const club = await findClubById(id);
+  if (!club) {
+    throw new ApiError(404, "NOT_FOUND", "Club not found");
+  }
+
+  const updated = await leaveMembership(id, req.auth.id);
+
+  res.status(200).json({
+    data: { status: updated.status, leftAt: updated.leftAt },
   });
 };
 
