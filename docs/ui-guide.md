@@ -82,3 +82,12 @@ This is not an i18n system: only school-specific strings belong there.
    `RequireAuth` / `RequireManager` when it is not public.
 6. Add the entry to `NAV_ITEMS` only if it belongs in the main navigation
    (give it a `shortLabel`), and keep the 375px tab bar in mind.
+
+## 5. Landing page
+
+`frontend/src/pages/landing-page.tsx` is the public page at `/`; the app itself
+starts at `/events`. It is a pure static screen: no API call, and its header
+reads the stored token directly instead of waiting for `/auth/me`.
+All its copy comes from `frontend/src/config/school.ts` (`tagline`, `name`,
+`appName`, `labels`, `course`, `footer`) and the Swagger link from
+`frontend/src/lib/api-docs.ts`.
