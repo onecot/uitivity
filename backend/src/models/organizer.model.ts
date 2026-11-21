@@ -36,3 +36,11 @@ export function findOrganizerForDepartment(
     orderBy: { id: "asc" },
   });
 }
+
+/** Every configured organizer; the caller filters by the actor's authority. */
+export function listOrganizers(db: Prisma.TransactionClient = prisma) {
+  return db.organizer.findMany({
+    select: organizerSelect,
+    orderBy: { id: "asc" },
+  });
+}

@@ -1,0 +1,466 @@
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { EmptyState } from "@/components/common/empty-state.tsx";
+import { ErrorState } from "@/components/common/error-state.tsx";
+import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
+import { EventCover } from "@/components/events/event-cover.tsx";
+import {
+  RegistrationPanel,
+  type RegistrationAction,
+  type ViewerTicket,
+} from "@/components/events/registration-panel.tsx";
+import {
+  ArrowLeftIcon,
+  AwardIcon,
+  CalendarIcon,
+  MapPinIcon,
+  TicketIcon,
+  UserIcon,
+} from "@/components/icons.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { useToast } from "@/components/ui/toast.tsx";
+import { ApiError, api } from "@/lib/api.ts";
+import { useAuth } from "@/lib/auth-context.tsx";
+import { messageForError } from "@/lib/error-messages.ts";
+import {
+  formatDateTime,
+  formatEventTime,
+  formatPoints,
+  formatSeats,
+} from "@/lib/format.ts";
+import type {
+  ApiEvent,
+  EventDetailResponse,
+  MyRegistrationsResponse,
+  RegistrationTicketResponse,
+  User,
+} from "@/types/api.ts";
+
+type LoadState =
+  | { status: "loading" }
+  | { status: "ready" }
+  | { status: "not-found" }
+  | { status: "error"; message: string };
+
+async function loadTicket(eventId: number, signal?: AbortSignal): Promise<ViewerTicket | null> {
+  const response = await api<MyRegistrationsResponse>("/me/registrations", { signal });
+  const registration = response.data.find((item) => item.event.id === eventId);
+
+  if (!registration) {
+    return null;
+  }
+
+  return {
+    id: registration.id,
+    status: registration.status,
+    qrToken: registration.qrToken,
+    waitlistPosition: registration.waitlistPosition,
+    checkedInAt: registration.checkedInAt,
+  };
+}
+
+function deriveAction(
+  event: ApiEvent,
+  ticket: ViewerTicket | null,
+  authenticated: boolean,
+  user: User | null,
+): RegistrationAction {
+  if (event.status === "CANCELLED") {
+    return { kind: "closed", reason: "Sự kiện đã bị huỷ." };
+  }
+
+  const active = ticket && ticket.status !== "CANCELLED" ? ticket : null;
+  if (active?.status === "REGISTERED") {
+    return { kind: "registered", ticket: active };
+  }
+  if (active?.status === "WAITLISTED") {
+    return { kind: "waitlisted", ticket: active };
+  }
+
+  if (event.status === "DRAFT") {
+    return { kind: "closed", reason: "Sự kiện chưa được công bố." };
+  }
+  if (event.status === "ENDED") {
+    return { kind: "closed", reason: "Sự kiện đã kết thúc." };
+  }
+  if (event.status === "ONGOING") {
+    return { kind: "closed", reason: "Sự kiện đang diễn ra, không nhận đăng ký mới." };
+  }
+  if (new Date(event.registrationDeadline).getTime() <= Date.now()) {
+    return { kind: "closed", reason: "Đã hết hạn đăng ký." };
+  }
+  if (!authenticated || !user) {
+    return { kind: "login" };
+  }
+  if (user.role !== "STUDENT" || !user.studentProfile) {
+    return { kind: "not-student" };
+  }
+  if (event.isFull) {
+    return { kind: "waitlist" };
+  }
+  return { kind: "register" };
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="space-y-4" aria-hidden="true">
+      <Skeleton className="aspect-[16/9] w-full rounded-card sm:aspect-[21/9]" />
+      <Skeleton className="h-8 w-3/4" />
+      <Skeleton className="h-4 w-1/3" />
+      <Skeleton className="h-28 w-full rounded-card" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-5/6" />
+    </div>
+  );
+}
+
+export default function EventDetailPage() {
+  const { id } = useParams();
+  const eventId = Number(id);
+  const { status: authStatus, user } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const authenticated = authStatus === "authenticated";
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [event, setEvent] = useState<ApiEvent | null>(null);
+  const [ticket, setTicket] = useState<ViewerTicket | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    if (!Number.isInteger(eventId) || eventId <= 0) {
+      setState({ status: "not-found" });
+      return;
+    }
+
+    const controller = new AbortController();
+    setState({ status: "loading" });
+
+    void (async () => {
+      try {
+        const detail = await api<EventDetailResponse>(`/events/${eventId}`, {
+          signal: controller.signal,
+        });
+
+        let nextTicket: ViewerTicket | null = null;
+        if (authenticated) {
+          // The detail endpoint does not embed the viewer's ticket, so the
+          // client joins it from the caller's registrations.
+          try {
+            nextTicket = await loadTicket(eventId, controller.signal);
+          } catch {
+            nextTicket = null;
+          }
+        }
+
+        setEvent(detail.data);
+        setTicket(nextTicket);
+        setState({ status: "ready" });
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        if (error instanceof ApiError && error.status === 404) {
+          setState({ status: "not-found" });
+          return;
+        }
+        setState({ status: "error", message: messageForError(error) });
+      }
+    })();
+
+    return () => controller.abort();
+  }, [eventId, authenticated, reloadToken]);
+
+  async function refreshEvent() {
+    try {
+      const detail = await api<EventDetailResponse>(`/events/${eventId}`);
+      setEvent(detail.data);
+    } catch {
+      // Counts are cosmetic; the ticket state above is already updated.
+    }
+  }
+
+  async function handleRegister() {
+    if (busy) {
+      return;
+    }
+
+    setBusy(true);
+    try {
+      const response = await api<RegistrationTicketResponse>(
+        `/events/${eventId}/registrations`,
+        { method: "POST" },
+      );
+      setTicket({ ...response.data, checkedInAt: null });
+
+      if (response.data.status === "WAITLISTED") {
+        toast({
+          title: `Bạn đang ở vị trí chờ ${response.data.waitlistPosition ?? 1}`,
+          description: "Bạn sẽ được nâng lên khi có người huỷ vé.",
+        });
+      } else {
+        toast({
+          title: "Đăng ký thành công",
+          description: "Vé QR của bạn có trong mục Vé của tôi.",
+          variant: "success",
+        });
+      }
+
+      await refreshEvent();
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+
+      // A 409 means the server knows a ticket already exists; resync instead of
+      // guessing what the screen should show.
+      if (error instanceof ApiError && error.status === 409) {
+        try {
+          setTicket(await loadTicket(eventId));
+        } catch {
+          // Keep the current ticket; the toast already explained the conflict.
+        }
+        await refreshEvent();
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCancel() {
+    if (!ticket || busy) {
+      return;
+    }
+
+    setBusy(true);
+    try {
+      await api<void>(`/registrations/${ticket.id}`, { method: "DELETE" });
+      setTicket({ ...ticket, status: "CANCELLED", qrToken: null, waitlistPosition: null });
+      setCancelOpen(false);
+      toast({ title: "Đã huỷ đăng ký", variant: "success" });
+      await refreshEvent();
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (state.status === "loading") {
+    return (
+      <div className="mx-auto w-full max-w-5xl space-y-4 pb-40 lg:pb-0">
+        <SlowServerNotice />
+        <DetailSkeleton />
+      </div>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <div className="mx-auto w-full max-w-2xl py-8">
+        <ErrorState message={state.message} onRetry={() => setReloadToken((n) => n + 1)} />
+      </div>
+    );
+  }
+
+  if (state.status === "not-found" || !event) {
+    return (
+      <div className="mx-auto w-full max-w-2xl py-8">
+        <EmptyState
+          icon={<CalendarIcon className="size-5" />}
+          title="Không tìm thấy sự kiện"
+          description="Sự kiện không tồn tại, chưa được công bố hoặc đã bị huỷ."
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/">Về danh sách sự kiện</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  const action = deriveAction(event, ticket, authenticated, user);
+
+  return (
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-40 md:pb-32 lg:pb-0">
+      <SlowServerNotice />
+
+      <Link
+        to="/"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-control text-sm text-muted-foreground hover:text-foreground"
+      >
+        <ArrowLeftIcon className="size-4" />
+        Sự kiện
+      </Link>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-5">
+          <div className="relative overflow-hidden rounded-card border border-border">
+            <div className="aspect-[16/9] sm:aspect-[21/9]">
+              <EventCover
+                coverUrl={event.coverUrl}
+                name={event.name}
+                organizerName={event.organizer.name}
+              />
+            </div>
+            {event.status === "ONGOING" ? (
+              <span className="absolute left-3 top-3">
+                <Badge variant="success">Đang diễn ra</Badge>
+              </span>
+            ) : null}
+            {event.status === "DRAFT" ? (
+              <span className="absolute left-3 top-3">
+                <Badge variant="warning">Bản nháp</Badge>
+              </span>
+            ) : null}
+            {event.status === "CANCELLED" ? (
+              <span className="absolute left-3 top-3">
+                <Badge variant="destructive">Đã huỷ</Badge>
+              </span>
+            ) : null}
+          </div>
+
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              {event.name}
+            </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Tổ chức bởi{" "}
+              <span className="font-medium text-foreground">{event.organizer.name}</span>
+            </p>
+          </div>
+
+          <dl className="grid gap-4 rounded-card border border-border bg-card p-5 sm:grid-cols-2">
+            <div className="flex gap-3">
+              <CalendarIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Thời gian</dt>
+                <dd className="mt-0.5 text-sm text-foreground">
+                  {formatEventTime(event.startTime, event.endTime)}
+                </dd>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Địa điểm</dt>
+                <dd className="mt-0.5 text-sm text-foreground">{event.location}</dd>
+              </div>
+            </div>
+
+            {event.speaker ? (
+              <div className="flex gap-3">
+                <UserIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <dt className="text-xs text-muted-foreground">Diễn giả</dt>
+                  <dd className="mt-0.5 text-sm text-foreground">{event.speaker}</dd>
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex gap-3">
+              <TicketIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Hạn đăng ký</dt>
+                <dd className="mt-0.5 text-sm text-foreground">
+                  {formatDateTime(event.registrationDeadline)}
+                </dd>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <AwardIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Điểm rèn luyện</dt>
+                <dd className="mt-0.5 text-sm text-foreground">
+                  {event.trainingPoints > 0 ? formatPoints(event.trainingPoints) : "Không có"}
+                </dd>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <UserIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Chỗ ngồi</dt>
+                <dd className="mt-0.5 text-sm text-foreground">
+                  {formatSeats(event.seatsLeft, event.isFull)} ·{" "}
+                  {event.registeredCount}/{event.capacity} đã đăng ký
+                  {event.waitlistCount > 0 ? ` · ${event.waitlistCount} người chờ` : ""}
+                </dd>
+              </div>
+            </div>
+          </dl>
+
+          <section className="rounded-card border border-border bg-card p-5">
+            <h2 className="text-sm font-semibold text-foreground">Giới thiệu</h2>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
+              {event.description ?? "Ban tổ chức chưa thêm mô tả cho sự kiện này."}
+            </p>
+          </section>
+        </div>
+
+        <aside className="hidden lg:block">
+          <div className="sticky top-24">
+            <RegistrationPanel
+              event={event}
+              action={action}
+              busy={busy}
+              onRegister={handleRegister}
+              onCancel={() => setCancelOpen(true)}
+              onLogin={() =>
+                navigate("/login", { state: { from: location.pathname } })
+              }
+            />
+          </div>
+        </aside>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
+        <RegistrationPanel
+          compact
+          event={event}
+          action={action}
+          busy={busy}
+          onRegister={handleRegister}
+          onCancel={() => setCancelOpen(true)}
+          onLogin={() => navigate("/login", { state: { from: location.pathname } })}
+        />
+      </div>
+
+      <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Huỷ đăng ký?</DialogTitle>
+            <DialogDescription>
+              {event.name}
+              {ticket?.status === "REGISTERED"
+                ? " — nếu bạn đang giữ chỗ, người đầu tiên trong danh sách chờ sẽ được nâng lên."
+                : " — bạn sẽ rời khỏi danh sách chờ."}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setCancelOpen(false)} disabled={busy}>
+              Giữ đăng ký
+            </Button>
+            <Button variant="destructive" onClick={handleCancel} disabled={busy}>
+              {busy ? "Đang huỷ…" : "Huỷ đăng ký"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

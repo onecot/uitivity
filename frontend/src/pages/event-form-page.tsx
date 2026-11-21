@@ -1,0 +1,576 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { EmptyState } from "@/components/common/empty-state.tsx";
+import { ErrorState } from "@/components/common/error-state.tsx";
+import { TextField } from "@/components/common/text-field.tsx";
+import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
+import { AlertIcon, ArrowLeftIcon, CalendarIcon } from "@/components/icons.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Card, CardContent } from "@/components/ui/card.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { useToast } from "@/components/ui/toast.tsx";
+import { ApiError, api } from "@/lib/api.ts";
+import { messageForError } from "@/lib/error-messages.ts";
+import { fromVietnamInput, toVietnamInputValue } from "@/lib/format.ts";
+import { cn } from "@/lib/utils.ts";
+import type { ApiEvent, MyOrganizer, MyOrganizersResponse } from "@/types/api.ts";
+
+type FormState = {
+  organizer: string;
+  name: string;
+  description: string;
+  speaker: string;
+  coverUrl: string;
+  location: string;
+  startTime: string;
+  endTime: string;
+  registrationDeadline: string;
+  capacity: string;
+  trainingPoints: string;
+};
+
+type FieldErrors = Partial<Record<keyof FormState, string>>;
+
+type LoadState =
+  | { status: "loading" }
+  | { status: "ready" }
+  | { status: "error"; message: string }
+  | { status: "not-draft" };
+
+const FIELD_MESSAGES: Record<string, string> = {
+  "Name is required": "Nhập tên sự kiện.",
+  "Location is required": "Nhập địa điểm.",
+  "End time must be after start time": "Thời gian kết thúc phải sau thời gian bắt đầu.",
+  "Registration deadline cannot be after the start time":
+    "Hạn đăng ký không được sau thời gian bắt đầu.",
+  "Capacity must be positive": "Sức chứa phải lớn hơn 0.",
+  "Training points cannot be negative": "Điểm rèn luyện không được âm.",
+  "Cover URL must be valid": "Ảnh bìa phải là URL hợp lệ.",
+};
+
+function translateFieldMessage(message: string | undefined): string {
+  return (message && FIELD_MESSAGES[message]) || message || "Giá trị chưa hợp lệ.";
+}
+
+function defaultSchedule(): Pick<FormState, "startTime" | "endTime" | "registrationDeadline"> {
+  const day = toVietnamInputValue(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()).slice(
+    0,
+    10,
+  );
+  const start = fromVietnamInput(`${day}T08:00`);
+
+  if (!start) {
+    return { startTime: "", endTime: "", registrationDeadline: "" };
+  }
+
+  const startDate = new Date(start);
+  const end = new Date(startDate.getTime() + 2 * 60 * 60 * 1000).toISOString();
+  const deadline = new Date(startDate.getTime() - 24 * 60 * 60 * 1000).toISOString();
+
+  return {
+    startTime: `${day}T08:00`,
+    endTime: toVietnamInputValue(end),
+    registrationDeadline: toVietnamInputValue(deadline),
+  };
+}
+
+function emptyForm(): FormState {
+  return {
+    organizer: "",
+    name: "",
+    description: "",
+    speaker: "",
+    coverUrl: "",
+    location: "",
+    ...defaultSchedule(),
+    capacity: "50",
+    trainingPoints: "0",
+  };
+}
+
+function formFromEvent(event: ApiEvent): FormState {
+  return {
+    organizer: `${event.organizer.type}:${event.organizer.id}`,
+    name: event.name,
+    description: event.description ?? "",
+    speaker: event.speaker ?? "",
+    coverUrl: event.coverUrl ?? "",
+    location: event.location,
+    startTime: toVietnamInputValue(event.startTime),
+    endTime: toVietnamInputValue(event.endTime),
+    registrationDeadline: toVietnamInputValue(event.registrationDeadline),
+    capacity: String(event.capacity),
+    trainingPoints: String(event.trainingPoints),
+  };
+}
+
+export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
+  const { id } = useParams();
+  const eventId = Number(id);
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
+  const [state, setState] = useState<LoadState>({ status: "loading" });
+  const [event, setEvent] = useState<ApiEvent | null>(null);
+  const [organizers, setOrganizers] = useState<MyOrganizer[]>([]);
+  const [form, setForm] = useState<FormState>(emptyForm);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setState({ status: "loading" });
+
+    void (async () => {
+      try {
+        if (mode === "create") {
+          const response = await api<MyOrganizersResponse>("/me/organizers", {
+            signal: controller.signal,
+          });
+          setOrganizers(response.data);
+          const first = response.data[0];
+          setForm((current) => ({
+            ...current,
+            organizer: current.organizer || (first ? `${first.type}:${first.id}` : ""),
+          }));
+          setState({ status: "ready" });
+          return;
+        }
+
+        if (!Number.isInteger(eventId) || eventId <= 0) {
+          setState({ status: "error", message: "Không tìm thấy sự kiện." });
+          return;
+        }
+
+        const response = await api<{ data: ApiEvent }>(`/events/${eventId}`, {
+          signal: controller.signal,
+        });
+        setEvent(response.data);
+
+        if (response.data.status !== "DRAFT") {
+          setState({ status: "not-draft" });
+          return;
+        }
+
+        setForm(formFromEvent(response.data));
+        setState({ status: "ready" });
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        if (error instanceof ApiError && error.status === 404) {
+          setState({ status: "error", message: "Không tìm thấy sự kiện." });
+          return;
+        }
+        setState({ status: "error", message: messageForError(error) });
+      }
+    })();
+
+    return () => controller.abort();
+  }, [mode, eventId, reloadToken]);
+
+  function update<K extends keyof FormState>(key: K, value: FormState[K]) {
+    setForm((current) => ({ ...current, [key]: value }));
+  }
+
+  function validate(): FieldErrors {
+    const next: FieldErrors = {};
+
+    if (mode === "create" && !form.organizer) {
+      next.organizer = "Chọn đơn vị tổ chức.";
+    }
+    if (!form.name.trim()) {
+      next.name = "Nhập tên sự kiện.";
+    } else if (form.name.trim().length > 191) {
+      next.name = "Tên sự kiện quá dài.";
+    }
+    if (!form.location.trim()) {
+      next.location = "Nhập địa điểm.";
+    } else if (form.location.trim().length > 191) {
+      next.location = "Địa điểm quá dài.";
+    }
+    if (!form.startTime) {
+      next.startTime = "Chọn thời gian bắt đầu.";
+    }
+    if (!form.endTime) {
+      next.endTime = "Chọn thời gian kết thúc.";
+    }
+    if (!form.registrationDeadline) {
+      next.registrationDeadline = "Chọn hạn đăng ký.";
+    }
+
+    const start = fromVietnamInput(form.startTime);
+    const end = fromVietnamInput(form.endTime);
+    const deadline = fromVietnamInput(form.registrationDeadline);
+
+    if (start && end && new Date(end) <= new Date(start)) {
+      next.endTime = "Thời gian kết thúc phải sau thời gian bắt đầu.";
+    }
+    if (start && deadline && new Date(deadline) > new Date(start)) {
+      next.registrationDeadline = "Hạn đăng ký không được sau thời gian bắt đầu.";
+    }
+
+    const capacity = Number(form.capacity);
+    if (!Number.isInteger(capacity) || capacity <= 0) {
+      next.capacity = "Sức chứa phải là số nguyên lớn hơn 0.";
+    }
+
+    const points = Number(form.trainingPoints);
+    if (!Number.isInteger(points) || points < 0) {
+      next.trainingPoints = "Điểm rèn luyện phải là số nguyên không âm.";
+    }
+
+    if (form.coverUrl.trim()) {
+      try {
+        const url = new URL(form.coverUrl.trim());
+        if (url.protocol !== "http:" && url.protocol !== "https:") {
+          throw new Error("unsupported protocol");
+        }
+      } catch {
+        next.coverUrl = "Ảnh bìa phải là URL hợp lệ (http hoặc https).";
+      }
+    }
+
+    return next;
+  }
+
+  async function handleSubmit(submitEvent: FormEvent<HTMLFormElement>) {
+    submitEvent.preventDefault();
+    if (submitting) {
+      return;
+    }
+
+    const nextErrors = validate();
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+
+    setSubmitting(true);
+    setFormError(null);
+
+    const payload = {
+      name: form.name.trim(),
+      description: form.description.trim() ? form.description.trim() : null,
+      coverUrl: form.coverUrl.trim() ? form.coverUrl.trim() : null,
+      speaker: form.speaker.trim() ? form.speaker.trim() : null,
+      location: form.location.trim(),
+      startTime: fromVietnamInput(form.startTime),
+      endTime: fromVietnamInput(form.endTime),
+      registrationDeadline: fromVietnamInput(form.registrationDeadline),
+      capacity: Number(form.capacity),
+      trainingPoints: Number(form.trainingPoints),
+    };
+
+    try {
+      if (mode === "create") {
+        const [type, idText] = form.organizer.split(":");
+        await api<{ data: ApiEvent }>("/events", {
+          method: "POST",
+          body: {
+            organizer: { type: type as "CLUB" | "DEPARTMENT", id: Number(idText) },
+            ...payload,
+          },
+        });
+        toast({ title: "Đã tạo sự kiện nháp", variant: "success" });
+      } else {
+        await api<{ data: ApiEvent }>(`/events/${eventId}`, {
+          method: "PATCH",
+          body: payload,
+        });
+        toast({ title: "Đã lưu thay đổi", variant: "success" });
+      }
+
+      navigate("/manage/events");
+    } catch (error) {
+      setFormError(messageForError(error));
+
+      if (error instanceof ApiError && Array.isArray(error.details)) {
+        const fromServer: FieldErrors = {};
+        for (const detail of error.details as { path?: string; message?: string }[]) {
+          const path = detail.path ?? "";
+          const key = path.startsWith("organizer") ? "organizer" : path;
+          if (key in emptyForm()) {
+            fromServer[key as keyof FormState] = translateFieldMessage(detail.message);
+          }
+        }
+        setErrors((current) => ({ ...current, ...fromServer }));
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const backLink = (
+    <Link
+      to="/manage/events"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-control text-sm text-muted-foreground hover:text-foreground"
+    >
+      <ArrowLeftIcon className="size-4" />
+      Quản lý sự kiện
+    </Link>
+  );
+
+  if (state.status === "loading") {
+    return (
+      <div className="mx-auto w-full max-w-2xl space-y-4" aria-hidden="true">
+        <Skeleton className="h-5 w-44" />
+        <Skeleton className="h-9 w-2/3" />
+        <Skeleton className="h-96 w-full rounded-card" />
+      </div>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
+        {backLink}
+        <ErrorState message={state.message} onRetry={() => setReloadToken((n) => n + 1)} />
+      </div>
+    );
+  }
+
+  if (state.status === "not-draft" && event) {
+    return (
+      <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
+        {backLink}
+        <EmptyState
+          icon={<AlertIcon className="size-5" />}
+          title="Chỉ sửa được sự kiện nháp"
+          description={`“${event.name}” đã được công bố hoặc huỷ nên không thể chỉnh sửa.`}
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/manage/events">Về danh sách quản lý</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (mode === "create" && organizers.length === 0) {
+    return (
+      <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
+        {backLink}
+        <EmptyState
+          icon={<CalendarIcon className="size-5" />}
+          title="Bạn chưa được gán quản lý đơn vị nào"
+          description="Cần là uỷ viên/chủ nhiệm CLB hoặc nhân sự khoa phụ trách trước khi tạo sự kiện."
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/manage/events">Về danh sách quản lý</Link>
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-2xl space-y-4 pb-12">
+      {backLink}
+
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          {mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện"}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Sự kiện mới được lưu ở trạng thái nháp; công bố khi đã sẵn sàng.
+        </p>
+        {mode === "edit" && event ? (
+          <div className="mt-2">
+            <EventStatusBadge status={event.status} />
+          </div>
+        ) : null}
+      </div>
+
+      <Card>
+        <CardContent className="space-y-5 p-5 sm:p-6">
+          {formError ? (
+            <p
+              role="alert"
+              className="rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
+            >
+              {formError}
+            </p>
+          ) : null}
+
+          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+            {mode === "create" ? (
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="organizer"
+                  className="block text-sm font-medium text-foreground"
+                >
+                  Đơn vị tổ chức
+                </label>
+                <Select
+                  value={form.organizer}
+                  onValueChange={(value) => update("organizer", value)}
+                >
+                  <SelectTrigger id="organizer" aria-label="Đơn vị tổ chức">
+                    <SelectValue placeholder="Chọn CLB hoặc khoa" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {organizers.map((organizer) => (
+                      <SelectItem
+                        key={`${organizer.type}:${organizer.id}`}
+                        value={`${organizer.type}:${organizer.id}`}
+                      >
+                        {organizer.name} · {organizer.type === "CLUB" ? "CLB" : "Khoa"}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.organizer ? (
+                  <p role="alert" className="text-xs text-destructive">
+                    {errors.organizer}
+                  </p>
+                ) : null}
+              </div>
+            ) : (
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">Đơn vị tổ chức</p>
+                <p className="text-sm text-muted-foreground">
+                  {event?.organizer.name} ·{" "}
+                  {event?.organizer.type === "CLUB" ? "CLB" : "Khoa"}
+                </p>
+              </div>
+            )}
+
+            <TextField
+              label="Tên sự kiện"
+              name="name"
+              value={form.name}
+              error={errors.name}
+              onChange={(input) => update("name", input.target.value)}
+              placeholder="Workshop Git & GitHub"
+            />
+
+            <div className="space-y-1.5">
+              <label htmlFor="description" className="block text-sm font-medium text-foreground">
+                Mô tả (không bắt buộc)
+              </label>
+              <textarea
+                id="description"
+                name="description"
+                rows={4}
+                value={form.description}
+                onChange={(input) => update("description", input.target.value)}
+                className={cn(
+                  "w-full rounded-control border border-input bg-card px-3 py-2.5 text-[15px] text-foreground",
+                  "placeholder:text-muted-foreground/70",
+                  "focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
+                )}
+                placeholder="Nội dung, lịch trình, yêu cầu tham gia…"
+              />
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                label="Diễn giả (không bắt buộc)"
+                name="speaker"
+                value={form.speaker}
+                onChange={(input) => update("speaker", input.target.value)}
+                placeholder="Nguyễn Văn A"
+              />
+              <TextField
+                label="Ảnh bìa (không bắt buộc)"
+                name="coverUrl"
+                type="url"
+                value={form.coverUrl}
+                error={errors.coverUrl}
+                onChange={(input) => update("coverUrl", input.target.value)}
+                placeholder="https://…"
+              />
+            </div>
+
+            <TextField
+              label="Địa điểm"
+              name="location"
+              value={form.location}
+              error={errors.location}
+              onChange={(input) => update("location", input.target.value)}
+              placeholder="Phòng B1.02"
+            />
+
+            <div>
+              <p className="mb-2 text-xs text-muted-foreground">Giờ Việt Nam (GMT+7)</p>
+              <div className="grid gap-4 sm:grid-cols-3">
+                <TextField
+                  label="Bắt đầu"
+                  name="startTime"
+                  type="datetime-local"
+                  value={form.startTime}
+                  error={errors.startTime}
+                  onChange={(input) => update("startTime", input.target.value)}
+                />
+                <TextField
+                  label="Kết thúc"
+                  name="endTime"
+                  type="datetime-local"
+                  value={form.endTime}
+                  error={errors.endTime}
+                  onChange={(input) => update("endTime", input.target.value)}
+                />
+                <TextField
+                  label="Hạn đăng ký"
+                  name="registrationDeadline"
+                  type="datetime-local"
+                  value={form.registrationDeadline}
+                  error={errors.registrationDeadline}
+                  onChange={(input) => update("registrationDeadline", input.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <TextField
+                label="Sức chứa"
+                name="capacity"
+                type="number"
+                min={1}
+                inputMode="numeric"
+                value={form.capacity}
+                error={errors.capacity}
+                onChange={(input) => update("capacity", input.target.value)}
+              />
+              <TextField
+                label="Điểm rèn luyện"
+                name="trainingPoints"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                value={form.trainingPoints}
+                error={errors.trainingPoints}
+                onChange={(input) => update("trainingPoints", input.target.value)}
+              />
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+              <Button asChild variant="secondary">
+                <Link to="/manage/events">Huỷ</Link>
+              </Button>
+              <Button type="submit" disabled={submitting}>
+                {submitting
+                  ? "Đang lưu…"
+                  : mode === "create"
+                    ? "Tạo sự kiện nháp"
+                    : "Lưu thay đổi"}
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

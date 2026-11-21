@@ -69,6 +69,38 @@ export function findEventById(id: number, db: Prisma.TransactionClient = prisma)
   return db.event.findUnique({ where: { id }, select: eventSelect });
 }
 
+/** Organizer-facing list: every status, newest start first. */
+export function listEventsByOrganizers(
+  {
+    organizerIds,
+    status,
+    skip,
+    take,
+  }: {
+    organizerIds: number[];
+    status?: EventStatus;
+    skip: number;
+    take: number;
+  },
+  db: Prisma.TransactionClient = prisma,
+) {
+  const where: Prisma.EventWhereInput = {
+    organizerId: { in: organizerIds },
+    ...(status ? { status } : {}),
+  };
+
+  return db.$transaction([
+    db.event.findMany({
+      where,
+      select: eventSelect,
+      orderBy: { startTime: "desc" },
+      skip,
+      take,
+    }),
+    db.event.count({ where }),
+  ]);
+}
+
 /** Columns needed to decide a registration, read under the row lock. */
 export type LockedEventRow = {
   id: number;
@@ -157,6 +189,61 @@ export async function getEventCounts(
       counts.waitlistCount = row._count._all;
     }
     result.set(row.eventId, counts);
+  }
+
+  return result;
+}
+
+export type EventCountsWithCheckIns = EventCounts & { checkedInCount: number };
+
+/**
+ * Counts for the organizer list: two aggregate queries for the whole page,
+ * never one query per event.
+ */
+export async function getEventCountsWithCheckIns(
+  eventIds: number[],
+  db: Prisma.TransactionClient = prisma,
+): Promise<Map<number, EventCountsWithCheckIns>> {
+  if (eventIds.length === 0) {
+    return new Map();
+  }
+
+  const [statusRows, checkedInRows] = await Promise.all([
+    db.registration.groupBy({
+      by: ["eventId", "status"],
+      where: {
+        eventId: { in: eventIds },
+        status: { in: ["REGISTERED", "WAITLISTED"] },
+      },
+      _count: { _all: true },
+    }),
+    db.registration.groupBy({
+      by: ["eventId"],
+      where: { eventId: { in: eventIds }, checkedInAt: { not: null } },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const result = new Map<number, EventCountsWithCheckIns>();
+  const entry = (eventId: number) => {
+    let counts = result.get(eventId);
+    if (!counts) {
+      counts = { registeredCount: 0, waitlistCount: 0, checkedInCount: 0 };
+      result.set(eventId, counts);
+    }
+    return counts;
+  };
+
+  for (const row of statusRows) {
+    const counts = entry(row.eventId);
+    if (row.status === "REGISTERED") {
+      counts.registeredCount = row._count._all;
+    } else if (row.status === "WAITLISTED") {
+      counts.waitlistCount = row._count._all;
+    }
+  }
+  for (const row of checkedInRows) {
+    entry(row.eventId).checkedInCount = row._count._all;
   }
 
   return result;

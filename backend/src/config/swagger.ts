@@ -975,6 +975,100 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/me/events": {
+      get: {
+        tags: ["Events"],
+        summary: "List the events the caller can manage",
+        description:
+          "Every event of every organizer the caller manages, in all statuses (DRAFT, PUBLISHED, ONGOING, ENDED, CANCELLED), newest start first. Authority is the same check as event management: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN has no override, and a caller who manages no organizer gets an empty list instead of 403.",
+        operationId: "listMyEvents",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "status",
+            in: "query",
+            required: false,
+            schema: {
+              type: "string",
+              enum: ["DRAFT", "PUBLISHED", "ONGOING", "ENDED", "CANCELLED"],
+            },
+          },
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Managed events, including drafts",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/MyEventsResponse" },
+                example: {
+                  data: [
+                    {
+                      id: 6,
+                      name: "Lớp học Python cơ bản",
+                      description: null,
+                      coverUrl: null,
+                      speaker: null,
+                      status: "DRAFT",
+                      startTime: "2026-12-31T11:00:00.000Z",
+                      endTime: "2026-12-31T13:00:00.000Z",
+                      location: "Phòng B2.04",
+                      trainingPoints: 2,
+                      capacity: 40,
+                      registrationDeadline: "2026-12-29T11:00:00.000Z",
+                      createdAt: "2026-11-21T11:00:00.000Z",
+                      organizer: { type: "CLUB", id: 1, name: "CLB Lập trình UIT" },
+                      registeredCount: 0,
+                      waitlistCount: 0,
+                      seatsLeft: 40,
+                      isFull: false,
+                      checkedInCount: 0,
+                    },
+                  ],
+                  meta: { page: 1, limit: 20, total: 1, totalPages: 1 },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/organizers": {
+      get: {
+        tags: ["Events"],
+        summary: "List the organizers the caller can create events for",
+        description:
+          "Configured organizers only: clubs where the caller is an ACTIVE OWNER/OFFICER, and departments where the caller is STAFF with a department_staff row. A unit without an organizers row is omitted. ADMIN and plain members get an empty list.",
+        operationId: "listMyOrganizers",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "Organizers the caller manages",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/MyOrganizersResponse" },
+                example: {
+                  data: [
+                    { type: "CLUB", id: 1, name: "CLB Lập trình UIT" },
+                    { type: "DEPARTMENT", id: 1, name: "Khoa Khoa học Máy tính" },
+                  ],
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -1533,6 +1627,46 @@ export const openApiSpec: Record<string, unknown> = {
         required: ["data"],
         properties: {
           data: { $ref: "#/components/schemas/Event" },
+        },
+      },
+      ManagedEvent: {
+        allOf: [
+          { $ref: "#/components/schemas/Event" },
+          {
+            type: "object",
+            required: ["checkedInCount"],
+            properties: {
+              checkedInCount: {
+                type: "integer",
+                description: "Tickets with checked_in_at set.",
+                example: 25,
+              },
+            },
+          },
+        ],
+      },
+      MyOrganizer: {
+        type: "object",
+        required: ["type", "id", "name"],
+        properties: {
+          type: { type: "string", enum: ["CLUB", "DEPARTMENT"] },
+          id: { type: "integer", example: 1 },
+          name: { type: "string", example: "CLB Lập trình UIT" },
+        },
+      },
+      MyEventsResponse: {
+        type: "object",
+        required: ["data", "meta"],
+        properties: {
+          data: { type: "array", items: { $ref: "#/components/schemas/ManagedEvent" } },
+          meta: { $ref: "#/components/schemas/PaginationMeta" },
+        },
+      },
+      MyOrganizersResponse: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { type: "array", items: { $ref: "#/components/schemas/MyOrganizer" } },
         },
       },
       RegistrationTicket: {
