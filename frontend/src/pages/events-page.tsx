@@ -3,6 +3,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { EventListSkeleton } from "@/components/common/loaders.tsx";
 import { Pagination } from "@/components/common/pagination.tsx";
+import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
 import { EventCard } from "@/components/events/event-card.tsx";
 import { CalendarIcon, SearchIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -66,6 +67,7 @@ export default function EventsPage() {
 
   return (
     <div className="space-y-6">
+      <SlowServerNotice />
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           Sự kiện
