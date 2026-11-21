@@ -18,7 +18,7 @@ Code, files and comments are English.
 - `frontend/` — Vite + React + TypeScript. Bare template: one health screen.
 - `docs/` — source of truth: `uitivity-spec.md` (domain + schema),
   `api-contract.md` (envelopes, error codes, JSON shapes), `seed-data.md`
-  (simulated data), `qa.md` (interview questions per slice).
+  (simulated data), `qa.md` (archived understanding Q&A).
 - `docker-compose.yml` — MySQL for local development.
 
 ## Stack
@@ -103,21 +103,47 @@ Settled decisions. Reuse them; do not redesign them.
    (`crypto.randomBytes`), created only for active tickets; NULL while
    `WAITLISTED` or `CANCELLED`.
 
-## Mandatory process — the understanding gate
+## Working process
 
-1. **Plan first, code second.** Post the plan (slice, files, endpoints, tests)
-   and wait for approval.
+1. **Plan for large slices.** Post the plan (slice, files, endpoints, tests)
+   and wait for approval. Small fixes go straight to code.
 2. Work in **small slices**; one slice is one vertical piece that runs.
-3. When a slice is finished, **explain the flow in plain words**, then ask 3–5
-   questions that check understanding.
-4. A slice is done only when all of these hold: Zod validation on every input,
-   tests green, Swagger updated, typecheck and build pass, and the other member
-   can explain it back.
-5. Add the 3–5 questions of every slice to `docs/qa.md`.
+3. **Definition of done**: Zod validation on every input, tests green, Swagger
+   updated, typecheck and build pass.
+4. When a slice is finished, report in **at most five lines**: what changed,
+   real typecheck/test/build results, how to try it in Swagger or the UI, and
+   anything you are unsure about. Do not ask understanding questions and do not
+   add them to `docs/qa.md`.
 
 Agents may write code in any folder, including `services/`, as long as this
 process is followed. Never run a migration or change `prisma/schema.prisma`
 without asking first.
+
+## Delivery priorities
+
+Ship what the audience can see, in this order:
+
+1. Screens that run the real flow end to end.
+2. Loading, empty and error states for every fetch.
+3. Vietnamese error messages that say what to do next.
+4. Mobile layout from 375px up.
+5. Demo data that matches `docs/seed-data.md`.
+6. README a new teammate can follow, and Swagger with example payloads.
+
+When time runs short, cut secondary backend work first. Never cut the main demo
+flow or the data it needs.
+
+## Demo script
+
+The presentation walks this one path:
+
+1. Organizer creates an event and publishes it.
+2. Student registers and receives a QR ticket.
+3. The event fills up; the next student lands on the waitlist.
+4. A registered student cancels.
+5. The oldest waitlist entry is promoted and gets a QR ticket.
+6. Organizer scans the QR at the door and the check-in is recorded.
+7. Training points appear on the student's profile.
 
 ## Known TODOs
 
