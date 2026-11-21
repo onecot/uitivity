@@ -11,6 +11,7 @@ import { ToastProvider } from "@/components/ui/toast.tsx";
 
 // Every screen is its own chunk: the first paint only ships the shell, and the
 // QR scanner bundle is still downloaded by organizers alone.
+const LandingPage = lazy(() => import("@/pages/landing-page.tsx"));
 const EventsPage = lazy(() => import("@/pages/events-page.tsx"));
 const ClubsPage = lazy(() => import("@/pages/clubs-page.tsx"));
 const ClubDetailPage = lazy(() => import("@/pages/club-detail-page.tsx"));
@@ -29,6 +30,8 @@ export default function App() {
     <ToastProvider>
       <Suspense fallback={<PageLoader />}>
         <Routes>
+          <Route path="/" element={<LandingPage />} />
+
           <Route element={<AppLayout />}>
             <Route path="events" element={<EventsPage />} />
             <Route path="clubs" element={<ClubsPage />} />

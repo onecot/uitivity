@@ -18,7 +18,7 @@ export default function NotFoundPage() {
           </p>
           <div className="pt-2">
             <Button asChild>
-              <Link to="/">Về trang sự kiện</Link>
+              <Link to="/">Về trang chủ</Link>
             </Button>
           </div>
         </CardContent>

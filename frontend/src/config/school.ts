@@ -15,6 +15,7 @@ export const school = {
   },
   emailDomain: "uit.edu.vn",
   emailPlaceholder: "ban@uit.edu.vn",
+  course: "CSBU109",
   footer: "UITivity · Trường Đại học Công nghệ Thông tin",
 } as const;
 
