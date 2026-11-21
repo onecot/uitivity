@@ -77,7 +77,7 @@ export default function RegisterPage() {
     <div className="mx-auto flex w-full max-w-md flex-col justify-center py-6 sm:py-12">
       <div className="mb-7 text-center">
         <span className="mx-auto flex size-11 items-center justify-center rounded-control bg-primary text-lg font-semibold text-primary-foreground">
-          U
+          {school.appName.charAt(0)}
         </span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">
           Tạo tài khoản
