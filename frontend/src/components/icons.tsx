@@ -28,6 +28,16 @@ export function CalendarIcon(props: IconProps) {
   );
 }
 
+export function UsersIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M16 19v-1.5a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4V19" />
+      <circle cx="9" cy="7" r="3" />
+      <path d="M22 19v-1.5a4 4 0 0 0-3-3.87M16.5 4.13a3 3 0 0 1 0 5.74" />
+    </Svg>
+  );
+}
+
 export function TicketIcon(props: IconProps) {
   return (
     <Svg {...props}>

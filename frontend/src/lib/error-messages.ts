@@ -27,6 +27,10 @@ const MESSAGES: Record<string, string> = {
   REGISTRATION_WAITLISTED: "Vé đang trong danh sách chờ nên chưa thể điểm danh.",
   INVALID_QR_TOKEN: "Mã QR không hợp lệ hoặc không thuộc sự kiện này.",
   STUDENT_PROFILE_MISSING: "Tài khoản này chưa có hồ sơ sinh viên.",
+  ALREADY_MEMBER: "Bạn đã gửi đơn hoặc đang là thành viên của CLB này.",
+  CLUB_NOT_APPROVED: "CLB này chưa được duyệt nên chưa nhận thành viên.",
+  NOT_ACTIVE_MEMBER: "Bạn không còn là thành viên đang hoạt động của CLB này.",
+  NOT_PENDING: "Đơn này đã được xử lý rồi.",
 };
 
 export function messageForError(error: unknown): string {

@@ -183,3 +183,66 @@ export type RegistrationTicket = {
 export type RegistrationTicketResponse = {
   data: RegistrationTicket;
 };
+
+export type ClubStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type MemberStatus = "PENDING" | "ACTIVE" | "LEFT";
+export type ClubPosition = "MEMBER" | "OFFICER" | "OWNER";
+
+export type ClubSummary = {
+  id: number;
+  name: string;
+  description: string | null;
+  logoUrl: string | null;
+  status: ClubStatus;
+  memberCount: number;
+};
+
+export type ClubListResponse = {
+  data: ClubSummary[];
+  meta: PaginationMeta;
+};
+
+export type ClubViewer = {
+  canManage: boolean;
+  myMembership: {
+    id: number;
+    status: MemberStatus;
+    position: ClubPosition;
+  } | null;
+};
+
+export type ClubDetail = ClubSummary & {
+  createdAt: string;
+  viewer: ClubViewer | null;
+};
+
+export type ClubDetailResponse = {
+  data: ClubDetail;
+};
+
+/**
+ * `studentId` and `className` are only present when the caller manages the club.
+ * Public rosters omit them.
+ */
+export type ClubMember = {
+  userId: number;
+  name: string;
+  studentId?: string | null;
+  className?: string | null;
+  status: MemberStatus;
+  position: ClubPosition;
+  joinedAt: string | null;
+};
+
+export type ClubMembersResponse = {
+  data: ClubMember[];
+  meta: PaginationMeta;
+};
+
+export type JoinClubResponse = {
+  data: { id: number; status: MemberStatus; position: ClubPosition };
+};
+
+export type LeaveClubResponse = {
+  data: { status: MemberStatus; leftAt: string | null };
+};

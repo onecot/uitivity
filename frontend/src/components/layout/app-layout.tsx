@@ -8,6 +8,7 @@ import {
   ShieldIcon,
   TicketIcon,
   UserIcon,
+  UsersIcon,
 } from "@/components/icons.tsx";
 import { PageLoader } from "@/components/common/loaders.tsx";
 import AccessDeniedPage from "@/pages/access-denied-page.tsx";
@@ -36,6 +37,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Sự kiện", icon: CalendarIcon, end: true },
+  { to: "/clubs", label: "Câu lạc bộ", icon: UsersIcon },
   { to: "/tickets", label: "Vé của tôi", icon: TicketIcon, requiresAuth: true },
   { to: "/points", label: "Điểm", icon: AwardIcon, requiresAuth: true },
   { to: "/scan", label: "Quét QR", icon: ScanIcon, requiresAuth: true, requiresManager: true },
@@ -127,13 +129,15 @@ function BottomNav() {
   const items = visibleItems(authenticated, canManage);
   const totalItems = items.length + (authenticated ? 0 : 1);
   const gridClass =
-    totalItems >= 5
-      ? "grid-cols-5"
-      : totalItems >= 4
-        ? "grid-cols-4"
-        : totalItems === 3
-          ? "grid-cols-3"
-          : "grid-cols-2";
+    totalItems >= 6
+      ? "grid-cols-6"
+      : totalItems >= 5
+        ? "grid-cols-5"
+        : totalItems >= 4
+          ? "grid-cols-4"
+          : totalItems === 3
+            ? "grid-cols-3"
+            : "grid-cols-2";
 
   return (
     <nav

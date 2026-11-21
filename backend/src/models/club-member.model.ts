@@ -168,3 +168,39 @@ export async function decideMembership(
 
   return updated;
 }
+
+/**
+ * Self-service leave. Only an ACTIVE row can be left: a PENDING application is
+ * still awaiting a decision, and a LEFT row has nothing to do. The conditional
+ * write closes the race with an officer deciding the same row.
+ */
+export async function leaveMembership(
+  clubId: number,
+  userId: number,
+  db: Prisma.TransactionClient = prisma,
+): Promise<MembershipRow> {
+  const existing = await findMembership(clubId, userId, db);
+
+  if (!existing) {
+    throw new ApiError(404, "NOT_FOUND", "You are not a member of this club");
+  }
+  if (existing.status !== "ACTIVE") {
+    throw new ApiError(409, "NOT_ACTIVE_MEMBER", "Only an active membership can be left");
+  }
+
+  const result = await db.clubMember.updateMany({
+    where: { clubId, userId, status: "ACTIVE" },
+    data: { status: "LEFT", leftAt: new Date() },
+  });
+
+  if (result.count === 0) {
+    throw new ApiError(409, "NOT_ACTIVE_MEMBER", "Only an active membership can be left");
+  }
+
+  const updated = await findMembership(clubId, userId, db);
+  if (!updated) {
+    throw new ApiError(404, "NOT_FOUND", "Membership not found");
+  }
+
+  return updated;
+}
