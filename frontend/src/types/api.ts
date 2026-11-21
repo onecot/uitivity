@@ -87,3 +87,66 @@ export type MyClubsResponse = {
 };
 
 export type RegistrationStatus = "REGISTERED" | "WAITLISTED" | "CANCELLED";
+
+export type MyRegistrationEvent = {
+  id: number;
+  name: string;
+  status: EventStatus;
+  startTime: string;
+  endTime: string;
+  location: string;
+  coverUrl: string | null;
+  trainingPoints: number;
+  capacity: number;
+  organizer: EventOrganizer;
+};
+
+export type MyRegistration = {
+  id: number;
+  status: RegistrationStatus;
+  qrToken: string | null;
+  checkedInAt: string | null;
+  createdAt: string;
+  waitlistPosition: number | null;
+  event: MyRegistrationEvent;
+};
+
+export type MyRegistrationsResponse = {
+  data: MyRegistration[];
+};
+
+export type CheckInResult = {
+  registrationId: number;
+  checkedInAt: string;
+  pointsAwarded: number;
+  attendee: { name: string; studentId: string; className: string | null };
+  event: { id: number; name: string };
+};
+
+export type CheckInResponse = {
+  data: CheckInResult;
+};
+
+export type TrainingPointLog = {
+  id: number;
+  points: number;
+  semester: string;
+  createdAt: string;
+  event: { id: number; name: string; startTime: string; status: EventStatus };
+};
+
+export type SemesterTotal = {
+  semester: string;
+  total: number;
+};
+
+export type TrainingPoints = {
+  semester: string;
+  totalPoints: number;
+  logs: TrainingPointLog[];
+  semesters: SemesterTotal[];
+};
+
+export type TrainingPointsResponse = {
+  data: TrainingPoints;
+};
