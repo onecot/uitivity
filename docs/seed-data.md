@@ -133,8 +133,9 @@ the demo student. The demo student is not among event 4's 25 attendees.
 1. [CUT: out of scope for this delivery] **Admin** đăng nhập → `/admin/clubs` thấy CLB 6 `PENDING` → duyệt.
 2. [CUT: depends on admin club approval] **Sinh viên** đăng nhập → `/clubs` thấy 6 CLB → vào CLB 6 vừa duyệt → xin gia nhập.
 3. **Officer** (id 1) vào `/clubs/1/manage` → duyệt 3 đơn `PENDING`.
-4. **Sinh viên** vào sự kiện 5 (còn 1 chỗ) → đăng ký → thành công.
-5. Sinh viên khác (seed sẵn) đăng ký sự kiện 5 trước → sinh viên demo bị **waitlist**.
+4. **Sinh viên** vào sự kiện 5 (đã có 1 người giữ chỗ) → đăng ký → vào **danh sách chờ** vị trí 1.
+5. Đăng nhập `sv041@uit.edu.vn` (người đang giữ chỗ) → huỷ vé → sinh viên demo được **nâng lên**
+   `REGISTERED` và nhận QR mới.
 6. **Sinh viên** vào sự kiện 3 (đã đầy) → bấm "Tham gia danh sách chờ" → thấy vị trí chờ.
 7. **Staff** mở `/check-in` → quét QR vé **sự kiện 4** (sự kiện của khoa 1) → màn hình xanh + điểm cộng.
    Staff nhận 403 với vé sự kiện 1 vì sự kiện đó thuộc CLB 1; officer `student@uit.edu.vn` quét vé sự kiện 1.
