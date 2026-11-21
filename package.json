@@ -21,6 +21,7 @@
     "db:up": "docker compose up -d mysql",
     "db:down": "docker compose down",
     "db:migrate": "npm --prefix backend run db:migrate",
-    "db:deploy": "npm --prefix backend run db:deploy"
+    "db:deploy": "npm --prefix backend run db:deploy",
+    "db:seed": "npm --prefix backend run db:seed"
   }
 }
