@@ -1,0 +1,84 @@
+import type { EventStatus } from "../../generated/prisma/client.ts";
+import * as eventModel from "../models/event.model.ts";
+import * as organizerModel from "../models/organizer.model.ts";
+import {
+  canManageEvent,
+  organizerReference,
+  toEventResponse,
+  type EventActor,
+  type EventResponse,
+} from "./event.service.ts";
+
+export type ManagedEvent = EventResponse & { checkedInCount: number };
+
+export type MyOrganizer = {
+  type: "CLUB" | "DEPARTMENT";
+  id: number;
+  name: string;
+};
+
+/**
+ * Resolves every organizer the actor may act for by reusing `canManageEvent`.
+ * The number of organizer rows is small (one per club/department), so this is
+ * the single source of truth for the permission rule instead of a second copy.
+ */
+async function managedOrganizers(
+  actor: EventActor,
+): Promise<organizerModel.OrganizerRecord[]> {
+  const organizers = await organizerModel.listOrganizers();
+  const allowed = await Promise.all(
+    organizers.map(async (organizer) => ({
+      organizer,
+      canManage: await canManageEvent({ organizer }, actor),
+    })),
+  );
+
+  return allowed.filter((item) => item.canManage).map((item) => item.organizer);
+}
+
+export async function listManagedOrganizers(actor: EventActor): Promise<MyOrganizer[]> {
+  const organizers = await managedOrganizers(actor);
+  const result: MyOrganizer[] = [];
+
+  for (const organizer of organizers) {
+    const reference = organizerReference(organizer);
+    if (reference.type === "CLUB" || reference.type === "DEPARTMENT") {
+      result.push({ type: reference.type, id: reference.id, name: reference.name });
+    }
+  }
+
+  return result;
+}
+
+export async function listManagedEvents(
+  actor: EventActor,
+  query: { status?: EventStatus; skip: number; take: number },
+): Promise<{ data: ManagedEvent[]; total: number }> {
+  const organizers = await managedOrganizers(actor);
+
+  if (organizers.length === 0) {
+    return { data: [], total: 0 };
+  }
+
+  const [events, total] = await eventModel.listEventsByOrganizers({
+    organizerIds: organizers.map((organizer) => organizer.id),
+    status: query.status,
+    skip: query.skip,
+    take: query.take,
+  });
+
+  const counts = await eventModel.getEventCountsWithCheckIns(
+    events.map((event) => event.id),
+  );
+
+  return {
+    data: events.map((event) => {
+      const eventCounts = counts.get(event.id);
+      return {
+        ...toEventResponse(event, eventCounts),
+        checkedInCount: eventCounts?.checkedInCount ?? 0,
+      };
+    }),
+    total,
+  };
+}
