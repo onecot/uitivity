@@ -17,6 +17,7 @@ import { randomBytes } from "node:crypto";
 import bcrypt from "bcrypt";
 import { BCRYPT_COST } from "../src/config/auth.ts";
 import { prisma } from "../src/config/prisma.ts";
+import { semesterFor } from "../src/config/semester.ts";
 
 const DEMO_PASSWORD_VAR = "SEED_DEMO_PASSWORD";
 const RESET_VAR = "SEED_ALLOW_RESET";
@@ -260,18 +261,11 @@ addRegistrations(5, studentIds.slice(41, 42));
 // Event 8: the demo student attended.
 addRegistrations(8, studentIds.slice(0, 1), { checkedInAt: day(-19) });
 
-/** `"YYYY-T"`: term 1 starts in August, term 2 covers February-July. */
-function semesterOf(date: Date): string {
-  const month = date.getUTCMonth() + 1;
-  const year = date.getUTCFullYear();
-  if (month >= 8) return `${year}-1`;
-  if (month === 1) return `${year - 1}-1`;
-  return `${year - 1}-2`;
-}
-
 /**
- * Points come only from checked-in registrations for events 4 and 8. That also
- * satisfies the rule "every checked-in registration has exactly one log".
+ * Points come only from checked-in registrations for events 4 and 8. The
+ * semester comes from the shared helper so seed data and check-in agree.
+ * That also satisfies the rule "every checked-in registration has exactly one
+ * log".
  */
 const trainingPointLogs = registrations
   .filter((registration) => registration.checkedInAt !== null)
@@ -286,7 +280,7 @@ const trainingPointLogs = registrations
       studentId,
       eventId: registration.eventId,
       points: event.trainingPoints,
-      semester: semesterOf(event.startTime),
+      semester: semesterFor(event.startTime),
       createdAt: registration.checkedInAt ?? now,
     };
   });
@@ -412,7 +406,12 @@ async function main(): Promise<void> {
       );
 
       const logs = await tx.trainingPointLog.findMany({
-        select: { studentId: true, eventId: true },
+        select: {
+          studentId: true,
+          eventId: true,
+          semester: true,
+          event: { select: { startTime: true } },
+        },
       });
       const checkedInPairs = new Set(checkedIn.map((row) => `${row.userId}:${row.eventId}`));
       const logPairs = new Set(
@@ -422,6 +421,11 @@ async function main(): Promise<void> {
         logPairs.size === checkedInPairs.size &&
           [...checkedInPairs].every((pair) => logPairs.has(pair)),
         "training logs must point at checked-in registrations only",
+      );
+
+      assertInvariant(
+        logs.every((row) => row.semester === semesterFor(row.event.startTime)),
+        "training_point_logs.semester must equal semesterFor(event.startTime)",
       );
 
       assertInvariant(
