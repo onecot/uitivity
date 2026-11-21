@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { QRCodeSVG } from "qrcode.react";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { RefreshIcon, TicketIcon } from "@/components/icons.tsx";
 import { TicketCard } from "@/components/tickets/ticket-card.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -146,14 +147,10 @@ export default function TicketsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Vé của tôi
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Mã QR để điểm danh và các suất đang chờ.
-          </p>
-        </div>
+        <PageHeader
+          title="Vé của tôi"
+          description="Mã QR để điểm danh và các suất đang chờ."
+        />
         <Button
           variant="secondary"
           className="shrink-0 px-3"

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { CalendarIcon, MapPinIcon, ScanIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -114,14 +115,10 @@ export default function ManageEventsPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Quản lý sự kiện
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Sự kiện của các đơn vị bạn phụ trách.
-          </p>
-        </div>
+        <PageHeader
+          title="Quản lý sự kiện"
+          description="Sự kiện của các đơn vị bạn phụ trách."
+        />
         <div className="flex flex-wrap gap-2">
           <Button asChild variant="secondary">
             <Link to="/scan">

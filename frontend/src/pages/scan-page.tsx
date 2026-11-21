@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { AlertIcon, CheckIcon } from "@/components/icons.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -177,14 +178,10 @@ export default function ScanPage() {
 
   return (
     <div className="mx-auto w-full max-w-lg space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          Quét QR
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Điểm danh vé của sinh viên tại cửa sự kiện.
-        </p>
-      </div>
+      <PageHeader
+        title="Quét QR"
+        description="Điểm danh vé của sinh viên tại cửa sự kiện."
+      />
 
       {outcome ? (
         <div className="space-y-4">

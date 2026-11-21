@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { school } from "@/config/school.ts";
@@ -382,19 +383,12 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
     <div className="mx-auto w-full max-w-2xl space-y-4 pb-12">
       {backLink}
 
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện"}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Sự kiện mới được lưu ở trạng thái nháp; công bố khi đã sẵn sàng.
-        </p>
-        {mode === "edit" && event ? (
-          <div className="mt-2">
-            <EventStatusBadge status={event.status} />
-          </div>
-        ) : null}
-      </div>
+      <PageHeader
+        title={mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện"}
+        description="Sự kiện mới được lưu ở trạng thái nháp; công bố khi đã sẵn sàng."
+      >
+        {mode === "edit" && event ? <EventStatusBadge status={event.status} /> : null}
+      </PageHeader>
 
       <Card>
         <CardContent className="space-y-5 p-5 sm:p-6">

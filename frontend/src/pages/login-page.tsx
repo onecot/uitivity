@@ -59,7 +59,7 @@ export default function LoginPage() {
         </span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">Đăng nhập</h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
-          Tiếp tục với tài khoản UIT của bạn.
+          Tiếp tục với tài khoản {school.shortName} của bạn.
         </p>
       </div>
 

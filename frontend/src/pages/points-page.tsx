@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { PageHeader } from "@/components/common/page-header.tsx";
 import { AwardIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
@@ -53,14 +54,10 @@ export default function PointsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {school.labels.trainingPoints}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Điểm được cộng sau khi bạn điểm danh tại sự kiện.
-        </p>
-      </div>
+      <PageHeader
+        title={school.labels.trainingPoints}
+        description="Điểm được cộng sau khi bạn điểm danh tại sự kiện."
+      />
 
       {state.status === "loading" ? (
         <div className="space-y-4" aria-hidden="true">
