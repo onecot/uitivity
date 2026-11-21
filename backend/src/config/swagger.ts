@@ -14,6 +14,19 @@ export const openApiSpec: Record<string, unknown> = {
     { name: "Health", description: "Service status" },
     { name: "Auth", description: "Student registration, login, and current session" },
     { name: "Clubs", description: "Club discovery, join requests, and member management" },
+    { name: "Events", description: "Organizer event management and public event discovery" },
+    {
+      name: "Registrations",
+      description: "Student registration, waitlist, QR tickets, and cancellation",
+    },
+    {
+      name: "Check-in",
+      description: "Organizer ticket scanning at the door",
+    },
+    {
+      name: "Training points",
+      description: "Per-semester training point totals and history",
+    },
   ],
   paths: {
     "/health": {
@@ -544,6 +557,424 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/events": {
+      get: {
+        tags: ["Events"],
+        summary: "List public events",
+        description:
+          "Returns PUBLISHED and ONGOING events only, sorted by start time. DRAFT and CANCELLED events are never listed publicly.",
+        operationId: "listEvents",
+        parameters: [
+          { name: "search", in: "query", schema: { type: "string", maxLength: 191 } },
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Public events",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data", "meta"],
+                  properties: {
+                    data: { type: "array", items: { $ref: "#/components/schemas/Event" } },
+                    meta: { $ref: "#/components/schemas/PaginationMeta" },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      post: {
+        tags: ["Events"],
+        summary: "Create a DRAFT event for a club or department",
+        description:
+          "Allowed for an ACTIVE club OWNER/OFFICER or STAFF with a matching department_staff row. ADMIN has no automatic override. An organizer row must already exist.",
+        operationId: "createEvent",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/EventCreateRequest" },
+              example: {
+                organizer: { type: "CLUB", id: 1 },
+                name: "Workshop Git",
+                description: "Beginner workshop",
+                speaker: "Nguyen Van B",
+                startTime: "2026-12-01T01:00:00.000Z",
+                endTime: "2026-12-01T04:00:00.000Z",
+                location: "UIT Hall",
+                trainingPoints: 5,
+                capacity: 100,
+                registrationDeadline: "2026-11-29T17:00:00.000Z",
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "DRAFT event created",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EventResponse" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "422": { $ref: "#/components/responses/EventConfigurationError" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}": {
+      get: {
+        tags: ["Events"],
+        summary: "Get one event with the caller's viewer permission",
+        description:
+          "Public for PUBLISHED, ONGOING, and ENDED events. DRAFT and CANCELLED events return 404 unless the caller manages the organizer. A valid Bearer token is optional and adds viewer.",
+        operationId: "getEvent",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Event detail",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data", "viewer"],
+                  properties: {
+                    data: { $ref: "#/components/schemas/Event" },
+                    viewer: { $ref: "#/components/schemas/EventViewer" },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      patch: {
+        tags: ["Events"],
+        summary: "Edit a DRAFT event",
+        description: "Only the organizer manager may edit, and only while the event is DRAFT.",
+        operationId: "updateEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/EventUpdateRequest" },
+              example: { name: "Workshop Git advanced", capacity: 120 },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Updated DRAFT event",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EventResponse" },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/EventStateConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/publish": {
+      post: {
+        tags: ["Events"],
+        summary: "Publish a DRAFT event",
+        description:
+          "DRAFT → PUBLISHED. Start time and registration deadline must still be in the future.",
+        operationId: "publishEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Published event",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EventResponse" },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/EventStateConflict" },
+          "422": { $ref: "#/components/responses/EventConfigurationError" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/cancel": {
+      post: {
+        tags: ["Events"],
+        summary: "Cancel a PUBLISHED or ONGOING event",
+        description: "PUBLISHED/ONGOING → CANCELLED. Other source states return 409.",
+        operationId: "cancelEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Cancelled event",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/EventResponse" },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/EventStateConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/registrations": {
+      post: {
+        tags: ["Registrations"],
+        summary: "Register for a PUBLISHED event",
+        description:
+          "Students with a student profile only. The event row is locked for the transaction, seat holders are counted, and the caller becomes REGISTERED or WAITLISTED. Re-registering after cancellation reuses the cancelled row with a fresh QR token. No request body is required.",
+        operationId: "registerForEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "201": {
+            description: "Ticket created, or the cancelled row reused",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/RegistrationTicketResponse" },
+                examples: {
+                  registered: {
+                    summary: "Seat available",
+                    value: {
+                      data: {
+                        id: 88,
+                        status: "REGISTERED",
+                        qrToken:
+                          "0000000000000000000000000000000000000000000000000000000000000000",
+                        waitlistPosition: null,
+                      },
+                    },
+                  },
+                  waitlisted: {
+                    summary: "Event full",
+                    value: {
+                      data: { id: 89, status: "WAITLISTED", qrToken: null, waitlistPosition: 5 },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/RegistrationConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/registrations": {
+      get: {
+        tags: ["Registrations"],
+        summary: "List the caller's tickets and waitlist entries",
+        description:
+          "Returns only the authenticated caller's rows, newest event first by start time, with the embedded event status so a client can tell whether a ticket belongs to a cancelled event. qrToken is null unless the row is REGISTERED; waitlistPosition is set only while WAITLISTED.",
+        operationId: "listMyRegistrations",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "Own registrations",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/MyRegistrationsResponse" },
+                example: {
+                  data: [
+                    {
+                      id: 88,
+                      status: "REGISTERED",
+                      qrToken:
+                        "0000000000000000000000000000000000000000000000000000000000000000",
+                      checkedInAt: null,
+                      createdAt: "2026-11-20T08:00:00.000Z",
+                      waitlistPosition: null,
+                      event: {
+                        id: 10,
+                        name: "Workshop Git",
+                        status: "PUBLISHED",
+                        startTime: "2026-12-01T01:00:00.000Z",
+                        endTime: "2026-12-01T04:00:00.000Z",
+                        location: "UIT Hall",
+                        coverUrl: null,
+                        trainingPoints: 5,
+                        capacity: 100,
+                        organizer: { type: "CLUB", id: 3, name: "CLB Lap trinh UIT" },
+                      },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/registrations/{id}": {
+      delete: {
+        tags: ["Registrations"],
+        summary: "Cancel the caller's ticket",
+        description:
+          "The ticket owner only. Cancelling a REGISTERED ticket clears its QR token and promotes the oldest WAITLISTED row, ordered by (created_at, id), inside the same transaction. Cancelling a WAITLISTED ticket promotes nobody. Repeating the call on an already cancelled ticket returns 204 and changes nothing. A checked-in ticket returns 409 TICKET_ALREADY_CHECKED_IN.",
+        operationId: "cancelRegistration",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "204": { description: "Ticket cancelled, waitlist promoted if a seat was freed" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/RegistrationConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/check-in": {
+      post: {
+        tags: ["Check-in"],
+        summary: "Scan a ticket QR token",
+        description:
+          "Only a manager of the event's organizer may scan: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN has no override and there is no any-STAFF rule. Check-in and the training point award share one transaction: the ticket is marked checked in with a conditional write and one training_point_logs row is inserted. A second scan, including two scans at the same time, returns 409 and still leaves one log. No check-in time window is enforced; DRAFT and CANCELLED events are refused.",
+        operationId: "checkIn",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: { $ref: "#/components/schemas/CheckInRequest" },
+              example: {
+                qrToken:
+                  "0000000000000000000000000000000000000000000000000000000000000000",
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Ticket checked in and points awarded",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/CheckInResult" },
+                example: {
+                  data: {
+                    registrationId: 88,
+                    checkedInAt: "2026-12-01T02:05:00.000Z",
+                    pointsAwarded: 5,
+                    attendee: {
+                      name: "Nguyen Van A",
+                      studentId: "22520001",
+                      className: "KTMT2022",
+                    },
+                    event: { id: 10, name: "Workshop Git" },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/InvalidQrToken" },
+          "409": { $ref: "#/components/responses/CheckInConflict" },
+          "422": { $ref: "#/components/responses/StudentProfileMissing" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/training-points": {
+      get: {
+        tags: ["Training points"],
+        summary: "Read the caller's point total and history",
+        description:
+          "STUDENT with a student_profiles row only. Without `semester` the current semester in Asia/Ho_Chi_Minh is used. totalPoints is SUM(points) over the matching training_point_logs rows; no running total is stored. `semesters` always lists every semester the student has points in, newest first, independent of the filter. Logs are newest first.",
+        operationId: "getMyTrainingPoints",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "semester",
+            in: "query",
+            required: false,
+            schema: { type: "string", pattern: "^\\d{4}-[12]$", example: "2026-1" },
+            description: "Academic semester, for example 2026-1. Defaults to the current one.",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Points for the selected semester",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/TrainingPointsResult" },
+                example: {
+                  data: {
+                    semester: "2026-1",
+                    totalPoints: 12,
+                    logs: [
+                      {
+                        id: 5,
+                        points: 6,
+                        semester: "2026-1",
+                        createdAt: "2026-11-18T03:00:00.000Z",
+                        event: {
+                          id: 4,
+                          name: "Ngay hoi CLB UIT",
+                          startTime: "2026-11-17T01:00:00.000Z",
+                          status: "ENDED",
+                        },
+                      },
+                    ],
+                    semesters: [
+                      { semester: "2026-1", total: 12 },
+                      { semester: "2025-2", total: 9 },
+                    ],
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -608,6 +1039,177 @@ export const openApiSpec: Record<string, unknown> = {
             schema: { $ref: "#/components/schemas/ErrorResponse" },
             example: {
               error: { code: "INTERNAL_ERROR", message: "Unexpected server error" },
+            },
+          },
+        },
+      },
+      EventStateConflict: {
+        description: "The event is not in a state that allows this transition",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            example: {
+              error: {
+                code: "EVENT_STATE_CONFLICT",
+                message: "Only DRAFT events can be published",
+              },
+            },
+          },
+        },
+      },
+      EventConfigurationError: {
+        description: "Organizer or event schedule is not usable",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            examples: {
+              organizerMissing: {
+                summary: "No organizer row exists",
+                value: {
+                  error: {
+                    code: "ORGANIZER_NOT_CONFIGURED",
+                    message: "No organizer is configured for this group",
+                  },
+                },
+              },
+              organizerInvalid: {
+                summary: "Organizer FK invariant is broken",
+                value: {
+                  error: {
+                    code: "ORGANIZER_INVALID",
+                    message: "Event organizer configuration is invalid",
+                  },
+                },
+              },
+              clubNotApproved: {
+                summary: "Club is not approved",
+                value: {
+                  error: {
+                    code: "CLUB_NOT_APPROVED",
+                    message: "This club is not allowed to create events",
+                  },
+                },
+              },
+              scheduleInvalid: {
+                summary: "Event schedule is no longer publishable",
+                value: {
+                  error: {
+                    code: "EVENT_SCHEDULE_INVALID",
+                    message: "Start time and registration deadline must be in the future",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      RegistrationConflict: {
+        description: "The ticket cannot be created or changed in its current state",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            examples: {
+              alreadyRegistered: {
+                summary: "An active ticket already exists",
+                value: {
+                  error: {
+                    code: "ALREADY_REGISTERED",
+                    message: "You are already registered for this event",
+                  },
+                },
+              },
+              registrationClosed: {
+                summary: "Deadline passed or event is not open",
+                value: {
+                  error: {
+                    code: "REGISTRATION_CLOSED",
+                    message: "The registration deadline has passed",
+                  },
+                },
+              },
+              eventCancelled: {
+                summary: "Event was cancelled",
+                value: {
+                  error: { code: "EVENT_CANCELLED", message: "This event has been cancelled" },
+                },
+              },
+              ticketCheckedIn: {
+                summary: "Checked-in ticket cannot be cancelled",
+                value: {
+                  error: {
+                    code: "TICKET_ALREADY_CHECKED_IN",
+                    message: "A checked-in ticket cannot be cancelled",
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      InvalidQrToken: {
+        description: "No ticket matches the scanned QR token",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            example: {
+              error: { code: "INVALID_QR_TOKEN", message: "No ticket matches this QR token" },
+            },
+          },
+        },
+      },
+      CheckInConflict: {
+        description: "The ticket cannot be checked in",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            examples: {
+              alreadyCheckedIn: {
+                summary: "Scanned twice, including a simultaneous scan",
+                value: {
+                  error: {
+                    code: "ALREADY_CHECKED_IN",
+                    message: "This ticket is already checked in",
+                  },
+                },
+              },
+              cancelledTicket: {
+                summary: "Ticket was cancelled",
+                value: {
+                  error: {
+                    code: "REGISTRATION_CANCELLED",
+                    message: "A cancelled ticket cannot be checked in",
+                  },
+                },
+              },
+              waitlistedTicket: {
+                summary: "Ticket is still on the waitlist",
+                value: {
+                  error: {
+                    code: "REGISTRATION_WAITLISTED",
+                    message: "A waitlisted ticket cannot be checked in",
+                  },
+                },
+              },
+              eventCancelled: {
+                summary: "Event was cancelled",
+                value: {
+                  error: { code: "EVENT_CANCELLED", message: "This event has been cancelled" },
+                },
+              },
+            },
+          },
+        },
+      },
+      StudentProfileMissing: {
+        description: "The attendee has no student profile, so no points can be awarded",
+        content: {
+          "application/json": {
+            schema: { $ref: "#/components/schemas/ErrorResponse" },
+            example: {
+              error: {
+                code: "STUDENT_PROFILE_MISSING",
+                message: "The attendee has no student profile to award points to",
+              },
             },
           },
         },
@@ -804,6 +1406,320 @@ export const openApiSpec: Record<string, unknown> = {
               name: { type: "string", example: "CLB Lap trinh UIT" },
               logoUrl: { type: "string", nullable: true },
               status: { type: "string", enum: ["PENDING", "APPROVED", "REJECTED"] },
+            },
+          },
+        },
+      },
+      EventOrganizer: {
+        type: "object",
+        required: ["type", "id", "name"],
+        properties: {
+          type: { type: "string", enum: ["CLUB", "DEPARTMENT", "USER"] },
+          id: { type: "integer", example: 1 },
+          name: { type: "string", example: "CLB Lap trinh UIT" },
+        },
+      },
+      Event: {
+        type: "object",
+        required: [
+          "id",
+          "name",
+          "description",
+          "coverUrl",
+          "speaker",
+          "status",
+          "startTime",
+          "endTime",
+          "location",
+          "trainingPoints",
+          "capacity",
+          "registrationDeadline",
+          "createdAt",
+          "organizer",
+          "registeredCount",
+          "waitlistCount",
+          "seatsLeft",
+          "isFull",
+        ],
+        properties: {
+          id: { type: "integer", example: 10 },
+          name: { type: "string", example: "Workshop Git" },
+          description: { type: "string", nullable: true },
+          coverUrl: { type: "string", nullable: true },
+          speaker: { type: "string", nullable: true },
+          status: {
+            type: "string",
+            enum: ["DRAFT", "PUBLISHED", "ONGOING", "ENDED", "CANCELLED"],
+          },
+          startTime: { type: "string", format: "date-time" },
+          endTime: { type: "string", format: "date-time" },
+          location: { type: "string", example: "UIT Hall" },
+          trainingPoints: { type: "integer", example: 5 },
+          capacity: { type: "integer", example: 100 },
+          registrationDeadline: { type: "string", format: "date-time" },
+          createdAt: { type: "string", format: "date-time" },
+          organizer: { $ref: "#/components/schemas/EventOrganizer" },
+          registeredCount: { type: "integer", example: 0 },
+          waitlistCount: { type: "integer", example: 0 },
+          seatsLeft: { type: "integer", example: 100 },
+          isFull: { type: "boolean", example: false },
+        },
+      },
+      EventViewer: {
+        type: "object",
+        nullable: true,
+        required: ["canManage"],
+        properties: {
+          canManage: {
+            type: "boolean",
+            description: "True for an active club OWNER/OFFICER or matching department STAFF.",
+          },
+        },
+      },
+      EventCreateRequest: {
+        type: "object",
+        additionalProperties: false,
+        required: [
+          "organizer",
+          "name",
+          "startTime",
+          "endTime",
+          "location",
+          "trainingPoints",
+          "capacity",
+          "registrationDeadline",
+        ],
+        properties: {
+          organizer: {
+            type: "object",
+            additionalProperties: false,
+            required: ["type", "id"],
+            properties: {
+              type: { type: "string", enum: ["CLUB", "DEPARTMENT"] },
+              id: { type: "integer", example: 1 },
+            },
+          },
+          name: { type: "string", minLength: 1, maxLength: 191 },
+          description: { type: "string", maxLength: 10000, nullable: true },
+          coverUrl: { type: "string", format: "uri", maxLength: 500, nullable: true },
+          speaker: { type: "string", maxLength: 191, nullable: true },
+          startTime: { type: "string", format: "date-time" },
+          endTime: { type: "string", format: "date-time" },
+          location: { type: "string", minLength: 1, maxLength: 191 },
+          trainingPoints: { type: "integer", minimum: 0, example: 5 },
+          capacity: { type: "integer", minimum: 1, example: 100 },
+          registrationDeadline: { type: "string", format: "date-time" },
+        },
+      },
+      EventUpdateRequest: {
+        type: "object",
+        additionalProperties: false,
+        minProperties: 1,
+        properties: {
+          name: { type: "string", minLength: 1, maxLength: 191 },
+          description: { type: "string", maxLength: 10000, nullable: true },
+          coverUrl: { type: "string", format: "uri", maxLength: 500, nullable: true },
+          speaker: { type: "string", maxLength: 191, nullable: true },
+          startTime: { type: "string", format: "date-time" },
+          endTime: { type: "string", format: "date-time" },
+          location: { type: "string", minLength: 1, maxLength: 191 },
+          trainingPoints: { type: "integer", minimum: 0 },
+          capacity: { type: "integer", minimum: 1 },
+          registrationDeadline: { type: "string", format: "date-time" },
+        },
+      },
+      EventResponse: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { $ref: "#/components/schemas/Event" },
+        },
+      },
+      RegistrationTicket: {
+        type: "object",
+        required: ["id", "status", "qrToken", "waitlistPosition"],
+        properties: {
+          id: { type: "integer", example: 88 },
+          status: { type: "string", enum: ["REGISTERED", "WAITLISTED", "CANCELLED"] },
+          qrToken: {
+            type: "string",
+            nullable: true,
+            description:
+              "64 hex characters from crypto.randomBytes(32) while REGISTERED; null while WAITLISTED or CANCELLED.",
+            example: "0000000000000000000000000000000000000000000000000000000000000000",
+          },
+          waitlistPosition: {
+            type: "integer",
+            nullable: true,
+            description:
+              "Position among WAITLISTED rows ordered by (created_at, id); null when not waitlisted.",
+            example: null,
+          },
+        },
+      },
+      RegistrationTicketResponse: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { $ref: "#/components/schemas/RegistrationTicket" },
+        },
+      },
+      RegistrationEvent: {
+        type: "object",
+        required: [
+          "id",
+          "name",
+          "status",
+          "startTime",
+          "endTime",
+          "location",
+          "coverUrl",
+          "trainingPoints",
+          "capacity",
+          "organizer",
+        ],
+        properties: {
+          id: { type: "integer", example: 10 },
+          name: { type: "string", example: "Workshop Git" },
+          status: {
+            type: "string",
+            enum: ["DRAFT", "PUBLISHED", "ONGOING", "ENDED", "CANCELLED"],
+          },
+          startTime: { type: "string", format: "date-time" },
+          endTime: { type: "string", format: "date-time" },
+          location: { type: "string", example: "UIT Hall" },
+          coverUrl: { type: "string", nullable: true },
+          trainingPoints: { type: "integer", example: 5 },
+          capacity: { type: "integer", example: 100 },
+          organizer: { $ref: "#/components/schemas/EventOrganizer" },
+        },
+      },
+      MyRegistration: {
+        allOf: [
+          { $ref: "#/components/schemas/RegistrationTicket" },
+          {
+            type: "object",
+            required: ["checkedInAt", "createdAt", "event"],
+            properties: {
+              checkedInAt: { type: "string", format: "date-time", nullable: true },
+              createdAt: { type: "string", format: "date-time" },
+              event: { $ref: "#/components/schemas/RegistrationEvent" },
+            },
+          },
+        ],
+      },
+      MyRegistrationsResponse: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: { type: "array", items: { $ref: "#/components/schemas/MyRegistration" } },
+        },
+      },
+      CheckInRequest: {
+        type: "object",
+        additionalProperties: false,
+        required: ["qrToken"],
+        properties: {
+          qrToken: {
+            type: "string",
+            minLength: 1,
+            maxLength: 255,
+            description: "The value rendered as the ticket QR code.",
+          },
+        },
+      },
+      CheckInResult: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: {
+            type: "object",
+            required: [
+              "registrationId",
+              "checkedInAt",
+              "pointsAwarded",
+              "attendee",
+              "event",
+            ],
+            properties: {
+              registrationId: { type: "integer", example: 88 },
+              checkedInAt: { type: "string", format: "date-time" },
+              pointsAwarded: { type: "integer", example: 5 },
+              attendee: {
+                type: "object",
+                required: ["name", "studentId", "className"],
+                properties: {
+                  name: { type: "string", example: "Nguyen Van A" },
+                  studentId: { type: "string", example: "22520001" },
+                  className: { type: "string", nullable: true, example: "KTMT2022" },
+                },
+              },
+              event: {
+                type: "object",
+                required: ["id", "name"],
+                properties: {
+                  id: { type: "integer", example: 10 },
+                  name: { type: "string", example: "Workshop Git" },
+                },
+              },
+            },
+          },
+        },
+      },
+      TrainingPointLog: {
+        type: "object",
+        required: ["id", "points", "semester", "createdAt", "event"],
+        properties: {
+          id: { type: "integer", example: 5 },
+          points: { type: "integer", example: 6 },
+          semester: { type: "string", example: "2026-1" },
+          createdAt: { type: "string", format: "date-time" },
+          event: {
+            type: "object",
+            required: ["id", "name", "startTime", "status"],
+            properties: {
+              id: { type: "integer", example: 4 },
+              name: { type: "string", example: "Ngay hoi CLB UIT" },
+              startTime: { type: "string", format: "date-time" },
+              status: {
+                type: "string",
+                enum: ["DRAFT", "PUBLISHED", "ONGOING", "ENDED", "CANCELLED"],
+              },
+            },
+          },
+        },
+      },
+      TrainingPointsResult: {
+        type: "object",
+        required: ["data"],
+        properties: {
+          data: {
+            type: "object",
+            required: ["semester", "totalPoints", "logs", "semesters"],
+            properties: {
+              semester: {
+                type: "string",
+                description: "The semester that was summed, resolved in Asia/Ho_Chi_Minh.",
+                example: "2026-1",
+              },
+              totalPoints: { type: "integer", example: 12 },
+              logs: {
+                type: "array",
+                items: { $ref: "#/components/schemas/TrainingPointLog" },
+              },
+              semesters: {
+                type: "array",
+                description:
+                  "Every semester the caller has points in, newest first. Not affected by the semester filter.",
+                items: {
+                  type: "object",
+                  required: ["semester", "total"],
+                  properties: {
+                    semester: { type: "string", example: "2026-1" },
+                    total: { type: "integer", example: 12 },
+                  },
+                },
+              },
             },
           },
         },
