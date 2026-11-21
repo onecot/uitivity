@@ -1,5 +1,6 @@
 import { CalendarIcon, MapPinIcon } from "@/components/icons.tsx";
 import { RegistrationStatusBadge } from "@/components/common/registration-status-badge.tsx";
+import { AddToCalendar } from "@/components/events/add-to-calendar.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { formatDateTime, formatEventTime } from "@/lib/format.ts";
@@ -95,6 +96,16 @@ export function TicketCard({ ticket, onOpenQr, onCancel }: TicketCardProps) {
 
         {openable ? (
           <p className="mt-2.5 text-sm font-medium text-primary">Nhấn để xem mã QR</p>
+        ) : null}
+
+        {ticket.status === "REGISTERED" ? (
+          <div
+            className="mt-3"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            <AddToCalendar event={ticket.event} registered compact />
+          </div>
         ) : null}
 
         {cancellable ? (
