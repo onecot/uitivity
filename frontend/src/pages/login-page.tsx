@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { validateEmail, validatePassword } from "@/lib/validation.ts";
@@ -12,6 +13,7 @@ import { validateEmail, validatePassword } from "@/lib/validation.ts";
 type Errors = { email?: string; password?: string };
 
 export default function LoginPage() {
+  useDocumentTitle("Đăng nhập");
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { school } from "@/config/school.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { AlertIcon, ArrowLeftIcon, CalendarIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
@@ -113,6 +114,7 @@ function formFromEvent(event: ApiEvent): FormState {
 }
 
 export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
+  useDocumentTitle(mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện");
   const { id } = useParams();
   const eventId = Number(id);
   const navigate = useNavigate();

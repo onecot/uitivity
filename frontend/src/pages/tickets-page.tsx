@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatEventTime } from "@/lib/format.ts";
@@ -91,6 +92,7 @@ function TicketListSkeleton() {
 }
 
 export default function TicketsPage() {
+  useDocumentTitle("Vé của tôi");
   const { user } = useAuth();
   const { toast } = useToast();
 

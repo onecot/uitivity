@@ -31,6 +31,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import {
@@ -140,6 +141,7 @@ export default function EventDetailPage() {
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+  useDocumentTitle(event?.name ?? "Chi tiết sự kiện");
 
   useEffect(() => {
     if (!Number.isInteger(eventId) || eventId <= 0) {

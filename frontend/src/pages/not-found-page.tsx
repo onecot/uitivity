@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 
 export default function NotFoundPage() {
+  useDocumentTitle("Không tìm thấy trang");
   return (
     <div className="mx-auto max-w-md py-16 text-center">
       <Card>

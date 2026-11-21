@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import type { ApiEvent, ListEventsResponse, PaginationMeta } from "@/types/api.ts";
 
@@ -21,6 +22,7 @@ type EventsState =
 const PAGE_SIZES = [12, 24, 48];
 
 export default function EventsPage() {
+  useDocumentTitle("Sự kiện");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(PAGE_SIZES[0]);
   const [searchInput, setSearchInput] = useState("");

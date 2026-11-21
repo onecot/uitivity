@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDate } from "@/lib/format.ts";
@@ -91,6 +92,7 @@ function MyClubRow({ membership }: { membership: Membership }) {
 }
 
 export default function ClubsPage() {
+  useDocumentTitle("Câu lạc bộ");
   const { status: authStatus } = useAuth();
   const [tab, setTab] = useState<"all" | "mine">("all");
 

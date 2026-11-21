@@ -38,7 +38,7 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Sự kiện", icon: CalendarIcon, end: true },
-  { to: "/clubs", label: "Câu lạc bộ", icon: UsersIcon },
+  { to: "/clubs", label: "CLB", icon: UsersIcon },
   { to: "/tickets", label: "Vé của tôi", icon: TicketIcon, requiresAuth: true },
   { to: "/points", label: "Điểm", icon: AwardIcon, requiresAuth: true },
   { to: "/scan", label: "Quét QR", icon: ScanIcon, requiresAuth: true, requiresManager: true },

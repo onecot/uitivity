@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { school, semesterLabel } from "@/config/school.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDate } from "@/lib/format.ts";
@@ -19,6 +20,7 @@ type PointsState =
   | { status: "error"; message: string };
 
 export default function PointsPage() {
+  useDocumentTitle("Điểm rèn luyện");
   const [selected, setSelected] = useState<string | undefined>(undefined);
   const [state, setState] = useState<PointsState>({ status: "loading" });
   const [reloadToken, setReloadToken] = useState(0);

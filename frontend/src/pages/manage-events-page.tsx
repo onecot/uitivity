@@ -17,6 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatEventTime } from "@/lib/format.ts";
 import type {
@@ -56,6 +57,7 @@ function ListSkeleton() {
 }
 
 export default function ManageEventsPage() {
+  useDocumentTitle("Quản lý sự kiện");
   const { toast } = useToast();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reloadToken, setReloadToken] = useState(0);

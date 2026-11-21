@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { school } from "@/config/school.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { cn } from "@/lib/utils.ts";
@@ -34,6 +35,7 @@ function describeCameraError(error: unknown): string {
 }
 
 export default function ScanPage() {
+  useDocumentTitle("Quét QR");
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>("idle");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);

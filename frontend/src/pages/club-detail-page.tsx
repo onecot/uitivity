@@ -17,7 +17,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
-import { api } from "@/lib/api.ts";
+import { ApiError, api } from "@/lib/api.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDate } from "@/lib/format.ts";
@@ -39,7 +40,8 @@ const POSITION_LABEL: Record<ClubPosition, string> = {
 type ClubState =
   | { status: "loading" }
   | { status: "ready"; club: ClubDetail }
-  | { status: "error"; message: string };
+  | { status: "error"; message: string }
+  | { status: "not-found" };
 
 type MembersState =
   | { status: "loading" }
@@ -104,9 +106,11 @@ export default function ClubDetailPage() {
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [decidingId, setDecidingId] = useState<number | null>(null);
 
+  useDocumentTitle(club.status === "ready" ? club.club.name : "Câu lạc bộ");
+
   useEffect(() => {
     if (!isValidId) {
-      setClub({ status: "error", message: "Câu lạc bộ không hợp lệ." });
+      setClub({ status: "not-found" });
       return;
     }
 
@@ -119,6 +123,10 @@ export default function ClubDetailPage() {
       })
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        if (error instanceof ApiError && error.status === 404) {
+          setClub({ status: "not-found" });
           return;
         }
         setClub({ status: "error", message: messageForError(error) });
@@ -259,6 +267,23 @@ export default function ClubDetailPage() {
           <Skeleton className="h-10 w-40 rounded-control" />
         </div>
         <MemberListSkeleton />
+      </div>
+    );
+  }
+
+  if (club.status === "not-found") {
+    return (
+      <div className="mx-auto w-full max-w-2xl py-8">
+        <EmptyState
+          icon={<UsersIcon className="size-5" />}
+          title="Không tìm thấy câu lạc bộ"
+          description="Câu lạc bộ không tồn tại hoặc chưa được duyệt."
+          action={
+            <Button asChild variant="secondary">
+              <Link to="/clubs">Về danh sách câu lạc bộ</Link>
+            </Button>
+          }
+        />
       </div>
     );
   }
@@ -431,7 +456,6 @@ export default function ClubDetailPage() {
                   </div>
                   <div className="flex gap-2">
                     <Button
-                      size="sm"
                       className="flex-1 sm:flex-none"
                       disabled={decidingId !== null}
                       onClick={() => setConfirm({ kind: "decide", member, action: "APPROVE" })}
@@ -439,7 +463,6 @@ export default function ClubDetailPage() {
                       Duyệt
                     </Button>
                     <Button
-                      size="sm"
                       variant="secondary"
                       className="flex-1 sm:flex-none"
                       disabled={decidingId !== null}
