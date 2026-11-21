@@ -266,93 +266,156 @@ gọi CLB B trả `403 FORBIDDEN`.
                         "myRegistration": null } } }
 ```
 
-### 3.4. Đăng ký & vé
+### 3.4. Registration and tickets
 
-| Method | Path | Quyền | Mô tả |
+| Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/events/:id/registrations` | STUDENT | Đăng ký (tự waitlist nếu đầy) |
-| GET | `/api/me/registrations` | đã đăng nhập | Vé của tôi (`scope=upcoming\|past`) |
-| GET | `/api/registrations/:id` | chính chủ | Chi tiết + `qrToken` |
-| DELETE | `/api/registrations/:id` | chính chủ | Hủy đăng ký |
+| POST | `/api/v1/events/:id/registrations` | STUDENT | Register, or join the waitlist when full |
+| GET | `/api/v1/me/registrations` | authenticated | Own tickets and waitlist entries |
+| DELETE | `/api/v1/registrations/:id` | ticket owner | Cancel a ticket |
+
+There is no `GET /registrations/:id` in this delivery: `/me/registrations`
+already carries the QR token and the event status. `scope` filtering is not
+implemented; the list is sorted by event start time.
 
 **Registration uniqueness:** a missing `(user_id, event_id)` row is created. A
 `CANCELLED` row is reused, with a fresh QR token for `REGISTERED`, a reset
 `createdAt`/`checkedInAt`, and `checkedInBy = null`; `WAITLISTED` keeps
-`qrToken = null`. An active or checked-in registration returns
-`409 ALREADY_REGISTERED`, as does a concurrent unique-index race (`P2002`).
-The unique index does not limit different students: capacity check and event
-row lock must share a transaction, and cancellation promotes the oldest
-waitlisted row in that transaction.
+`qrToken = null`. An active registration returns `409 ALREADY_REGISTERED`, as
+does a concurrent unique-index race (`P2002`).
 
-`POST /api/events/:id/registrations`
+The unique index does not limit different students. Every registration,
+cancellation, and promotion transaction starts with
+`SELECT ... FROM events WHERE id = ? FOR UPDATE`, then counts seat holders, so
+MySQL REPEATABLE READ cannot serve a stale snapshot. Cancellation promotes the
+oldest waitlisted row, ordered by `(created_at, id)`, in the same transaction.
+`DELETE` is idempotent: repeating it on a cancelled ticket returns 204 and
+promotes nobody.
+
+`POST /api/v1/events/:id/registrations` — no request body.
 
 ```jsonc
-// 201 — còn slot
-{ "data": { "id": 88, "status": "REGISTERED", "qrToken": "eyJ…", "waitlistPosition": null } }
-// 201 — hết slot, vào waitlist
+// 201 — seat available
+{ "data": { "id": 88, "status": "REGISTERED",
+            "qrToken": "9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e",
+            "waitlistPosition": null } }
+// 201 — event full, waitlisted (no QR token)
 { "data": { "id": 89, "status": "WAITLISTED", "qrToken": null, "waitlistPosition": 5 } }
-// 409 EVENT_FULL_AND_WAITLIST_CLOSED | ALREADY_REGISTERED | REGISTRATION_CLOSED
-// [CUT: out of scope for this delivery] 409 SCHEDULE_CONFLICT (OQ-10) — FE hiện popup, gửi lại force=true
-{ "error": { "code": "SCHEDULE_CONFLICT", "message": "Trùng giờ với 1 sự kiện đã đăng ký",
-  "details": [ { "eventId": 12, "name": "Talkshow AI", "startTime": "…", "endTime": "…" } ] } }
 ```
 
-`GET /api/me/registrations?scope=upcoming`
+Errors:
+
+| HTTP | Code | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Event ID is not a positive integer |
+| 401 | `UNAUTHENTICATED` | Missing or invalid Bearer token |
+| 403 | `FORBIDDEN` | Caller is not a STUDENT, or has no `student_profiles` row |
+| 404 | `NOT_FOUND` | Event does not exist, or is still a DRAFT |
+| 409 | `ALREADY_REGISTERED` | An active ticket already exists for this student |
+| 409 | `REGISTRATION_CLOSED` | Deadline passed, or the event is not PUBLISHED |
+| 409 | `EVENT_CANCELLED` | The event was cancelled |
+
+`GET /api/v1/me/registrations`
 
 ```jsonc
-{ "data": [ { "id": 88, "status": "REGISTERED", "checkedInAt": null,
-              "qrToken": "eyJ…",   // null khi WAITLISTED/CANCELLED
-              "event": { "id": 10, "name": "…", "startTime": "…", "location": "…",
-                         "trainingPoints": 5, "organizer": { "name": "…" } } } ] }
+{ "data": [ { "id": 88, "status": "REGISTERED",
+              "qrToken": "9b1c…",        // null unless REGISTERED
+              "checkedInAt": null, "createdAt": "2026-11-20T08:00:00.000Z",
+              "waitlistPosition": null,  // number only while WAITLISTED
+              "event": { "id": 10, "name": "Workshop Git", "status": "PUBLISHED",
+                         "startTime": "…", "endTime": "…", "location": "UIT Hall",
+                         "coverUrl": null, "trainingPoints": 5, "capacity": 100,
+                         "organizer": { "type": "CLUB", "id": 3, "name": "…" } } } ] }
 ```
 
-> **FE:** `qrToken` render bằng `qrcode.react` cạnh giờ/địa điểm. Vé `WAITLISTED` không hiện QR mà
-> hiện "Vị trí chờ #5".
+`DELETE /api/v1/registrations/:id`
 
-### 3.5. Check-in & bảng điều khiển
+- 204 on success. A `REGISTERED` ticket is set to `CANCELLED` with
+  `qrToken = NULL`, and the oldest `WAITLISTED` student is promoted with a new
+  QR token. A `WAITLISTED` ticket is cancelled without promotion.
+- 403 `FORBIDDEN` when the caller does not own the ticket.
+- 404 `NOT_FOUND` when the ticket does not exist.
+- 409 `TICKET_ALREADY_CHECKED_IN` for a checked-in ticket.
 
-| Method | Path | Quyền | Mô tả |
+> **FE:** render `qrToken` with a QR component next to time and location. A
+> `WAITLISTED` ticket shows "Waitlist position #5" instead of a QR code.
+
+### 3.5. Check-in
+
+| Method | Path | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/check-in` | STAFF/organizer | Quét QR điểm danh |
-| GET | `/api/events/:id/stats` | [CUT: out of scope for this delivery] organizer | Số liệu hiện tại |
+| POST | `/api/v1/check-in` | event organizer manager | Scan a ticket QR token |
 
-`POST /api/check-in` — body `{ "qrToken": "eyJ…" }`
+There is no `GET /events/:id/stats` endpoint in this delivery.
+
+`POST /api/v1/check-in` — body `{ "qrToken": "9b1c…" }`
 
 ```jsonc
 // 200
-{ "data": { "registrationId": 88, "checkedInAt": "…", "pointsAwarded": 5,
-            "attendee": { "id": 1, "name": "Nguyễn Văn A", "studentId": "22520001",
+{ "data": { "registrationId": 88, "checkedInAt": "2026-12-01T02:05:00.000Z",
+            "pointsAwarded": 5,
+            "attendee": { "name": "Nguyen Van A", "studentId": "22520001",
                           "className": "KTMT2022" },
             "event": { "id": 10, "name": "Workshop Git" } } }
-// 409 INVALID_QR_TOKEN | ALREADY_CHECKED_IN | WRONG_EVENT | REGISTRATION_CANCELLED
 ```
 
-> **FE (scanner):** dùng `html5-qrcode`, gọi `/api/check-in` mỗi lần decode, **khoá 2s** chống quét
-> trùng 1 vé, hiện kết quả to + tiếng "bíp" (Web Audio, không cần file mp3).
+Rules:
 
-`GET /api/events/:id/stats`
+- The scanner must manage the organizer of the ticket's event, using the same
+  `canManageEvent` check as event management: an ACTIVE club OWNER/OFFICER, or a
+  STAFF whose `department_staff` row matches. A plain student gets 403. ADMIN has
+  no override and there is no "any STAFF can scan" rule.
+- One transaction: the ticket is marked checked in with a conditional write over
+  `status = 'REGISTERED' AND checked_in_at IS NULL` (`checked_in_by` = scanner),
+  then exactly one `training_point_logs` row is inserted with
+  `semesterFor(event.startTime)`. A duplicate `(student_id, event_id)` rolls the
+  check-in back too.
+- Two simultaneous scans of one token: one succeeds, the other gets
+  `409 ALREADY_CHECKED_IN`, and only one points row exists.
+- `DRAFT` and `CANCELLED` events are refused. No check-in time window is
+  enforced; a manager may scan before the event starts.
+- The response never contains email, phone, or a password hash.
 
-```jsonc
-{ "data": { "capacity": 100, "registeredCount": 87, "waitlistCount": 4,
-            "checkedInCount": 61, "cancelledCount": 3, "checkedInPercent": 61.0,
-            "recentCheckIns": [ { "name": "…", "studentId": "…", "checkedInAt": "…" } ] } }
-```
+| HTTP | Code | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | `qrToken` missing, blank, or too long |
+| 401 | `UNAUTHENTICATED` | Missing or invalid Bearer token |
+| 403 | `FORBIDDEN` | Scanner cannot manage that event |
+| 404 | `INVALID_QR_TOKEN` | No ticket matches the token |
+| 404 | `NOT_FOUND` | Event is still a DRAFT |
+| 409 | `ALREADY_CHECKED_IN` | Already scanned, including a concurrent scan |
+| 409 | `REGISTRATION_CANCELLED` | Ticket was cancelled |
+| 409 | `REGISTRATION_WAITLISTED` | Ticket is still on the waitlist |
+| 409 | `EVENT_CANCELLED` | Event was cancelled |
+| 422 | `STUDENT_PROFILE_MISSING` | No student profile to award points to |
 
-### 3.6. Điểm rèn luyện
+> **FE (scanner):** decode with a QR component, call `/api/v1/check-in` per
+> decode, lock the control for 2 s, and show the attendee name and points.
 
-| Method | Path | Quyền | Mô tả |
+### 3.6. Training points
+
+| Method | Path | Access | Purpose |
 |---|---|---|---|
-| GET | `/api/me/training-points` | đã đăng nhập | Lịch sử điểm (lọc học kỳ) |
-| GET | `/api/me/training-points/semesters` | đã đăng nhập | Danh sách học kỳ có dữ liệu |
+| GET | `/api/v1/me/training-points?semester=2026-1` | STUDENT with profile | Point total and history |
+
+- `semester` must match `\d{4}-[12]`; anything else is `400 VALIDATION_ERROR`.
+- Omitted: the current semester in Asia/Ho_Chi_Minh, where August–December is
+  `<year>-1` and January–July is `<year-1>-2`.
+- `totalPoints` is `SUM(training_point_logs.points)` for the caller; no running
+  total is stored on the profile.
+- `logs` are the caller's own rows for that semester, newest first, each joined
+  to its event. There is no `/me/training-points/semesters` endpoint.
+- `semesters` always lists every semester the caller has points in, newest
+  first, as `{ semester, total }`; the `semester` filter does not change it.
 
 ```jsonc
-// GET /api/me/training-points?semester=2024-1
-{ "data": { "semester": "2024-1", "totalPoints": 25,
-            "logs": [ { "id": 5, "points": 5, "createdAt": "…",
-                        "event": { "id": 10, "name": "…", "startTime": "…" } } ] } }
-// GET /api/me/training-points/semesters
-{ "data": [ { "semester": "2024-1", "label": "HK1 2024–2025", "totalPoints": 25 },
-            { "semester": "2023-2", "label": "HK2 2023–2024", "totalPoints": 30 } ] }
+{ "data": { "semester": "2026-1", "totalPoints": 12,
+            "logs": [ { "id": 5, "points": 6, "semester": "2026-1",
+                        "createdAt": "…",
+                        "event": { "id": 4, "name": "Ngay hoi CLB UIT",
+                                   "startTime": "…", "status": "ENDED" } } ],
+            "semesters": [ { "semester": "2026-1", "total": 12 },
+                           { "semester": "2025-2", "total": 9 } ] } }
 ```
 
 ### 3.7. Admin
@@ -402,8 +465,10 @@ statistics. Department management remains reference material for a later slice.
 | 403 | `FORBIDDEN` | Trang 403 |
 | 404 | `NOT_FOUND` | Trang 404 |
 | 409 | `EMAIL_TAKEN`, `STUDENT_ID_TAKEN`, `ALREADY_MEMBER`, `ALREADY_REGISTERED` | Lỗi cạnh field / toast |
-| 409 | `EVENT_FULL_AND_WAITLIST_CLOSED`, `REGISTRATION_CLOSED`, [CUT] `SCHEDULE_CONFLICT` | Toast; schedule-conflict dialog is cut |
-| 409 | `INVALID_QR_TOKEN`, `ALREADY_CHECKED_IN`, `WRONG_EVENT` | Màn scanner: banner đỏ, rung |
+| 409 | `ALREADY_REGISTERED`, `REGISTRATION_CLOSED`, `EVENT_CANCELLED`, `TICKET_ALREADY_CHECKED_IN` | Toast; refetch `/me/registrations` to get the new waitlist position |
+| 404 | `INVALID_QR_TOKEN` | Scanner: red banner, vibrate |
+| 409 | `ALREADY_CHECKED_IN`, `REGISTRATION_CANCELLED`, `REGISTRATION_WAITLISTED`, `EVENT_CANCELLED` | Scanner: red banner, vibrate |
+| 422 | `STUDENT_PROFILE_MISSING` | Show "attendee has no student profile" |
 | 429 | `RATE_LIMITED` | Reserved for deferred/deployment rate limiting; not implemented by the API yet |
 | 500 | `INTERNAL_ERROR` | Error boundary / toast chung |
 

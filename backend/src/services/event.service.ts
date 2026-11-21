@@ -1,0 +1,308 @@
+import type { Role } from "../../generated/prisma/client.ts";
+import { ApiError } from "../middlewares/error-handler.ts";
+import { findDepartmentStaff } from "../models/department-staff.model.ts";
+import * as eventModel from "../models/event.model.ts";
+import { findMembership, isManagerPosition } from "../models/club-member.model.ts";
+import {
+  findOrganizerForClub,
+  findOrganizerForDepartment,
+  type OrganizerRecord,
+} from "../models/organizer.model.ts";
+import type {
+  EventCreateInput,
+  EventUpdateInput,
+  ListEventsQuery,
+} from "../validators/event.ts";
+
+export type EventActor = {
+  id: number;
+  role: Role;
+};
+
+export type OrganizerReference = {
+  type: "CLUB" | "DEPARTMENT" | "USER";
+  id: number;
+  name: string;
+};
+
+export type EventResponse = Omit<eventModel.EventRecord, "organizer"> & {
+  organizer: OrganizerReference;
+  registeredCount: number;
+  waitlistCount: number;
+  seatsLeft: number;
+  isFull: boolean;
+};
+
+/**
+ * The database permits zero or multiple organizer FKs. Enforce the locked
+ * invariant whenever an event path touches an organizer.
+ */
+export function assertOrganizerShape(organizer: OrganizerRecord): void {
+  const fkCount = [organizer.userId, organizer.clubId, organizer.departmentId].filter(
+    (value) => value !== null,
+  ).length;
+  const typeMatches =
+    (organizer.type === "USER" && organizer.userId !== null) ||
+    (organizer.type === "CLUB" && organizer.clubId !== null) ||
+    (organizer.type === "DEPARTMENT" && organizer.departmentId !== null);
+
+  if (fkCount !== 1 || !typeMatches) {
+    throw new ApiError(422, "ORGANIZER_INVALID", "Event organizer configuration is invalid");
+  }
+}
+
+export function organizerReference(organizer: OrganizerRecord): OrganizerReference {
+  assertOrganizerShape(organizer);
+
+  if (organizer.type === "CLUB" && organizer.club) {
+    return { type: "CLUB", id: organizer.club.id, name: organizer.club.name };
+  }
+  if (organizer.type === "DEPARTMENT" && organizer.department) {
+    return {
+      type: "DEPARTMENT",
+      id: organizer.department.id,
+      name: organizer.department.name,
+    };
+  }
+  if (organizer.type === "USER" && organizer.user) {
+    return { type: "USER", id: organizer.user.id, name: organizer.user.name };
+  }
+
+  throw new ApiError(422, "ORGANIZER_INVALID", "Event organizer configuration is invalid");
+}
+
+/**
+ * Shared authorization for event management and check-in. Authority comes from
+ * the organizer relation in MySQL, never from organizer IDs in the request body
+ * or from a role in the JWT alone.
+ */
+export async function canManageEvent(
+  event: Pick<eventModel.EventRecord, "organizer">,
+  actor: EventActor,
+): Promise<boolean> {
+  const organizer = event.organizer;
+  assertOrganizerShape(organizer);
+
+  if (organizer.type === "CLUB" && organizer.clubId !== null) {
+    const membership = await findMembership(organizer.clubId, actor.id);
+    return (
+      membership?.status === "ACTIVE" &&
+      isManagerPosition(membership.position)
+    );
+  }
+
+  if (organizer.type === "DEPARTMENT" && organizer.departmentId !== null) {
+    if (actor.role !== "STAFF") {
+      return false;
+    }
+    const staff = await findDepartmentStaff(actor.id, organizer.departmentId);
+    return staff !== null;
+  }
+
+  // USER organizers are valid historical data, but there is no creation path
+  // for them in this delivery and no one manages them through this function.
+  return false;
+}
+
+export async function assertCanManageEvent(
+  event: Pick<eventModel.EventRecord, "organizer">,
+  actor: EventActor,
+): Promise<void> {
+  if (!(await canManageEvent(event, actor))) {
+    throw new ApiError(403, "FORBIDDEN", "Only the event organizer manager can do this");
+  }
+}
+
+function toEventResponse(
+  event: eventModel.EventRecord,
+  counts: eventModel.EventCounts | undefined,
+): EventResponse {
+  const registeredCount = counts?.registeredCount ?? 0;
+  const waitlistCount = counts?.waitlistCount ?? 0;
+  return {
+    ...event,
+    organizer: organizerReference(event.organizer),
+    registeredCount,
+    waitlistCount,
+    seatsLeft: Math.max(event.capacity - registeredCount, 0),
+    isFull: registeredCount >= event.capacity,
+  };
+}
+
+async function resolveOrganizer(
+  input: EventCreateInput["organizer"],
+): Promise<OrganizerRecord> {
+  const organizer =
+    input.type === "CLUB"
+      ? await findOrganizerForClub(input.id)
+      : await findOrganizerForDepartment(input.id);
+
+  if (!organizer) {
+    throw new ApiError(422, "ORGANIZER_NOT_CONFIGURED", "No organizer is configured for this group");
+  }
+
+  assertOrganizerShape(organizer);
+  return organizer;
+}
+
+function assertClubCanPublishEvents(organizer: OrganizerRecord): void {
+  if (organizer.type === "CLUB" && organizer.club?.status !== "APPROVED") {
+    throw new ApiError(422, "CLUB_NOT_APPROVED", "This club is not allowed to create events");
+  }
+}
+
+export async function listEvents(
+  query: ListEventsQuery,
+): Promise<{ data: EventResponse[]; total: number }> {
+  const [events, total] = await eventModel.listPublicEvents({
+    search: query.search,
+    skip: (query.page - 1) * query.limit,
+    take: query.limit,
+  });
+  const counts = await eventModel.getEventCounts(events.map((event) => event.id));
+
+  return {
+    data: events.map((event) => toEventResponse(event, counts.get(event.id))),
+    total,
+  };
+}
+
+export async function getEvent(
+  id: number,
+  actor: EventActor | undefined,
+): Promise<{ data: EventResponse; viewer: { canManage: boolean } | null }> {
+  const event = await eventModel.findEventById(id);
+  if (!event) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+
+  let canManage = false;
+  if (actor) {
+    canManage = await canManageEvent(event, actor);
+  }
+
+  if ((event.status === "DRAFT" || event.status === "CANCELLED") && !canManage) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+
+  const counts = await eventModel.getEventCounts([event.id]);
+  return {
+    data: toEventResponse(event, counts.get(event.id)),
+    viewer: actor ? { canManage } : null,
+  };
+}
+
+export async function createEvent(
+  input: EventCreateInput,
+  actor: EventActor,
+): Promise<EventResponse> {
+  const organizer = await resolveOrganizer(input.organizer);
+  await assertCanManageEvent({ organizer }, actor);
+  assertClubCanPublishEvents(organizer);
+
+  const event = await eventModel.createEvent(organizer.id, {
+    name: input.name,
+    description: input.description ?? null,
+    coverUrl: input.coverUrl ?? null,
+    speaker: input.speaker ?? null,
+    startTime: input.startTime,
+    endTime: input.endTime,
+    location: input.location,
+    trainingPoints: input.trainingPoints,
+    capacity: input.capacity,
+    registrationDeadline: input.registrationDeadline,
+  });
+
+  return toEventResponse(event, undefined);
+}
+
+function validateCombinedSchedule(
+  event: eventModel.EventRecord,
+  input: EventUpdateInput,
+): void {
+  const startTime = input.startTime ?? event.startTime;
+  const endTime = input.endTime ?? event.endTime;
+  const deadline = input.registrationDeadline ?? event.registrationDeadline;
+
+  if (endTime <= startTime) {
+    throw new ApiError(400, "VALIDATION_ERROR", "End time must be after start time", [
+      { path: "endTime", message: "End time must be after start time" },
+    ]);
+  }
+  if (deadline > startTime) {
+    throw new ApiError(
+      400,
+      "VALIDATION_ERROR",
+      "Registration deadline cannot be after the start time",
+      [{ path: "registrationDeadline", message: "Registration deadline cannot be after the start time" }],
+    );
+  }
+}
+
+export async function updateEvent(
+  id: number,
+  input: EventUpdateInput,
+  actor: EventActor,
+): Promise<EventResponse> {
+  const event = await eventModel.findEventById(id);
+  if (!event) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+  await assertCanManageEvent(event, actor);
+
+  if (event.status !== "DRAFT") {
+    throw new ApiError(409, "EVENT_STATE_CONFLICT", "Only DRAFT events can be edited");
+  }
+  validateCombinedSchedule(event, input);
+
+  const updated = await eventModel.updateDraftEvent(id, input);
+  return toEventResponse(updated, undefined);
+}
+
+export async function publishEvent(
+  id: number,
+  actor: EventActor,
+): Promise<EventResponse> {
+  const event = await eventModel.findEventById(id);
+  if (!event) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+  await assertCanManageEvent(event, actor);
+
+  if (event.status !== "DRAFT") {
+    throw new ApiError(409, "EVENT_STATE_CONFLICT", "Only DRAFT events can be published");
+  }
+  const now = new Date();
+  if (event.startTime <= now || event.registrationDeadline <= now) {
+    throw new ApiError(
+      422,
+      "EVENT_SCHEDULE_INVALID",
+      "Start time and registration deadline must be in the future",
+    );
+  }
+
+  const updated = await eventModel.setEventStatus(id, "PUBLISHED");
+  return toEventResponse(updated, undefined);
+}
+
+export async function cancelEvent(
+  id: number,
+  actor: EventActor,
+): Promise<EventResponse> {
+  const event = await eventModel.findEventById(id);
+  if (!event) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+  await assertCanManageEvent(event, actor);
+
+  if (event.status !== "PUBLISHED" && event.status !== "ONGOING") {
+    throw new ApiError(
+      409,
+      "EVENT_STATE_CONFLICT",
+      "Only PUBLISHED or ONGOING events can be cancelled",
+    );
+  }
+
+  const updated = await eventModel.setEventStatus(id, "CANCELLED");
+  return toEventResponse(updated, undefined);
+}
