@@ -51,6 +51,18 @@ jobs:
       - name: Test
         run: npm test
 
+      - name: Seed the disposable database
+        run: npm run db:seed
+        env:
+          SEED_DEMO_PASSWORD: ci-demo-password
+          SEED_ALLOW_RESET: "yes"
+
+      - name: Re-run seed to prove idempotency
+        run: npm run db:seed
+        env:
+          SEED_DEMO_PASSWORD: ci-demo-password
+          SEED_ALLOW_RESET: "yes"
+
       - name: Build
         run: npm --prefix backend run build
 

@@ -92,3 +92,46 @@ code. If an answer is shaky, that slice is not finished.
    *Must mention:* 404 for outsiders, 200 for its organizer manager with
    `viewer.canManage`; only DRAFT is editable; publish only DRAFT → PUBLISHED;
    cancel only PUBLISHED/ONGOING → CANCELLED; ADMIN has no override.
+
+## Slice 4 — seed data
+
+1. Why must `registrations`, `events`, and profiles be deleted in a specific
+   order before seeding, and why is the whole seed one transaction?
+   *Must mention:* foreign keys reject a parent delete while children exist, so
+   children go first (`training_point_logs → registrations → events → organizers
+   → club_members → student_profiles → department_staff → clubs → departments →
+   users`); a failure anywhere rolls everything back instead of leaving a
+   half-filled demo database; the explicit 30-second timeout replaces Prisma's
+   five-second default.
+
+2. Why is seed the only source of STAFF/ADMIN accounts, and what happens if one
+   exposes a plaintext password or a reused JWT secret?
+   *Must mention:* `POST /auth/register` always creates `STUDENT`, so no public
+   route can produce STAFF/ADMIN; the password comes from `SEED_DEMO_PASSWORD`,
+   hashed once with bcrypt cost 10 and reused; the script never prints the
+   password or a hash; someone with the hash could still crack a weak password
+   offline; a reused `JWT_SECRET` lets an attacker mint valid tokens for any
+   role, so it must be unique per environment and stay out of Git.
+
+3. Why must a seeded active QR token be crypto-random and NULL for waitlisted or
+   cancelled rows?
+   *Must mention:* `qr_token` is the check-in lookup key; deriving it from the
+   registration id makes tickets guessable and lets anyone check in someone
+   else; `crypto.randomBytes(32).toString("hex")` gives a unique unguessable
+   value; only an active ticket is scannable, so waitlisted and cancelled rows
+   keep NULL and the unique index is not wasted on them.
+
+4. Why does the seed use a destructive reset instead of upserting every table,
+   and what guard makes that acceptable?
+   *Must mention:* the demo script depends on fixed IDs (event 1, club 1, user
+   1), and upserts cannot guarantee those across repeated runs; a full reset plus
+   explicit IDs is deterministic and simple; it is destructive, so it requires
+   `SEED_ALLOW_RESET=yes`, refuses without `SEED_DEMO_PASSWORD`, prints the
+   target host/database first, and never runs against a shared deployment
+   without a backup.
+
+5. How would you prove a rerun is idempotent without inspecting the code?
+   *Must mention:* capture `COUNT(*)`, `MIN(id)`, `MAX(id)` and `SUM(id)` per
+   table, run the seed twice, compare the two snapshots; the diff is empty, so
+   IDs and row counts are unchanged and no duplicates appeared; random QR tokens
+   are expected to differ and are not part of that fingerprint.

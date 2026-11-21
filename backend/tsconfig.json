@@ -18,5 +18,5 @@
     "forceConsistentCasingInFileNames": true,
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "prisma.config.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "prisma/seed.ts", "prisma.config.ts"]
 }

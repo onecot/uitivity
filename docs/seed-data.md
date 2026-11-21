@@ -15,17 +15,21 @@
   theo unique key.
 - Không dùng thông tin người thật. Email theo pattern `@uit.edu.vn` giả lập.
 - Every `student_profiles.student_id` is exactly eight digits (`^\d{8}$`).
-- Mật khẩu chung `Uit@12345`, hash bcrypt cost 10 (một lần, dùng lại cho 53 user).
+- Password comes from the `SEED_DEMO_PASSWORD` environment variable, hashed once
+  with bcrypt cost 10 and reused for all 53 users. It is never committed and
+  never printed.
 
 ---
 
 ## 2. Tài khoản demo
 
-| id | Email | Mật khẩu | Role | Dùng để demo |
-|---|---|---|---|---|
-| 1 | `student@uit.edu.vn` | `Uit@12345` | `STUDENT` | Luồng sinh viên: join CLB, đăng ký, vé QR, điểm |
-| 2 | `staff@uit.edu.vn` | `Uit@12345` | `STAFF` | Quét QR check-in |
-| 3 | `admin@uit.edu.vn` | `Uit@12345` | `ADMIN` | Duyệt CLB, khoa |
+All three accounts use the password from `SEED_DEMO_PASSWORD`.
+
+| id | Email | Role | Dùng để demo |
+|---|---|---|---|
+| 1 | `student@uit.edu.vn` | `STUDENT` | Luồng sinh viên: join CLB, đăng ký, vé QR, điểm |
+| 2 | `staff@uit.edu.vn` | `STAFF` | Quét QR check-in |
+| 3 | `admin@uit.edu.vn` | `ADMIN` | Duyệt CLB, khoa |
 
 **Hồ sơ sinh viên của id 1:** `student_id = "22520001"`, `class_name = "KTMT2022"`,
 `department_id = 1`.
@@ -57,7 +61,7 @@
 
 | id | Tên | Status | Thành viên |
 |---|---|---|---|
-| 1 | CLB Lập trình UIT | `APPROVED` | 13 |
+| 1 | CLB Lập trình UIT | `APPROVED` | 11 |
 | 2 | CLB AI & Data Science | `APPROVED` | 8 |
 | 3 | CLB An toàn thông tin | `APPROVED` | 6 |
 | 4 | CLB Tiếng Anh UIT | `APPROVED` | 5 |
@@ -67,12 +71,12 @@
 CLB 6 là đơn chờ duyệt để demo trang `/admin/clubs`. Mỗi CLB có `description` 1–2 câu (không để
 trống, vì card và trang chi tiết cần nội dung).
 
-`organizers`: mỗi CLB một organizer `type=CLUB`; khoa 1 một organizer `type=DEPARTMENT`; id 2 một
-organizer `type=USER` (dùng cho sự kiện do cá nhân tổ chức).
+`organizers`: one `type=CLUB` organizer per club, plus one `type=DEPARTMENT`
+organizer for department 1. There is no `type=USER` organizer.
 
 ---
 
-## 5. Sự kiện (15)
+## 5. Sự kiện (14)
 
 `N` = số ngày so với lúc chạy seed. `deadline` = `start - 2 ngày`.
 
@@ -81,7 +85,7 @@ organizer `type=USER` (dùng cho sự kiện do cá nhân tổ chức).
 | 1 | Workshop Git & GitHub | CLB 1 | `PUBLISHED` | +5 | 100 | 5 | Vé QR của id 1 |
 | 2 | Talkshow: AI trong học tập | CLB 2 | `PUBLISHED` | +12 | 200 | 4 | |
 | 3 | Cuộc thi Codeathon 2026 | CLB 1 | `PUBLISHED` | +20 | 30 | 8 | **Đầy** → waitlist |
-| 4 | Ngày hội CLB UIT | Khoa 1 | `ONGOING` | 0 | 500 | 6 | **Đang diễn ra** |
+| 4 | Ngày hội CLB UIT | Khoa 1 | `ENDED` | 0 | 500 | 6 | Đã kết thúc, có check-in |
 | 5 | Seminar: An toàn thông tin | CLB 3 | `PUBLISHED` | +34 | 1 | 4 | Còn đúng 1 chỗ |
 | 6 | Lớp học Python cơ bản | CLB 4 | `DRAFT` | +40 | 40 | 2 | Chỉ officer thấy |
 | 7 | Gala Kết nối UIT | CLB 5 | `PUBLISHED` | +50 | 300 | 10 | |
@@ -92,7 +96,6 @@ organizer `type=USER` (dùng cho sự kiện do cá nhân tổ chức).
 | 12 | Hackathon AI mùa 1 | CLB 2 | `PUBLISHED` | +26 | 40 | 8 | |
 | 13 | Sự kiện đã huỷ (demo) | CLB 1 | `CANCELLED` | +7 | 100 | 5 | Để test badge "Đã huỷ" |
 | 14 | Robotics Demo Day | CLB 6 | `DRAFT` | +30 | 70 | 5 | CLB chưa duyệt |
-| 15 | Ôn tập Giải tích 1 | USER id 2 | `PUBLISHED` | +9 | 120 | 2 | Organizer là cá nhân |
 
 **Đăng ký cần có sẵn:**
 
@@ -102,21 +105,26 @@ organizer `type=USER` (dùng cho sự kiện do cá nhân tổ chức).
 | 2 | `REGISTERED` | 30 |
 | 3 | `REGISTERED` = capacity, `WAITLISTED` = 5 | 30 + 5, **id 1 nằm ở vị trí chờ #1** |
 | 4 | `REGISTERED` 40, trong đó **25 đã `checked_in_at`** | Dashboard realtime có số nhảy |
-| 5 | `REGISTERED` = 1 (sinh viên 101) | Còn 1 chỗ, test race |
+| 5 | `REGISTERED` = 1 (one fixture student) | Còn 1 chỗ, test race |
 | 8 | `checked_in_at` cho id 1 | Đã sinh `training_point_logs` |
 
 **`qr_token`:** a crypto-random unique value generated with `crypto.randomBytes`
 for every seeded `REGISTERED` ticket. Do not derive it from the registration ID
 or use a signed token. `WAITLISTED`/`CANCELLED` rows keep `qr_token = NULL`.
 
-**`training_point_logs` của id 1:**
+**`training_point_logs`:**
+
+Historical points come only from checked-in registrations for events 4 and 8.
+Event 4 produces 25 logs (one per checked-in attendee); event 8 produces one for
+the demo student. The demo student is not among event 4's 25 attendees.
 
 | Học kỳ | Điểm | Nguồn |
 |---|---|---|
-| `2025-2` | 5 + 4 | sự kiện 1, 2 (mùa trước) |
-| `2026-1` | 6 | sự kiện 8 (đã check-in) |
+| `2026-1` | 6 | sự kiện 8 (đã check-in của id 1) |
 
-> `semester` tính từ `events.start_time` tại lúc check-in, format `"YYYY-T"`.
+> `semester` is derived from `events.start_time` at check-in, format `"YYYY-T"`.
+> Both checked-in events fall in the same term, so the demo currently exposes one
+> semester. Add a past event in an earlier term if a two-semester demo is needed.
 
 ---
 
@@ -131,7 +139,7 @@ or use a signed token. `WAITLISTED`/`CANCELLED` rows keep `qr_token = NULL`.
 7. **Staff** mở `/check-in` → quét QR vé sự kiện 1 → màn hình xanh + điểm cộng.
 8. [CUT: Socket.IO dashboard/statistics] **Officer** mở `/events/4/manage` → dashboard
    `40 đăng ký / 25 check-in` cập nhật realtime khi staff quét thêm.
-9. **Sinh viên** vào `/me/points` → thấy 2 học kỳ, tổng điểm khớp.
+9. **Sinh viên** vào `/me/points` → thấy học kỳ `2026-1`, tổng điểm khớp.
 
 ---
 
@@ -142,8 +150,12 @@ or use a signed token. `WAITLISTED`/`CANCELLED` rows keep `qr_token = NULL`.
 const now = new Date()
 const day = (n: number) => new Date(now.getTime() + n * 24 * 60 * 60 * 1000)
 
-const PASSWORD_HASH = await bcrypt.hash('Uit@12345', 10)
+const passwordHash = await bcrypt.hash(process.env.SEED_DEMO_PASSWORD, 10)
 ```
+
+The script refuses to run unless `SEED_DEMO_PASSWORD` is set and
+`SEED_ALLOW_RESET` is exactly `yes`, and it prints the target host and database
+before deleting anything.
 
 - Xoá theo thứ tự FK trước khi tạo:
   `training_point_logs → registrations → events → organizers → club_members → student_profiles →
@@ -154,10 +166,13 @@ const PASSWORD_HASH = await bcrypt.hash('Uit@12345', 10)
 
 **Kiểm tra sau khi seed:**
 
-- `GET /api/v1/events?status=PUBLISHED` trả ≥ 8 sự kiện, tất cả `startTime > now`.
+- 53 users (exactly one `STAFF`, one `ADMIN`), 6 clubs, 14 events.
+- 7 organizers: 6 `CLUB` + 1 `DEPARTMENT`, no `USER`.
+- `GET /api/v1/events?status=PUBLISHED` trả ≥ 8 sự kiện sắp tới.
 - Sự kiện 3 có `isFull = true`, `waitlistCount = 5`.
-- id 1 có 1 vé `REGISTERED` + 1 vé `WAITLISTED`.
-- `/api/v1/me/training-points/semesters` trả `2026-1` và `2025-2`.
+- id 1 có 1 vé `REGISTERED` + 1 vé `WAITLISTED` cho các sự kiện sắp tới.
+- `/api/v1/me/training-points/semesters` trả `2026-1`.
+- Chạy seed lần hai cho cùng ID và cùng số dòng.
 
 ---
 

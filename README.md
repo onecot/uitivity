@@ -89,6 +89,25 @@ DATABASE_URL=mysql://root:pass@127.0.0.1:3306/uitivity_test npm run db:deploy
 npm test
 ```
 
+## Seed data
+
+`npm run db:seed` recreates the demo dataset from `docs/seed-data.md`: 53 users
+(including the STAFF and ADMIN accounts no public route can create), 6 clubs, 14
+events, registrations, waitlist rows, QR tickets, and training points.
+
+The seed deletes every application row first, so it requires explicit consent:
+
+```bash
+# backend/.env (ignored) or the shell
+SEED_DEMO_PASSWORD=<demo password>
+SEED_ALLOW_RESET=yes
+```
+
+If `SEED_DEMO_PASSWORD` is missing, or `SEED_ALLOW_RESET` is not exactly `yes`,
+the script exits **before** touching the database. It prints the target host and
+database before deleting anything and never prints the password. Run it only
+against local MySQL or a disposable CI database, never a shared deployment.
+
 ## Scripts
 
 | Command | What it does |
@@ -101,6 +120,7 @@ npm test
 | `npm run prisma:generate` | regenerate the Prisma client |
 | `npm run db:up` / `npm run db:down` | start/stop MySQL in Docker |
 | `npm run db:migrate` / `npm run db:deploy` | migrate dev / migrate deploy |
+| `npm run db:seed` | reset and recreate the demo dataset (needs `SEED_DEMO_PASSWORD` and `SEED_ALLOW_RESET=yes`) |
 
 ## Domain constraints worth knowing
 
