@@ -266,6 +266,45 @@ gọi CLB B trả `403 FORBIDDEN`.
                         "myRegistration": null } } }
 ```
 
+### 3.3.1. Organizer views
+
+Both endpoints require a Bearer token. Authority is the same `canManageEvent` rule as event management: an ACTIVE club OWNER/OFFICER, or STAFF with a matching `department_staff` row. ADMIN has no override. A caller who manages nothing gets `200` with an empty list, never `403`.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/me/events` | organizer manager | Events of every managed organizer, all statuses |
+| GET | `/api/v1/me/organizers` | authenticated | Organizers the caller may create events for |
+
+`GET /api/v1/me/events?status=DRAFT&page=1&limit=20`
+
+- `status` is optional: `DRAFT`, `PUBLISHED`, `ONGOING`, `ENDED`, `CANCELLED`.
+- Sorted by `startTime` descending and paginated like every other list.
+- Each item is the public event shape plus `checkedInCount`; `registeredCount` and
+  `waitlistCount` come from aggregate queries for the whole page, not one query
+  per event.
+
+```jsonc
+{ "data": [ { "id": 6, "name": "Lớp học Python cơ bản", "status": "DRAFT",
+              "organizer": { "type": "CLUB", "id": 1, "name": "CLB Lập trình UIT" },
+              "startTime": "…", "endTime": "…", "location": "Phòng B2.04",
+              "trainingPoints": 2, "capacity": 40,
+              "registeredCount": 0, "waitlistCount": 0, "seatsLeft": 40,
+              "isFull": false, "checkedInCount": 0 } ],
+  "meta": { "page": 1, "limit": 20, "total": 1, "totalPages": 1 } }
+```
+
+Errors: `400 VALIDATION_ERROR` for an unknown status; `401 UNAUTHENTICATED`.
+
+`GET /api/v1/me/organizers`
+
+```jsonc
+{ "data": [ { "type": "CLUB", "id": 1, "name": "CLB Lập trình UIT" },
+            { "type": "DEPARTMENT", "id": 1, "name": "Khoa Khoa học Máy tính" } ] }
+```
+
+Only configured organizers (a row in `organizers`) appear; a club or department
+without one is omitted.
+
 ### 3.4. Registration and tickets
 
 | Method | Path | Access | Purpose |

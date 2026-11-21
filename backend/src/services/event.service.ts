@@ -113,7 +113,7 @@ export async function assertCanManageEvent(
   }
 }
 
-function toEventResponse(
+export function toEventResponse(
   event: eventModel.EventRecord,
   counts: eventModel.EventCounts | undefined,
 ): EventResponse {

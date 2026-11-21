@@ -69,4 +69,15 @@ describe("OpenAPI auth contract", () => {
       expect.arrayContaining(["200", "400", "401", "403", "500"]),
     );
   });
+
+  it("documents the organizer views", () => {
+    expect(Object.keys(spec.paths["/me/events"] ?? {})).toEqual(["get"]);
+    expect(Object.keys(spec.paths["/me/organizers"] ?? {})).toEqual(["get"]);
+    expect(Object.keys(spec.paths["/me/events"]?.get?.responses ?? {})).toEqual(
+      expect.arrayContaining(["200", "400", "401", "500"]),
+    );
+    expect(Object.keys(spec.paths["/me/organizers"]?.get?.responses ?? {})).toEqual(
+      expect.arrayContaining(["200", "401", "500"]),
+    );
+  });
 });
