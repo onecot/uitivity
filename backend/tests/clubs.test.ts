@@ -282,38 +282,133 @@ describe("GET /api/v1/clubs/:id/members", () => {
     expect(response.body.data[0]).not.toHaveProperty("email");
   });
 
-  it("forbids a plain member", async () => {
+  it("shows the ACTIVE roster publicly without student IDs", async () => {
+    const club = await createTestClub();
+    const active = await createTestUser();
+    const applicant = await createTestUser();
+    await addMembership(club.id, active.id, { status: "ACTIVE", position: "OFFICER" });
+    await addMembership(club.id, applicant.id, { status: "PENDING" });
+
+    const response = await request(app).get(api(`/clubs/${club.id}/members`));
+
+    expect(response.status).toBe(200);
+    expect(response.body.meta).toMatchObject({ total: 1 });
+    expect(response.body.data[0]).toMatchObject({
+      userId: active.id,
+      status: "ACTIVE",
+      position: "OFFICER",
+    });
+    expect(response.body.data[0]).not.toHaveProperty("studentId");
+    expect(response.body.data[0]).not.toHaveProperty("className");
+  });
+
+  it("forbids a non-manager from filtering by another status", async () => {
     const club = await createTestClub();
     const member = await createTestUser();
     await addMembership(club.id, member.id, { status: "ACTIVE", position: "MEMBER" });
 
     const response = await request(app)
       .get(api(`/clubs/${club.id}/members`))
+      .query({ status: "PENDING" })
       .set("Authorization", `Bearer ${signTestToken("STUDENT", member.id)}`);
 
     expect(response.status).toBe(403);
+    expect(response.body.error.code).toBe("FORBIDDEN");
   });
 
-  it("forbids an applicant whose position is already OFFICER", async () => {
+  it("does not let a pending applicant read the pending list", async () => {
     const club = await createTestClub();
     const applicant = await createTestUser();
     await addMembership(club.id, applicant.id, { status: "PENDING", position: "OFFICER" });
 
     const response = await request(app)
       .get(api(`/clubs/${club.id}/members`))
+      .query({ status: "PENDING" })
       .set("Authorization", `Bearer ${signTestToken("STUDENT", applicant.id)}`);
 
     expect(response.status).toBe(403);
   });
 
-  it("returns 404 before 403 when the club is missing", async () => {
-    const user = await createTestUser();
-
-    const response = await request(app)
-      .get(api("/clubs/99999999/members"))
-      .set("Authorization", `Bearer ${signTestToken("STUDENT", user.id)}`);
+  it("returns 404 for a missing club even without a token", async () => {
+    const response = await request(app).get(api("/clubs/99999999/members"));
 
     expect(response.status).toBe(404);
+  });
+});
+
+describe("DELETE /api/v1/clubs/:id/membership", () => {
+  it("leaves an ACTIVE membership", async () => {
+    const club = await createTestClub();
+    const member = await createTestUser();
+    await addMembership(club.id, member.id, { status: "ACTIVE" });
+
+    const response = await request(app)
+      .delete(api(`/clubs/${club.id}/membership`))
+      .set("Authorization", `Bearer ${signTestToken("STUDENT", member.id)}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data).toMatchObject({ status: "LEFT" });
+    expect(response.body.data.leftAt).toEqual(expect.any(String));
+
+    const stored = await prisma.clubMember.findUnique({
+      where: { clubId_userId: { clubId: club.id, userId: member.id } },
+    });
+    expect(stored?.status).toBe("LEFT");
+  });
+
+  it("refuses to leave a pending application", async () => {
+    const club = await createTestClub();
+    const applicant = await createTestUser();
+    await addMembership(club.id, applicant.id, { status: "PENDING" });
+
+    const response = await request(app)
+      .delete(api(`/clubs/${club.id}/membership`))
+      .set("Authorization", `Bearer ${signTestToken("STUDENT", applicant.id)}`);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe("NOT_ACTIVE_MEMBER");
+  });
+
+  it("returns 404 when the caller has no membership", async () => {
+    const club = await createTestClub();
+    const outsider = await createTestUser();
+
+    const response = await request(app)
+      .delete(api(`/clubs/${club.id}/membership`))
+      .set("Authorization", `Bearer ${signTestToken("STUDENT", outsider.id)}`);
+
+    expect(response.status).toBe(404);
+  });
+
+  it("requires authentication", async () => {
+    const club = await createTestClub();
+
+    const response = await request(app).delete(api(`/clubs/${club.id}/membership`));
+
+    expect(response.status).toBe(401);
+  });
+
+  it("allows rejoining after leaving and keeps one row", async () => {
+    const club = await createTestClub();
+    const member = await createTestUser();
+    await addMembership(club.id, member.id, { status: "ACTIVE" });
+    const token = signTestToken("STUDENT", member.id);
+
+    await request(app)
+      .delete(api(`/clubs/${club.id}/membership`))
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+
+    const rejoin = await request(app)
+      .post(api(`/clubs/${club.id}/join`))
+      .set("Authorization", `Bearer ${token}`);
+
+    expect(rejoin.status).toBe(201);
+    const rows = await prisma.clubMember.findMany({
+      where: { clubId: club.id, userId: member.id },
+    });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.status).toBe("PENDING");
   });
 });
 

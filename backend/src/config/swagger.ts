@@ -407,11 +407,11 @@ export const openApiSpec: Record<string, unknown> = {
     "/clubs/{id}/members": {
       get: {
         tags: ["Clubs"],
-        summary: "List a club's members by status",
+        summary: "List a club's members",
         description:
-          "Only an ACTIVE officer or owner of this club may call it. Email and phone are deliberately omitted.",
+          "Public for the ACTIVE roster. Anonymous and non-manager callers only get ACTIVE members and never receive student IDs or class names; asking for another status returns 403. An ACTIVE officer or owner of this club may request any status and also receives studentId and className. Email and phone are always omitted.",
         operationId: "listClubMembers",
-        security: [{ bearerAuth: [] }],
+        security: [{}, { bearerAuth: [] }],
         parameters: [
           { name: "id", in: "path", required: true, schema: { type: "integer" } },
           {
@@ -446,9 +446,59 @@ export const openApiSpec: Record<string, unknown> = {
             },
           },
           "400": { $ref: "#/components/responses/ValidationError" },
-          "401": { $ref: "#/components/responses/Unauthenticated" },
           "403": { $ref: "#/components/responses/Forbidden" },
           "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/clubs/{id}/membership": {
+      delete: {
+        tags: ["Clubs"],
+        summary: "Leave a club",
+        description:
+          "The caller leaves their own membership. Only an ACTIVE membership can be left; a pending application returns 409 NOT_ACTIVE_MEMBER. Rejoining later resets the same row, because (club_id, user_id) is unique.",
+        operationId: "leaveClub",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Membership after leaving",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: {
+                      type: "object",
+                      required: ["status", "leftAt"],
+                      properties: {
+                        status: { type: "string", enum: ["LEFT"], example: "LEFT" },
+                        leftAt: { type: "string", format: "date-time" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": {
+            description: "The membership is not ACTIVE",
+            content: {
+              "application/json": {
+                schema: { $ref: "#/components/schemas/ErrorResponse" },
+                example: {
+                  error: {
+                    code: "NOT_ACTIVE_MEMBER",
+                    message: "Only an active membership can be left",
+                  },
+                },
+              },
+            },
+          },
           "500": { $ref: "#/components/responses/InternalError" },
         },
       },
@@ -1473,7 +1523,7 @@ export const openApiSpec: Record<string, unknown> = {
       },
       ClubMember: {
         type: "object",
-        required: ["userId", "name", "studentId", "className", "status", "position", "joinedAt"],
+        required: ["userId", "name", "status", "position", "joinedAt"],
         properties: {
           userId: { type: "integer", example: 5 },
           name: { type: "string", example: "Nguyen Van A" },

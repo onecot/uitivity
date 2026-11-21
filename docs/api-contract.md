@@ -187,8 +187,9 @@ No `passwordHash` or `password_hash` ever appears in an API response.
 | GET | `/api/v1/clubs/:id` | public | **đã làm** | Hồ sơ CLB + `viewer`; CLB chưa duyệt trả 404 cho người ngoài |
 | GET | `/api/v1/me/clubs` | đã đăng nhập | **đã làm** | CLB tôi đang tham gia hoặc chờ duyệt (không gồm `LEFT`) |
 | POST | `/api/v1/clubs/:id/join` | STUDENT | **đã làm** | Xin gia nhập (→ `PENDING`); dòng `LEFT` cũ được dùng lại |
-| GET | `/api/v1/clubs/:id/members` | OFFICER/OWNER của CLB đó | **đã làm** | Thành viên, lọc theo `status`; không trả email/phone |
+| GET | `/api/v1/clubs/:id/members` | public cho `ACTIVE`; manager xem mọi status | **đã làm** | `ACTIVE` công khai, không trả MSSV/email; manager thấy thêm `studentId`/`className` |
 | PATCH | `/api/v1/clubs/:id/members/:userId` | OFFICER/OWNER của CLB đó | **đã làm** | Duyệt hoặc từ chối (`APPROVE`/`REJECT`) |
+| DELETE | `/api/v1/clubs/:id/membership` | thành viên `ACTIVE` | **đã làm** | Tự rời CLB (→ `LEFT`); đơn `PENDING` trả `409 NOT_ACTIVE_MEMBER` |
 | POST | `/api/v1/clubs` | STUDENT+ | [CUT: out of scope for this delivery] chưa làm | Gửi đăng ký mở CLB (→ `PENDING`); demo clubs come from seed |
 | PATCH | `/api/v1/clubs/:id` | OWNER/ADMIN | chưa làm | Sửa hồ sơ CLB |
 | DELETE | `/api/club-members/:id` | chính chủ/OWNER | chưa làm | Rời CLB / xoá thành viên |

@@ -3,6 +3,7 @@ import {
   decideClubMember,
   getClub,
   joinClub,
+  leaveClub,
   listClubMembers,
   listClubs,
 } from "../controllers/club.controller.ts";
@@ -33,9 +34,10 @@ clubRouter.post(
 
 // Club-level management: identity is checked here, the per-club position is
 // checked in the controller against `club_members` (a JWT role cannot express it).
+// The roster itself is public for ACTIVE members; managers also see PENDING.
 clubRouter.get(
   "/:id/members",
-  authenticate,
+  optionalAuthenticate,
   validate({ params: clubIdParamsSchema, query: listMembersQuerySchema }),
   listClubMembers,
 );
@@ -44,4 +46,10 @@ clubRouter.patch(
   authenticate,
   validate({ params: membershipParamsSchema, body: memberDecisionSchema }),
   decideClubMember,
+);
+clubRouter.delete(
+  "/:id/membership",
+  authenticate,
+  validate({ params: clubIdParamsSchema }),
+  leaveClub,
 );
