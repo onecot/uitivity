@@ -85,7 +85,7 @@ organizer for department 1. There is no `type=USER` organizer.
 | 1 | Workshop Git & GitHub | CLB 1 | `PUBLISHED` | +5 | 100 | 5 | Vé QR của id 1 |
 | 2 | Talkshow: AI trong học tập | CLB 2 | `PUBLISHED` | +12 | 200 | 4 | |
 | 3 | Cuộc thi Codeathon 2026 | CLB 1 | `PUBLISHED` | +20 | 30 | 8 | **Đầy** → waitlist |
-| 4 | Ngày hội CLB UIT | Khoa 1 | `ENDED` | 0 | 500 | 6 | Đã kết thúc, có check-in |
+| 4 | Ngày hội CLB UIT | Khoa 1 | `ENDED` | −2 | 500 | 6 | Đã kết thúc, có check-in |
 | 5 | Seminar: An toàn thông tin | CLB 3 | `PUBLISHED` | +34 | 1 | 4 | Còn đúng 1 chỗ |
 | 6 | Lớp học Python cơ bản | CLB 1 | `DRAFT` | +40 | 40 | 2 | DRAFT của CLB 1; officer demo thấy và công bố được |
 | 7 | Gala Kết nối UIT | CLB 5 | `PUBLISHED` | +50 | 300 | 10 | |

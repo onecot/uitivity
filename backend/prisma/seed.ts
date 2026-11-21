@@ -221,7 +221,7 @@ const eventSeeds: EventSeed[] = [
   { id: 1, name: "Workshop Git & GitHub", organizerId: 1, status: "PUBLISHED", offset: 5, capacity: 100, points: 5, location: "Phòng B1.02" },
   { id: 2, name: "Talkshow: AI trong học tập", organizerId: 2, status: "PUBLISHED", offset: 12, capacity: 200, points: 4, location: "Hội trường A" },
   { id: 3, name: "Cuộc thi Codeathon 2026", organizerId: 1, status: "PUBLISHED", offset: 20, capacity: 30, points: 8, location: "Phòng máy 3" },
-  { id: 4, name: "Ngày hội CLB UIT", organizerId: 7, status: "ENDED", offset: 0, capacity: 500, points: 6, location: "Sân trường" },
+  { id: 4, name: "Ngày hội CLB UIT", organizerId: 7, status: "ENDED", offset: -2, capacity: 500, points: 6, location: "Sân trường" },
   { id: 5, name: "Seminar: An toàn thông tin", organizerId: 3, status: "PUBLISHED", offset: 34, capacity: 1, points: 4, location: "Phòng C2.01" },
   { id: 6, name: "Lớp học Python cơ bản", organizerId: 1, status: "DRAFT", offset: 40, capacity: 40, points: 2, location: "Phòng B2.04" },
   { id: 7, name: "Gala Kết nối UIT", organizerId: 5, status: "PUBLISHED", offset: 50, capacity: 300, points: 10, location: "Hội trường B" },
@@ -307,8 +307,8 @@ addRegistrations(3, [...studentIds.slice(0, 1), ...studentIds.slice(31, 35)], {
   status: "WAITLISTED",
   createdAt: hoursAgo(1),
 });
-// Event 4: 40 registrations, 25 of them checked in.
-addRegistrations(4, studentIds.slice(1, 26), { checkedInAt: hoursAgo(2) });
+// Event 4: 40 registrations, 25 of them checked in on the event day.
+addRegistrations(4, studentIds.slice(1, 26), { checkedInAt: day(-2) });
 addRegistrations(4, studentIds.slice(26, 41));
 // Event 5: capacity 1, one seat taken.
 addRegistrations(5, studentIds.slice(41, 42));
