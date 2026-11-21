@@ -65,10 +65,12 @@ DATABASE_URL=mysql://root:pass@127.0.0.1:3306/uitivity_test npm run db:deploy
 
 ## Git flow
 
-- Branch `feat/<name>` off `main`; one slice per branch.
+- `main` is stable and deploys production; `dev` integrates completed work.
+- Branch `feat/<name>` off `dev`; one slice per branch.
 - Conventional commits, e.g. `feat(backend): add event registration endpoint`.
-- Open a PR; the other member reviews and approves before merge.
-- Never push to `main` directly and never rewrite a shared branch.
+- Open a PR into `dev`; the other member reviews and approves before merge.
+- Merge `dev` into `main` at stable milestones, also through a reviewed PR.
+- Never push to `main` or `dev` directly and never rewrite a shared branch.
 
 ## Locked database constraints
 
