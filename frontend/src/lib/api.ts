@@ -95,6 +95,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
   const payload = (await response.json().catch(() => null)) as ApiEnvelope | null;
 
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
   if (!response.ok) {
     const code = payload?.error?.code ?? "UNKNOWN_ERROR";
 

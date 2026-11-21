@@ -1,18 +1,32 @@
 import { Badge } from "@/components/ui/badge.tsx";
 import type { RegistrationStatus } from "@/types/api.ts";
 
-const LABELS: Record<RegistrationStatus, string> = {
-  REGISTERED: "Đã đăng ký",
-  WAITLISTED: "Đang chờ",
-  CANCELLED: "Đã huỷ",
+type RegistrationStatusBadgeProps = {
+  status: RegistrationStatus;
+  checkedInAt?: string | null;
+  waitlistPosition?: number | null;
 };
 
-const VARIANTS: Record<RegistrationStatus, "success" | "warning" | "neutral"> = {
-  REGISTERED: "success",
-  WAITLISTED: "warning",
-  CANCELLED: "neutral",
-};
+export function RegistrationStatusBadge({
+  status,
+  checkedInAt,
+  waitlistPosition,
+}: RegistrationStatusBadgeProps) {
+  if (checkedInAt) {
+    return <Badge variant="primary">Đã điểm danh</Badge>;
+  }
 
-export function RegistrationStatusBadge({ status }: { status: RegistrationStatus }) {
-  return <Badge variant={VARIANTS[status]}>{LABELS[status]}</Badge>;
+  if (status === "WAITLISTED") {
+    return (
+      <Badge variant="warning">
+        Danh sách chờ{waitlistPosition ? ` · #${waitlistPosition}` : ""}
+      </Badge>
+    );
+  }
+
+  if (status === "CANCELLED") {
+    return <Badge variant="neutral">Đã huỷ</Badge>;
+  }
+
+  return <Badge variant="success">Đã đăng ký</Badge>;
 }

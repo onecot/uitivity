@@ -4,11 +4,12 @@ import {
   AwardIcon,
   CalendarIcon,
   LogOutIcon,
-  ShieldIcon,
+  ScanIcon,
   TicketIcon,
   UserIcon,
 } from "@/components/icons.tsx";
 import { PageLoader } from "@/components/common/loaders.tsx";
+import AccessDeniedPage from "@/pages/access-denied-page.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -36,7 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Sự kiện", icon: CalendarIcon, end: true },
   { to: "/tickets", label: "Vé của tôi", icon: TicketIcon, requiresAuth: true },
   { to: "/points", label: "Điểm", icon: AwardIcon, requiresAuth: true },
-  { to: "/manage", label: "Quản lý", icon: ShieldIcon, requiresAuth: true, requiresManager: true },
+  { to: "/scan", label: "Quét QR", icon: ScanIcon, requiresAuth: true, requiresManager: true },
 ];
 
 function visibleItems(authenticated: boolean, canManage: boolean): NavItem[] {
@@ -248,7 +249,7 @@ export function RequireManager({ children }: { children: ReactNode }) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
   if (!canManage) {
-    return <Navigate to="/" replace />;
+    return <AccessDeniedPage />;
   }
   return <>{children}</>;
 }
