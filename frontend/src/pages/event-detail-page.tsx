@@ -36,6 +36,7 @@ import { ApiError, api } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
+import { cn } from "@/lib/utils.ts";
 import {
   formatDate,
   formatDateTime,
@@ -144,7 +145,7 @@ export default function EventDetailPage() {
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
-  const [posterFailed, setPosterFailed] = useState(false);
+  const [posterState, setPosterState] = useState<"loading" | "ready" | "error">("loading");
   useDocumentTitle(event?.name ?? "Chi tiết sự kiện");
 
   useEffect(() => {
@@ -333,22 +334,48 @@ export default function EventDetailPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           <div className="relative overflow-hidden rounded-card border border-border">
-            {listed && event.coverUrl && !posterFailed ? (
-              <img
-                src={event.coverUrl}
-                alt={`Ảnh bìa ${event.name}`}
-                loading="lazy"
-                className="block max-h-[480px] w-full bg-muted object-contain"
-                onError={() => setPosterFailed(true)}
-              />
-            ) : (
+            {!listed ? (
               <div className="aspect-[16/9] sm:aspect-[21/9]">
                 <EventCover
-                  coverUrl={listed ? null : event.coverUrl}
+                  coverUrl={event.coverUrl}
                   name={event.name}
                   organizerName={event.organizer.name}
                 />
               </div>
+            ) : (
+              <>
+                {/* The tint block holds the space while the poster loads and
+                    stays as the fallback when it fails, so a broken image never
+                    flashes its icon. */}
+                {posterState !== "ready" ? (
+                  <div className="aspect-[16/9] sm:aspect-[21/9]">
+                    <EventCover
+                      coverUrl={null}
+                      name={event.name}
+                      organizerName={event.organizer.name}
+                    />
+                  </div>
+                ) : null}
+
+                {event.coverUrl && posterState !== "error" ? (
+                  <img
+                    src={event.coverUrl}
+                    alt={`Ảnh bìa ${event.name}`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className={cn(
+                      "bg-muted object-contain",
+                      // The image keeps loading while invisible so a valid poster
+                      // appears without a flash and a broken one never shows.
+                      posterState === "ready"
+                        ? "block max-h-[480px] w-full"
+                        : "absolute inset-0 h-full w-full opacity-0",
+                    )}
+                    onLoad={() => setPosterState("ready")}
+                    onError={() => setPosterState("error")}
+                  />
+                ) : null}
+              </>
             )}
             <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
               {listed ? <Badge variant="outline">Thông tin tham khảo</Badge> : null}
