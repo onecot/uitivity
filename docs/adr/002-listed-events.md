@@ -12,6 +12,21 @@ Two separate tables would double the list, calendar, detail and search code. A
 second table also cannot share the `(source_url, start_time)` upsert key with the
 managed rows.
 
+## Data conventions (curated JSON)
+
+`backend/prisma/data/uit-events.json` is the review file that feeds
+`npm run db:import-events`:
+
+- `retrievedAt` is the moment **the person reviewing the source** checked the
+  announcement, not the moment the text was collected. It is updated when the
+  source is verified, so `source_checked_at` on the row always points at a real
+  human check.
+- `endsAtLocal` stays `null` when the announcement has no end time; the importer
+  estimates `start + 2 hours` for the `NOT NULL` column and the API never shows
+  that estimate.
+- `uit-events-rejected.json` is a local note file and is **not tracked**; only
+  `uit-events.json` is committed, after each source has been checked.
+
 ## Decision
 
 Keep one `events` table and add `listing_type` (`MANAGED` default, `LISTED`):
