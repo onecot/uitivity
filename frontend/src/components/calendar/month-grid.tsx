@@ -167,9 +167,13 @@ function DayDialog({
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                   {event.name}
                 </span>
-                <Badge variant={event.isFull ? "warning" : "success"}>
-                  {formatSeats(event.seatsLeft, event.isFull)}
-                </Badge>
+                {event.listingType === "LISTED" ? (
+                  <Badge variant="outline">Thông tin tham khảo</Badge>
+                ) : (
+                  <Badge variant={event.isFull ? "warning" : "success"}>
+                    {formatSeats(event.seatsLeft ?? 0, event.isFull ?? false)}
+                  </Badge>
+                )}
                 <span className="w-full truncate text-meta text-muted-foreground">
                   {event.location}
                 </span>

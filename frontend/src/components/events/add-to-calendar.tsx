@@ -6,15 +6,28 @@ import {
   type CalendarEventInput,
 } from "@/lib/add-to-calendar.ts";
 import { cn } from "@/lib/utils.ts";
-import type { EventStatus } from "@/types/api.ts";
+import type { EventPhase, EventStatus, ListingType } from "@/types/api.ts";
 
-/** Only events that have not been called off or finished can be saved. */
-export function canAddToCalendar(status: EventStatus): boolean {
+/** Listed events have no stored end time; the same two hour estimate is used. */
+const LISTED_DURATION_MS = 2 * 60 * 60 * 1000;
+
+/**
+ * A MANAGED event can be saved while it is open; a LISTED event only before it
+ * happens, because its end time is an estimate.
+ */
+export function canAddToCalendar(
+  status: EventStatus,
+  listingType: ListingType = "MANAGED",
+  phase: EventPhase = "UPCOMING",
+): boolean {
+  if (listingType === "LISTED") {
+    return phase === "UPCOMING";
+  }
   return status === "PUBLISHED" || status === "ONGOING";
 }
 
 type AddToCalendarProps = {
-  event: CalendarEventInput & { status: EventStatus };
+  event: CalendarEventInput & { status: EventStatus; listingType: ListingType; phase: EventPhase };
   /** A registered viewer gets a slightly stronger button. */
   registered?: boolean;
   /** Waitlisted viewers see the same button plus a caution line. */
@@ -29,11 +42,19 @@ export function AddToCalendar({
   waitlisted = false,
   compact = false,
 }: AddToCalendarProps) {
-  if (!canAddToCalendar(event.status)) {
+  if (!canAddToCalendar(event.status, event.listingType, event.phase)) {
     return null;
   }
 
-  const googleUrl = buildGoogleCalendarUrl(event, window.location.origin);
+  // The API stores an estimate for LISTED rows; the link uses the same rule.
+  const calendarEvent =
+    event.listingType === "LISTED"
+      ? {
+          ...event,
+          endTime: new Date(new Date(event.startTime).getTime() + LISTED_DURATION_MS).toISOString(),
+        }
+      : event;
+  const googleUrl = buildGoogleCalendarUrl(calendarEvent, window.location.origin);
   const buttonClass = registered ? "border-primary/40 text-primary" : undefined;
 
   return (
@@ -58,7 +79,7 @@ export function AddToCalendar({
         {compact ? null : (
           <button
             type="button"
-            onClick={() => downloadIcsFile(event, window.location.origin)}
+            onClick={() => downloadIcsFile(calendarEvent, window.location.origin)}
             className="inline-flex min-h-11 items-center rounded-control px-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             Tệp lịch (.ics)

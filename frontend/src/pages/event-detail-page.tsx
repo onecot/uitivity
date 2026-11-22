@@ -20,6 +20,7 @@ import {
   UserIcon,
 } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -36,6 +37,7 @@ import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import {
+  formatDate,
   formatDateTime,
   formatEventTime,
   formatPoints,
@@ -142,6 +144,7 @@ export default function EventDetailPage() {
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
+  const [posterFailed, setPosterFailed] = useState(false);
   useDocumentTitle(event?.name ?? "Chi tiết sự kiện");
 
   useEffect(() => {
@@ -296,6 +299,24 @@ export default function EventDetailPage() {
   }
 
   const action = deriveAction(event, ticket, authenticated, user);
+  const listed = event.listingType === "LISTED";
+  const partnerIsOrganizer = listed && event.organizer.name === "Doanh nghiệp đối tác";
+  const organizerLabel =
+    partnerIsOrganizer && event.partnerName ? event.partnerName : event.organizer.name;
+  const partnerLine =
+    listed && event.partnerName && !partnerIsOrganizer
+      ? `Phối hợp: ${event.partnerName}`
+      : null;
+  const sourceHost = (() => {
+    if (!event.sourceUrl) {
+      return null;
+    }
+    try {
+      return new URL(event.sourceUrl).hostname;
+    } catch {
+      return null;
+    }
+  })();
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-40 md:pb-32 lg:pb-0">
@@ -312,28 +333,36 @@ export default function EventDetailPage() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           <div className="relative overflow-hidden rounded-card border border-border">
-            <div className="aspect-[16/9] sm:aspect-[21/9]">
-              <EventCover
-                coverUrl={event.coverUrl}
-                name={event.name}
-                organizerName={event.organizer.name}
+            {listed && event.coverUrl && !posterFailed ? (
+              <img
+                src={event.coverUrl}
+                alt={`Ảnh bìa ${event.name}`}
+                loading="lazy"
+                className="block max-h-[480px] w-full bg-muted object-contain"
+                onError={() => setPosterFailed(true)}
               />
-            </div>
-            {event.status === "ONGOING" ? (
-              <span className="absolute left-3 top-3">
+            ) : (
+              <div className="aspect-[16/9] sm:aspect-[21/9]">
+                <EventCover
+                  coverUrl={listed ? null : event.coverUrl}
+                  name={event.name}
+                  organizerName={event.organizer.name}
+                />
+              </div>
+            )}
+            <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+              {listed ? <Badge variant="outline">Thông tin tham khảo</Badge> : null}
+              {listed && event.phase === "ENDED" ? (
+                <Badge variant="neutral">Đã diễn ra</Badge>
+              ) : null}
+              {event.status === "ONGOING" && (!listed || event.phase !== "ENDED") ? (
                 <Badge variant="success">Đang diễn ra</Badge>
-              </span>
-            ) : null}
-            {event.status === "DRAFT" ? (
-              <span className="absolute left-3 top-3">
-                <Badge variant="warning">Bản nháp</Badge>
-              </span>
-            ) : null}
-            {event.status === "CANCELLED" ? (
-              <span className="absolute left-3 top-3">
+              ) : null}
+              {event.status === "DRAFT" ? <Badge variant="warning">Bản nháp</Badge> : null}
+              {event.status === "CANCELLED" ? (
                 <Badge variant="destructive">Đã huỷ</Badge>
-              </span>
-            ) : null}
+              ) : null}
+            </div>
           </div>
 
           <div>
@@ -342,8 +371,11 @@ export default function EventDetailPage() {
             </h1>
             <p className="mt-2 text-sm text-muted-foreground">
               Tổ chức bởi{" "}
-              <span className="font-medium text-foreground">{event.organizer.name}</span>
+              <span className="font-medium text-foreground">{organizerLabel}</span>
             </p>
+            {partnerLine ? (
+              <p className="mt-1 text-sm text-muted-foreground">{partnerLine}</p>
+            ) : null}
           </div>
 
           <dl className="grid gap-4 rounded-card border border-border bg-card p-5 sm:grid-cols-2">
@@ -352,8 +384,13 @@ export default function EventDetailPage() {
               <div>
                 <dt className="text-xs text-muted-foreground">Thời gian</dt>
                 <dd className="mt-0.5 text-sm text-foreground">
-                  {formatEventTime(event.startTime, event.endTime)}
+                  {listed
+                    ? formatDateTime(event.startTime)
+                    : formatEventTime(event.startTime, event.endTime)}
                 </dd>
+                {listed && event.phase === "ENDED" ? (
+                  <dd className="mt-0.5 text-sm text-muted-foreground">Sự kiện đã diễn ra</dd>
+                ) : null}
               </div>
             </div>
 
@@ -375,44 +412,82 @@ export default function EventDetailPage() {
               </div>
             ) : null}
 
-            <div className="flex gap-3">
-              <TicketIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <div>
-                <dt className="text-xs text-muted-foreground">Hạn đăng ký</dt>
-                <dd className="mt-0.5 text-sm text-foreground">
-                  {formatDateTime(event.registrationDeadline)}
-                </dd>
+            {!listed ? (
+              <div className="flex gap-3">
+                <TicketIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <dt className="text-xs text-muted-foreground">Hạn đăng ký</dt>
+                  <dd className="mt-0.5 text-sm text-foreground">
+                    {formatDateTime(event.registrationDeadline)}
+                  </dd>
+                </div>
               </div>
-            </div>
+            ) : null}
 
-            <div className="flex gap-3">
-              <AwardIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <div>
-                <dt className="text-xs text-muted-foreground">{school.labels.trainingPoints}</dt>
-                <dd className="mt-0.5 text-sm text-foreground">
-                  {event.trainingPoints > 0 ? formatPoints(event.trainingPoints) : "Không có"}
-                </dd>
+            {!listed ? (
+              <div className="flex gap-3">
+                <AwardIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <dt className="text-xs text-muted-foreground">{school.labels.trainingPoints}</dt>
+                  <dd className="mt-0.5 text-sm text-foreground">
+                    {event.trainingPoints && event.trainingPoints > 0
+                      ? formatPoints(event.trainingPoints)
+                      : "Không có"}
+                  </dd>
+                </div>
               </div>
-            </div>
+            ) : null}
 
-            <div className="flex gap-3">
-              <UserIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
-              <div>
-                <dt className="text-xs text-muted-foreground">Chỗ ngồi</dt>
-                <dd className="mt-0.5 text-sm text-foreground">
-                  {formatSeats(event.seatsLeft, event.isFull)} ·{" "}
-                  {event.registeredCount}/{event.capacity} đã đăng ký
-                  {event.waitlistCount > 0 ? ` · ${event.waitlistCount} người chờ` : ""}
-                </dd>
+            {!listed ? (
+              <div className="flex gap-3">
+                <UserIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <dt className="text-xs text-muted-foreground">Chỗ ngồi</dt>
+                  <dd className="mt-0.5 text-sm text-foreground">
+                    {formatSeats(event.seatsLeft ?? 0, event.isFull ?? false)} ·{" "}
+                    {event.registeredCount ?? 0}/{event.capacity} đã đăng ký
+                    {(event.waitlistCount ?? 0) > 0 ? ` · ${event.waitlistCount} người chờ` : ""}
+                  </dd>
+                </div>
               </div>
-            </div>
+            ) : null}
+
+            {listed && event.sourceUrl ? (
+              <div className="flex gap-3 sm:col-span-2">
+                <CalendarIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">Nguồn</dt>
+                  <dd className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    <a
+                      href={event.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {sourceHost ?? "Bài thông báo gốc"}
+                    </a>
+                    {event.sourceCheckedAt ? (
+                      <span className="text-meta text-muted-foreground">
+                        Cập nhật lần cuối: {formatDate(event.sourceCheckedAt)}
+                      </span>
+                    ) : null}
+                  </dd>
+                </div>
+              </div>
+            ) : null}
           </dl>
 
           <AddToCalendar
             event={event}
-            registered={ticket?.status === "REGISTERED"}
-            waitlisted={ticket?.status === "WAITLISTED"}
+            registered={!listed && ticket?.status === "REGISTERED"}
+            waitlisted={!listed && ticket?.status === "WAITLISTED"}
           />
+
+          {listed ? (
+            <div className="lg:hidden">
+              <ListedPanel event={event} />
+            </div>
+          ) : null}
 
           <section className="rounded-card border border-border bg-card p-5">
             <h2 className="text-sm font-semibold text-foreground">Giới thiệu</h2>
@@ -420,35 +495,47 @@ export default function EventDetailPage() {
               {event.description ?? "Ban tổ chức chưa thêm mô tả cho sự kiện này."}
             </p>
           </section>
+
+          {listed ? (
+            <p className="rounded-card border border-dashed border-border bg-muted p-4 text-meta text-muted-foreground">
+              {school.listedDisclaimer}
+            </p>
+          ) : null}
         </div>
 
         <aside className="hidden lg:block">
           <div className="sticky top-24">
-            <RegistrationPanel
-              event={event}
-              action={action}
-              busy={busy}
-              onRegister={handleRegister}
-              onCancel={() => setCancelOpen(true)}
-              onLogin={() =>
-                navigate("/login", { state: { from: location.pathname } })
-              }
-            />
+            {listed ? (
+              <ListedPanel event={event} />
+            ) : (
+              <RegistrationPanel
+                event={event}
+                action={action}
+                busy={busy}
+                onRegister={handleRegister}
+                onCancel={() => setCancelOpen(true)}
+                onLogin={() =>
+                  navigate("/login", { state: { from: location.pathname } })
+                }
+              />
+            )}
           </div>
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
-        <RegistrationPanel
-          compact
-          event={event}
-          action={action}
-          busy={busy}
-          onRegister={handleRegister}
-          onCancel={() => setCancelOpen(true)}
-          onLogin={() => navigate("/login", { state: { from: location.pathname } })}
-        />
-      </div>
+      {listed ? null : (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
+          <RegistrationPanel
+            compact
+            event={event}
+            action={action}
+            busy={busy}
+            onRegister={handleRegister}
+            onCancel={() => setCancelOpen(true)}
+            onLogin={() => navigate("/login", { state: { from: location.pathname } })}
+          />
+        </div>
+      )}
 
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent>
@@ -472,5 +559,47 @@ export default function EventDetailPage() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+/**
+ * Actions for a LISTED event: registration happens on the official page, never
+ * inside UITivity, so there is no ticket, waitlist, seat count or points here.
+ */
+function ListedPanel({ event }: { event: ApiEvent }) {
+  const canRegister = event.phase !== "ENDED" && Boolean(event.registrationUrl);
+
+  return (
+    <Card>
+      <CardContent className="space-y-3 p-5">
+        <p className="text-sm text-muted-foreground">
+          Thông tin tham khảo từ thông báo công khai; việc đăng ký do đơn vị tổ chức quản lý.
+        </p>
+
+        {canRegister ? (
+          <Button asChild className="w-full">
+            <a
+              href={event.registrationUrl ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Đăng ký tại trang chính thức
+            </a>
+          </Button>
+        ) : null}
+
+        {event.sourceUrl ? (
+          <Button asChild variant="secondary" className="w-full">
+            <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer">
+              Xem bài thông báo gốc
+            </a>
+          </Button>
+        ) : null}
+
+        {event.phase === "ENDED" ? (
+          <p className="text-meta text-muted-foreground">Sự kiện đã diễn ra.</p>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }

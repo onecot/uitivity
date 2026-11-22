@@ -16,6 +16,9 @@ export const school = {
   emailDomain: "uit.edu.vn",
   emailPlaceholder: "ban@uit.edu.vn",
   course: "CSBU109",
+  // Shown on every LISTED event (curated public announcement).
+  listedDisclaimer:
+    "Thông tin tham khảo từ thông báo công khai; vui lòng xác nhận tại nguồn. UITivity là đồ án môn học, không phải kênh thông tin chính thức của nhà trường.",
   footer: "UITivity · Trường Đại học Công nghệ Thông tin",
 } as const;
 

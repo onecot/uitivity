@@ -2,16 +2,27 @@ import { Link } from "react-router-dom";
 import { CalendarIcon, MapPinIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
-import { formatEventTime, formatPoints, formatSeats } from "@/lib/format.ts";
+import { formatDateTime, formatEventTime, formatPoints, formatSeats } from "@/lib/format.ts";
+import { cn } from "@/lib/utils.ts";
 import type { ApiEvent } from "@/types/api.ts";
 
-/** The whole card is the link to the detail screen. */
+/**
+ * One card in the events grid. MANAGED events take registrations in UITivity;
+ * LISTED events are curated public announcements, so they show no seat count and
+ * carry the "Thông tin tham khảo" label instead.
+ */
 export function EventCard({ event }: { event: ApiEvent }) {
+  const listed = event.listingType === "LISTED";
+  const ended = event.phase === "ENDED";
+
   return (
     <Link
       to={`/events/${event.id}`}
-      aria-label={`Xem chi tiết ${event.name}`}
-      className="group block overflow-hidden rounded-card border border-border bg-card transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      aria-label={`Xem chi tiết ${event.name}${listed ? " (thông tin tham khảo)" : ""}`}
+      className={cn(
+        "group block overflow-hidden rounded-card border border-border bg-card transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        ended && "opacity-80",
+      )}
     >
       <div className="relative aspect-[16/9] overflow-hidden">
         <EventCover
@@ -19,17 +30,19 @@ export function EventCard({ event }: { event: ApiEvent }) {
           name={event.name}
           organizerName={event.organizer.name}
         />
-        {event.status === "ONGOING" ? (
-          <span className="absolute left-3 top-3">
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {listed ? <Badge variant="outline">Thông tin tham khảo</Badge> : null}
+          {ended ? <Badge variant="neutral">Đã diễn ra</Badge> : null}
+          {event.status === "ONGOING" && !ended ? (
             <Badge variant="success">Đang diễn ra</Badge>
-          </span>
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       <div className="space-y-3 p-5">
         <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
           <CalendarIcon className="size-4 shrink-0" />
-          {formatEventTime(event.startTime, event.endTime)}
+          {listed ? formatDateTime(event.startTime) : formatEventTime(event.startTime, event.endTime)}
         </p>
 
         <div>
@@ -46,12 +59,15 @@ export function EventCard({ event }: { event: ApiEvent }) {
           <Badge variant="outline" className="max-w-48 truncate">
             {event.organizer.name}
           </Badge>
-          {event.trainingPoints > 0 ? (
+          {listed ? null : <Badge variant="primary">Đăng ký trên UITivity</Badge>}
+          {!listed && event.trainingPoints !== null && event.trainingPoints > 0 ? (
             <Badge variant="primary">{formatPoints(event.trainingPoints)}</Badge>
           ) : null}
-          <Badge variant={event.isFull ? "warning" : "success"}>
-            {formatSeats(event.seatsLeft, event.isFull)}
-          </Badge>
+          {!listed && event.isFull !== null && event.seatsLeft !== null ? (
+            <Badge variant={event.isFull ? "warning" : "success"}>
+              {formatSeats(event.seatsLeft, event.isFull)}
+            </Badge>
+          ) : null}
         </div>
       </div>
     </Link>
