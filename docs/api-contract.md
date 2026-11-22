@@ -243,17 +243,41 @@ gọi CLB B trả `403 FORBIDDEN`.
 | POST | `/api/events/:id/cancel` | organizer/ADMIN | → `CANCELLED` |
 | GET | `/api/events/:id/stats` | [CUT: out of scope for this delivery] organizer | Số liệu dashboard (§3.6) |
 
-`GET /api/events?search=&status=PUBLISHED&clubId=3&from=&to=&mine=&page=&limit=&sort=`
+`GET /api/events?search=&timeframe=upcoming|past|all&page=&limit=`
+
+- `timeframe` defaults to `all` (the historical behaviour). `upcoming` keeps events
+  whose end time is still in the future, `past` keeps finished events and sorts
+  them newest first, `all` sorts by start time ascending.
+- The list mixes the two kinds of event: `MANAGED` (registration and tickets run
+  inside UITivity) and `LISTED` (a curated link to a public announcement).
 
 ```jsonc
 { "data": [ { "id": 10, "name": "Workshop Git", "status": "PUBLISHED",
+              "listingType": "MANAGED", "phase": "UPCOMING",
               "organizer": { "type": "CLUB", "id": 3, "name": "CLB Lập trình UIT" },
               "startTime": "…", "endTime": "…", "location": "…",
               "trainingPoints": 5, "capacity": 100,
               "registeredCount": 87, "seatsLeft": 13, "isFull": false,
-              "coverUrl": "…" } ],
+              "coverUrl": "…",
+              "sourceUrl": null, "registrationUrl": null, "partnerName": null,
+              "sourceChannel": null, "sourceCheckedAt": null },
+            { "id": 31, "name": "GS. Stefan Fischer: Agentic AI", "status": "PUBLISHED",
+              "listingType": "LISTED", "phase": "ENDED",
+              "organizer": { "type": "DEPARTMENT", "id": 6, "name": "Khoa Khoa học Máy tính" },
+              "trainingPoints": null, "registeredCount": null, "seatsLeft": null,
+              "isFull": null, "waitlistCount": null,
+              "sourceUrl": "https://forum.uit.edu.vn/t/…", "sourceChannel": "STUDENT_FORUM",
+              "registrationUrl": "https://forms.gle/…", "partnerName": null,
+              "sourceCheckedAt": "2026-11-22T03:00:00.000Z" } ],
   "meta": { "page": 1, "limit": 20, "total": 17, "totalPages": 1 } }
 ```
+
+- `phase` is derived from `startTime`/`endTime` (`UPCOMING`, `ONGOING`, `ENDED`),
+  so a LISTED event needs no status transition job. `status` still describes the
+  record itself and stays `PUBLISHED`.
+- For `LISTED` rows the booking columns are `null`: `trainingPoints`,
+  `registeredCount`, `waitlistCount`, `seatsLeft`, `isFull`. There is no ticket,
+  no check-in and no training point.
 
 `GET /api/events/:id`
 
@@ -509,6 +533,9 @@ statistics. Department management remains reference material for a later slice.
 | 404 | `INVALID_QR_TOKEN` | Scanner: red banner, vibrate |
 | 409 | `ALREADY_CHECKED_IN`, `REGISTRATION_CANCELLED`, `REGISTRATION_WAITLISTED`, `EVENT_CANCELLED` | Scanner: red banner, vibrate |
 | 422 | `STUDENT_PROFILE_MISSING` | Show "attendee has no student profile" |
+| 409 | `EVENT_NOT_REGISTRABLE` | LISTED event: the button becomes "Đăng ký tại trang chính thức" |
+| 409 | `EVENT_NOT_CHECKABLE` | LISTED event scanned: it never had a ticket, no point is written |
+| 409 | `EVENT_NOT_MANAGED` | LISTED event sent to an organizer endpoint (edit/publish/cancel) |
 | 429 | `RATE_LIMITED` | Reserved for deferred/deployment rate limiting; not implemented by the API yet |
 | 500 | `INTERNAL_ERROR` | Error boundary / toast chung |
 
