@@ -260,3 +260,52 @@ export type JoinClubResponse = {
 export type LeaveClubResponse = {
   data: { status: MemberStatus; leftAt: string | null };
 };
+
+export type AdminClub = {
+  id: number;
+  name: string;
+  description: string | null;
+  logoUrl: string | null;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+  memberCount: number;
+};
+
+export type AdminDepartment = {
+  id: number;
+  name: string;
+  staff: Array<{
+    user: { id: number; name: string; email: string; role: "STUDENT" | "STAFF" | "ADMIN" };
+  }>;
+};
+
+export type AdminEventRow = {
+  id: number;
+  name: string;
+  status: EventStatus;
+  listingType: ListingType;
+  startTime: string;
+  endTime: string | null;
+  capacity: number | null;
+  organizer: { type: "CLUB" | "DEPARTMENT" | "USER"; name: string };
+  registeredCount: number;
+};
+
+export type AdminUser = {
+  id: number;
+  name: string;
+  email: string;
+  phone: string | null;
+  role: "STUDENT" | "STAFF" | "ADMIN";
+  createdAt: string;
+  studentProfile: {
+    studentId: string;
+    className: string | null;
+    department: { id: number; name: string } | null;
+  } | null;
+};
+
+export type AdminListResponse<T> = {
+  data: T[];
+  meta: PaginationMeta;
+};

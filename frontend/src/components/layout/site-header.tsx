@@ -34,6 +34,7 @@ export type NavItem = {
   end?: boolean;
   requiresAuth?: boolean;
   requiresManager?: boolean;
+  requiresAdmin?: boolean;
 };
 
 /** One navigation list for every screen: landing, app and auth pages. */
@@ -57,10 +58,25 @@ export const NAV_ITEMS: NavItem[] = [
     requiresAuth: true,
     requiresManager: true,
   },
+  {
+    to: "/admin",
+    label: "Quản trị",
+    shortLabel: "Quản trị",
+    icon: ShieldIcon,
+    requiresAuth: true,
+    requiresAdmin: true,
+  },
 ];
 
-export function visibleItems(authenticated: boolean, canManage: boolean): NavItem[] {
+export function visibleItems(
+  authenticated: boolean,
+  canManage: boolean,
+  isAdmin = false,
+): NavItem[] {
   return NAV_ITEMS.filter((item) => {
+    if (item.requiresAdmin && !isAdmin) {
+      return false;
+    }
     if (item.requiresManager && !canManage) {
       return false;
     }

@@ -4,6 +4,7 @@ import { PageLoader } from "@/components/common/loaders.tsx";
 import {
   AppLayout,
   GuestOnly,
+  RequireAdmin,
   RequireAuth,
   RequireManager,
 } from "@/components/layout/app-layout.tsx";
@@ -18,6 +19,7 @@ const ClubDetailPage = lazy(() => import("@/pages/club-detail-page.tsx"));
 const EventDetailPage = lazy(() => import("@/pages/event-detail-page.tsx"));
 const EventFormPage = lazy(() => import("@/pages/event-form-page.tsx"));
 const LoginPage = lazy(() => import("@/pages/login-page.tsx"));
+const AdminPage = lazy(() => import("@/pages/admin-page.tsx"));
 const ManageEventsPage = lazy(() => import("@/pages/manage-events-page.tsx"));
 const NotFoundPage = lazy(() => import("@/pages/not-found-page.tsx"));
 const PointsPage = lazy(() => import("@/pages/points-page.tsx"));
@@ -87,6 +89,14 @@ export default function App() {
                 <RequireManager>
                   <ManageEventsPage />
                 </RequireManager>
+              }
+            />
+            <Route
+              path="admin/*"
+              element={
+                <RequireAdmin>
+                  <AdminPage />
+                </RequireAdmin>
               }
             />
             <Route

@@ -10,9 +10,9 @@ import { cn } from "@/lib/utils.ts";
 
 /** Bottom tab bar, shown below `md` because students use phones at the door. */
 function BottomNav() {
-  const { status, canManage } = useAuth();
+  const { status, canManage, user } = useAuth();
   const authenticated = status === "authenticated";
-  const items = visibleItems(authenticated, canManage);
+  const items = visibleItems(authenticated, canManage, user?.role === "ADMIN");
   const totalItems = items.length + (authenticated ? 0 : 1);
   const gridClass =
     totalItems >= 6
@@ -107,7 +107,7 @@ export function RequireAuth({ children }: { children: ReactNode }) {
 }
 
 export function RequireManager({ children }: { children: ReactNode }) {
-  const { status, canManage } = useAuth();
+  const { status, canManage, user } = useAuth();
   const location = useLocation();
 
   if (status === "loading") {
@@ -116,7 +116,24 @@ export function RequireManager({ children }: { children: ReactNode }) {
   if (status === "anonymous") {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }
-  if (!canManage) {
+  // The admin console manages every event, so it passes this guard too.
+  if (!canManage && user?.role !== "ADMIN") {
+    return <AccessDeniedPage />;
+  }
+  return <>{children}</>;
+}
+
+export function RequireAdmin({ children }: { children: ReactNode }) {
+  const { status, user } = useAuth();
+  const location = useLocation();
+
+  if (status === "loading") {
+    return <PageLoader label="Đang kiểm tra quyền truy cập…" />;
+  }
+  if (status === "anonymous") {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+  if (user?.role !== "ADMIN") {
     return <AccessDeniedPage />;
   }
   return <>{children}</>;
