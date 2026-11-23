@@ -12,6 +12,8 @@ export const school = {
     department: "Khoa",
     className: "Lớp",
     trainingPoints: "Điểm rèn luyện",
+    // Organizer value for a listed event published by an outside organisation.
+    externalPartnerUnit: "Đối tác bên ngoài",
   },
   emailDomain: "uit.edu.vn",
   emailPlaceholder: "ban@uit.edu.vn",

@@ -301,7 +301,7 @@ export default function EventDetailPage() {
 
   const action = deriveAction(event, ticket, authenticated, user);
   const listed = event.listingType === "LISTED";
-  const partnerIsOrganizer = listed && event.organizer.name === "Doanh nghiệp đối tác";
+  const partnerIsOrganizer = listed && event.organizer.name === school.labels.externalPartnerUnit;
   const organizerLabel =
     partnerIsOrganizer && event.partnerName ? event.partnerName : event.organizer.name;
   const partnerLine =
