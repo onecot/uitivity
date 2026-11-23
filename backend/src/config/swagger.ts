@@ -492,7 +492,7 @@ export const openApiSpec: Record<string, unknown> = {
             in: "query",
             schema: { type: "string", enum: ["upcoming", "past", "all"], default: "all" },
             description:
-              "upcoming = not finished yet, past = already finished (newest first), all = the historical behaviour.",
+              "upcoming = not finished yet, past = already finished (newest first), all = the historical behaviour. A finished event stays visible whatever its status (ENDED or PUBLISHED).",
           },
           { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
           {
@@ -829,7 +829,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Events"],
         summary: "List public events",
         description:
-          "Returns PUBLISHED and ONGOING events, MANAGED and LISTED alike, sorted by start time (newest first when timeframe=past). DRAFT and CANCELLED events are never listed publicly.",
+          "Returns PUBLISHED, ONGOING and ENDED events, MANAGED and LISTED alike. time is the single source of truth: upcoming = not finished, past = finished (sorted by end time, newest first), all = both, by start time. DRAFT and CANCELLED events are never listed publicly.",
         operationId: "listEvents",
         parameters: [
           { name: "search", in: "query", schema: { type: "string", maxLength: 191 } },

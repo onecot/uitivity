@@ -340,3 +340,71 @@ describe("event state transitions", () => {
     expect(publicCancelled.status).toBe(404);
   });
 });
+
+describe("GET /api/v1/events timeframes", () => {
+  it("keeps a finished event in past whether its status is ENDED or PUBLISHED", async () => {
+    const club = await createTestClub();
+    const organizer = await createClubOrganizer(club.id);
+    const pastStart = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    const pastEnd = new Date(pastStart.getTime() + 2 * 60 * 60 * 1000);
+    const base = {
+      organizerId: organizer.id,
+      location: "Test Location",
+      capacity: 10,
+      trainingPoints: 0,
+      startTime: pastStart,
+      endTime: pastEnd,
+      registrationDeadline: new Date(pastStart.getTime() - 24 * 60 * 60 * 1000),
+    };
+
+    await prisma.event.create({
+      data: { ...base, name: `${TEST_EVENT_PREFIX}ended-status`, status: "ENDED" },
+    });
+    await prisma.event.create({
+      data: { ...base, name: `${TEST_EVENT_PREFIX}published-past`, status: "PUBLISHED" },
+    });
+    await prisma.event.create({
+      data: { ...base, name: `${TEST_EVENT_PREFIX}draft-past`, status: "DRAFT" },
+    });
+    await prisma.event.create({
+      data: { ...base, name: `${TEST_EVENT_PREFIX}cancelled-past`, status: "CANCELLED" },
+    });
+
+    const past = await request(app).get(api("/events?timeframe=past&limit=100"));
+    const pastNames = past.body.data.map((event: { name: string }) => event.name);
+    expect(pastNames).toContain(`${TEST_EVENT_PREFIX}ended-status`);
+    expect(pastNames).toContain(`${TEST_EVENT_PREFIX}published-past`);
+    expect(pastNames).not.toContain(`${TEST_EVENT_PREFIX}draft-past`);
+    expect(pastNames).not.toContain(`${TEST_EVENT_PREFIX}cancelled-past`);
+
+    const upcoming = await request(app).get(api("/events?timeframe=upcoming&limit=100"));
+    const upcomingNames = upcoming.body.data.map((event: { name: string }) => event.name);
+    expect(upcomingNames).not.toContain(`${TEST_EVENT_PREFIX}ended-status`);
+    expect(upcomingNames).not.toContain(`${TEST_EVENT_PREFIX}published-past`);
+  });
+
+  it("judges an event without an end time by the same estimate as phase", async () => {
+    const club = await createTestClub();
+    const organizer = await createClubOrganizer(club.id);
+    const longAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+
+    await prisma.event.create({
+      data: {
+        name: `${TEST_EVENT_PREFIX}open-end`,
+        organizerId: organizer.id,
+        status: "PUBLISHED",
+        location: "Test Location",
+        capacity: null,
+        trainingPoints: 0,
+        startTime: longAgo,
+        endTime: null,
+        registrationDeadline: new Date(longAgo.getTime() - 60 * 60 * 1000),
+      },
+    });
+
+    const past = await request(app).get(api("/events?timeframe=past&limit=100"));
+    expect(past.body.data.map((event: { name: string }) => event.name)).toContain(
+      `${TEST_EVENT_PREFIX}open-end`,
+    );
+  });
+});

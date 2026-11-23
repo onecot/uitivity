@@ -245,9 +245,12 @@ gọi CLB B trả `403 FORBIDDEN`.
 
 `GET /api/events?search=&timeframe=upcoming|past|all&page=&limit=`
 
-- `timeframe` defaults to `all` (the historical behaviour). `upcoming` keeps events
-  whose end time is still in the future, `past` keeps finished events and sorts
-  them newest first, `all` sorts by start time ascending.
+- `timeframe` defaults to `all` (the historical behaviour). Time is the single
+  source of truth: `upcoming` keeps events whose end time is still ahead, `past`
+  keeps finished events and sorts them by end time (newest first), `all` sorts by
+  start time. A finished event stays visible whether its status is `ENDED` or
+  `PUBLISHED`; only `DRAFT` and `CANCELLED` are hidden. An event without an end
+  time uses the same two hour estimate as `phase`.
 - The list mixes the two kinds of event: `MANAGED` (registration and tickets run
   inside UITivity) and `LISTED` (a curated link to a public announcement).
 
