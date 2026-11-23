@@ -45,6 +45,12 @@ export type ListingType = "MANAGED" | "LISTED";
 export type EventPhase = "UPCOMING" | "ONGOING" | "ENDED";
 export type SourceChannel = "OFFICIAL_SITE" | "STUDENT_FORUM" | "FACEBOOK_MANUAL";
 
+export type EventTag = {
+  id: number;
+  name: string;
+  slug: string;
+};
+
 export type ApiEvent = {
   id: number;
   name: string;
@@ -74,6 +80,7 @@ export type ApiEvent = {
   partnerName: string | null;
   sourceChannel: SourceChannel | null;
   sourceCheckedAt: string | null;
+  tags: EventTag[];
 };
 
 export type PaginationMeta = {
@@ -182,9 +189,93 @@ export type MyOrganizersResponse = {
   data: MyOrganizer[];
 };
 
+export type EventChange = {
+  type: "CANCELLED" | "RESCHEDULED";
+  oldStart: string | null;
+  newStart: string | null;
+  oldEnd: string | null;
+  newEnd: string | null;
+  oldLocation: string | null;
+  newLocation: string | null;
+  createdAt: string;
+};
+
 export type EventDetailResponse = {
-  data: ApiEvent;
+  data: ApiEvent & { changes: EventChange[] };
   viewer: { canManage: boolean } | null;
+};
+
+export type TopicTag = EventTag & { eventCount: number; sortOrder?: number };
+
+export type TopicTagsResponse = {
+  data: TopicTag[];
+};
+
+export type FollowedUnit = { id: number; name: string };
+
+export type Follows = {
+  tags: EventTag[];
+  clubs: FollowedUnit[];
+  departments: FollowedUnit[];
+};
+
+export type FollowsResponse = {
+  data: Follows;
+};
+
+export type UnitListResponse = {
+  data: FollowedUnit[];
+};
+
+export type NotificationSettings = {
+  reminderHoursBefore: number;
+  reminderRepeats: number;
+  notifyNewEvents: boolean;
+  notifyChanges: boolean;
+  notificationsSeenAt: string | null;
+};
+
+export type NotificationSettingsResponse = {
+  data: NotificationSettings;
+};
+
+export type NewEventNotification = {
+  id: number;
+  name: string;
+  startTime: string;
+  endTime: string | null;
+  location: string;
+  createdAt: string;
+  organizer: { club: { name: string } | null; department: { name: string } | null };
+};
+
+export type ChangeNotification = EventChange & {
+  id: number;
+  event: { id: number; name: string };
+};
+
+export type ReminderNotification = {
+  registrationId: number;
+  reminderNumber: number;
+  dueAt: string;
+  startsInMs: number;
+  event: { id: number; name: string; startTime: string; endTime: string | null; location: string };
+};
+
+export type NotificationFeed = {
+  newEvents: NewEventNotification[];
+  changes: ChangeNotification[];
+  reminders: ReminderNotification[];
+  unreadCount: number;
+  seenAt: string | null;
+  settings: Pick<
+    NotificationSettings,
+    "reminderHoursBefore" | "reminderRepeats" | "notifyNewEvents" | "notifyChanges"
+  >;
+};
+
+export type NotificationFeedResponse = {
+  data: NotificationFeed;
 };
 
 export type RegistrationTicket = {
@@ -286,6 +377,7 @@ export type AdminEventRow = {
   listingType: ListingType;
   startTime: string;
   endTime: string | null;
+  location: string;
   capacity: number | null;
   organizer: { type: "CLUB" | "DEPARTMENT" | "USER"; name: string };
   registeredCount: number;

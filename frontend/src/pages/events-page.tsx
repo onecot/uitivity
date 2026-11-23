@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
@@ -17,7 +17,13 @@ import { api } from "@/lib/api.ts";
 import { currentMonth, monthKey, parseMonthKey, type YearMonth } from "@/lib/calendar.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
-import type { ApiEvent, ListEventsResponse, PaginationMeta } from "@/types/api.ts";
+import type {
+  ApiEvent,
+  ListEventsResponse,
+  PaginationMeta,
+  TopicTag,
+  TopicTagsResponse,
+} from "@/types/api.ts";
 
 // The calendar ships as its own chunk; the list view never downloads it.
 const CalendarView = lazy(() => import("@/components/calendar/calendar-view.tsx"));
@@ -38,12 +44,23 @@ export default function EventsPage() {
   const timeframe: "upcoming" | "past" | "all" =
     timeframeParam === "past" ? "past" : timeframeParam === "all" ? "all" : "upcoming";
   const month = parseMonthKey(searchParams.get("month"), currentMonth());
+  const activeTag = searchParams.get("tag");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(PAGE_SIZES[0]);
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [reloadToken, setReloadToken] = useState(0);
   const [state, setState] = useState<EventsState>({ status: "loading" });
+  const [tags, setTags] = useState<TopicTag[]>([]);
+
+  // Topics change rarely; they are fetched once for the chip row.
+  useEffect(() => {
+    const controller = new AbortController();
+    api<TopicTagsResponse>("/tags", { signal: controller.signal })
+      .then((response) => setTags(response.data))
+      .catch(() => setTags([]));
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (view !== "list") {
@@ -58,6 +75,9 @@ export default function EventsPage() {
     });
     if (search) {
       params.set("search", search);
+    }
+    if (activeTag) {
+      params.set("tag", activeTag);
     }
 
     setState({ status: "loading" });
@@ -74,7 +94,7 @@ export default function EventsPage() {
       });
 
     return () => controller.abort();
-  }, [page, limit, search, reloadToken, view, timeframe]);
+  }, [page, limit, search, reloadToken, view, timeframe, activeTag]);
 
   function changeView(next: "list" | "calendar") {
     const params = new URLSearchParams(searchParams);
@@ -99,6 +119,17 @@ export default function EventsPage() {
       params.set("timeframe", next);
     }
 
+    setPage(1);
+    setSearchParams(params);
+  }
+
+  function changeTag(next: string | null) {
+    const params = new URLSearchParams(searchParams);
+    if (next) {
+      params.set("tag", next);
+    } else {
+      params.delete("tag");
+    }
     setPage(1);
     setSearchParams(params);
   }
@@ -175,6 +206,33 @@ export default function EventsPage() {
         </Suspense>
       ) : (
         <>
+          <div role="group" className="flex flex-wrap items-center gap-2" aria-label="Lọc theo chủ đề">
+            <Button
+              variant={activeTag ? "secondary" : "default"}
+              size="sm"
+              className="h-11 px-3"
+              aria-pressed={!activeTag}
+              onClick={() => changeTag(null)}
+            >
+              Tất cả
+            </Button>
+            {tags.map((tag) => (
+              <Button
+                key={tag.id}
+                variant={activeTag === tag.slug ? "default" : "secondary"}
+                size="sm"
+                className="h-11 px-3"
+                aria-pressed={activeTag === tag.slug}
+                onClick={() => changeTag(tag.slug)}
+              >
+                {tag.name}
+              </Button>
+            ))}
+            <Button asChild variant="ghost" size="sm" className="h-11 px-3">
+              <Link to="/topics">＋ Chủ đề</Link>
+            </Button>
+          </div>
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
           <Input
@@ -232,7 +290,9 @@ export default function EventsPage() {
         <EmptyState
           icon={<CalendarIcon className="size-5" />}
           title={
-            search
+            activeTag
+              ? "Chưa có sự kiện cho chủ đề này"
+              : search
               ? "Không tìm thấy sự kiện phù hợp"
               : timeframe === "past"
                 ? "Chưa có sự kiện nào đã diễn ra"
@@ -241,12 +301,18 @@ export default function EventsPage() {
                   : "Chưa có sự kiện nào sắp diễn ra"
           }
           description={
-            search
-              ? `Không có sự kiện nào khớp với “${search}”. Thử từ khoá khác nhé.`
-              : "Khi các câu lạc bộ mở đăng ký, sự kiện sẽ xuất hiện ở đây."
+            activeTag
+              ? "Chủ đề này chưa có sự kiện trong khoảng thời gian đang chọn. Thử tab khác hoặc bỏ lọc."
+              : search
+                ? `Không có sự kiện nào khớp với “${search}”. Thử từ khoá khác nhé.`
+                : "Khi các câu lạc bộ mở đăng ký, sự kiện sẽ xuất hiện ở đây."
           }
           action={
-            search ? (
+            activeTag ? (
+              <Button variant="secondary" onClick={() => changeTag(null)}>
+                Bỏ lọc chủ đề
+              </Button>
+            ) : search ? (
               <Button variant="secondary" onClick={clearSearch}>
                 Xoá tìm kiếm
               </Button>

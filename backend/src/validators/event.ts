@@ -19,6 +19,8 @@ const eventFields = {
   // Null or omitted means "no seat limit"; no waitlist is used in that case.
   capacity: z.number().int().positive("Capacity must be positive").nullable().optional(),
   registrationDeadline: isoDateSchema,
+  // Curated topics, at most three.
+  tagIds: z.array(z.number().int().positive()).max(3).optional(),
 };
 
 function validateDateOrder(
@@ -78,6 +80,7 @@ export const listEventsQuerySchema = paginationQuerySchema
     search: z.string().trim().min(1).max(191).optional(),
     // "all" keeps the historical behaviour of GET /events.
     timeframe: z.enum(["upcoming", "past", "all"]).default("all"),
+    tag: z.string().trim().min(1).max(60).optional(),
   })
   .strict();
 
@@ -85,3 +88,13 @@ export type EventCreateInput = z.infer<typeof eventCreateSchema>;
 export type EventUpdateInput = z.infer<typeof eventUpdateSchema>;
 export type EventIdParams = z.infer<typeof eventIdParamsSchema>;
 export type ListEventsQuery = z.infer<typeof listEventsQuerySchema>;
+
+export const eventRescheduleSchema = z
+  .object({
+    startTime: isoDateSchema,
+    endTime: isoDateSchema.nullable().optional(),
+    location: z.string().trim().min(1).max(191).optional(),
+  })
+  .strict();
+
+export type EventRescheduleInput = z.infer<typeof eventRescheduleSchema>;

@@ -27,6 +27,14 @@ export const openApiSpec: Record<string, unknown> = {
       name: "Training points",
       description: "Per-semester training point totals and history",
     },
+    {
+      name: "Topics",
+      description: "Curated seminar topics and per-user follows (topics, clubs, departments)",
+    },
+    {
+      name: "Notifications",
+      description: "Derived in-app notification feed and reminder settings",
+    },
   ],
   paths: {
     "/admin/clubs": {
@@ -833,6 +841,12 @@ export const openApiSpec: Record<string, unknown> = {
         operationId: "listEvents",
         parameters: [
           { name: "search", in: "query", schema: { type: "string", maxLength: 191 } },
+          {
+            name: "tag",
+            in: "query",
+            schema: { type: "string", example: "ai-data" },
+            description: "Topic slug. An unknown slug returns an empty list.",
+          },
           { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
           {
             name: "limit",
@@ -1338,6 +1352,357 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/events/{id}/reschedule": {
+      post: {
+        tags: ["Events"],
+        summary: "Move a published event",
+        description:
+          "Allowed for the event's manager or an ADMIN, only before the event starts. Registrations, tickets and seats are kept. The old and new schedule is written to event_changes, which the detail page banner and the notification feed read.",
+        operationId: "rescheduleEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["startTime"],
+                properties: {
+                  startTime: { type: "string", format: "date-time" },
+                  endTime: { type: "string", format: "date-time", nullable: true },
+                  location: { type: "string", maxLength: 191 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Rescheduled event" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/EventStateConflict" },
+          "422": { $ref: "#/components/responses/EventConfigurationError" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/tags": {
+      get: {
+        tags: ["Topics"],
+        summary: "List curated topics",
+        description:
+          "Public. eventCount only counts events that would appear on the public list (PUBLISHED, ONGOING, ENDED).",
+        operationId: "listTags",
+        responses: {
+          "200": {
+            description: "Topics with event counts",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    data: {
+                      type: "array",
+                      items: { $ref: "#/components/schemas/Tag" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/departments": {
+      get: {
+        tags: ["Topics"],
+        summary: "List departments",
+        description: "Public list the follow screen needs.",
+        operationId: "listDepartments",
+        responses: {
+          "200": { description: "Departments" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/follows": {
+      get: {
+        tags: ["Topics"],
+        summary: "List the caller's follows",
+        operationId: "listMyFollows",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "Followed topics, clubs and departments",
+            content: {
+              "application/json": {
+                example: {
+                  data: {
+                    tags: [{ id: 1, name: "AI & Dữ liệu", slug: "ai-data" }],
+                    clubs: [{ id: 1, name: "CLB Lập trình UIT" }],
+                    departments: [{ id: 1, name: "Khoa Khoa học Máy tính" }],
+                  },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/tags/{tagId}": {
+      put: {
+        tags: ["Topics"],
+        summary: "Follow a topic (idempotent)",
+        operationId: "followTag",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "tagId", in: "path", required: true, schema: { type: "integer" } },
+        ],
+        responses: {
+          "204": { description: "Following" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      delete: {
+        tags: ["Topics"],
+        summary: "Unfollow a topic (idempotent)",
+        operationId: "unfollowTag",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "tagId", in: "path", required: true, schema: { type: "integer" } },
+        ],
+        responses: {
+          "204": { description: "Not following" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/units/{type}/{id}": {
+      put: {
+        tags: ["Topics"],
+        summary: "Follow a club or a department (idempotent)",
+        operationId: "followUnit",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "type",
+            in: "path",
+            required: true,
+            schema: { type: "string", enum: ["club", "department"] },
+          },
+          { name: "id", in: "path", required: true, schema: { type: "integer" } },
+        ],
+        responses: {
+          "204": { description: "Following" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "404": { description: "Unknown club or department" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      delete: {
+        tags: ["Topics"],
+        summary: "Unfollow a club or a department (idempotent)",
+        operationId: "unfollowUnit",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "type",
+            in: "path",
+            required: true,
+            schema: { type: "string", enum: ["club", "department"] },
+          },
+          { name: "id", in: "path", required: true, schema: { type: "integer" } },
+        ],
+        responses: {
+          "204": { description: "Not following" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/notifications": {
+      get: {
+        tags: ["Notifications"],
+        summary: "Derived notification feed",
+        description:
+          "Computed per request; nothing is fanned out and there is no job. newEvents = PUBLISHED/ONGOING events from a followed topic, club or department, created after notificationsSeenAt (14 days back on the first visit). changes = CANCELLED/RESCHEDULED rows since the same moment for events the caller registered for or follows. reminders = REGISTERED events inside the caller's lead window, repeated hourly per setting. unreadCount = newEvents + changes.",
+        operationId: "getNotifications",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": { description: "Feed and the settings used to build it" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/notifications/seen": {
+      post: {
+        tags: ["Notifications"],
+        summary: "Mark the new-event and change feed as read",
+        operationId: "markNotificationsSeen",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "204": { description: "Seen timestamp updated" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/me/settings/notifications": {
+      get: {
+        tags: ["Notifications"],
+        summary: "Read the caller's reminder settings",
+        operationId: "getNotificationSettings",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "Settings",
+            content: {
+              "application/json": {
+                example: {
+                  data: {
+                    reminderHoursBefore: 24,
+                    reminderRepeats: 0,
+                    notifyNewEvents: true,
+                    notifyChanges: true,
+                    notificationsSeenAt: null,
+                  },
+                },
+              },
+            },
+          },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      patch: {
+        tags: ["Notifications"],
+        summary: "Change reminder settings",
+        description:
+          "reminderHoursBefore 1..72 (default 24), reminderRepeats 0..3 (default 0, one hour apart).",
+        operationId: "updateNotificationSettings",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  reminderHoursBefore: { type: "integer", minimum: 1, maximum: 72 },
+                  reminderRepeats: { type: "integer", minimum: 0, maximum: 3 },
+                  notifyNewEvents: { type: "boolean" },
+                  notifyChanges: { type: "boolean" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Updated settings" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/admin/tags": {
+      post: {
+        tags: ["Admin"],
+        summary: "Create a topic",
+        operationId: "createTag",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["name", "slug"],
+                properties: {
+                  name: { type: "string", maxLength: 60 },
+                  slug: { type: "string", pattern: "^[a-z0-9-]{2,60}$" },
+                  sortOrder: { type: "integer", minimum: 0, maximum: 999 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Created topic" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "409": { description: "TAG_TAKEN" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/admin/tags/{id}": {
+      patch: {
+        tags: ["Admin"],
+        summary: "Rename or reorder a topic",
+        description: "The slug never changes, so saved filters keep working.",
+        operationId: "updateTag",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  name: { type: "string", maxLength: 60 },
+                  sortOrder: { type: "integer", minimum: 0, maximum: 999 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Updated topic" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      delete: {
+        tags: ["Admin"],
+        summary: "Delete an unused topic",
+        description: "409 TAG_IN_USE while any event or follower still references it.",
+        operationId: "deleteTag",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "204": { description: "Deleted" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { description: "TAG_IN_USE" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -1810,6 +2175,7 @@ export const openApiSpec: Record<string, unknown> = {
           "sourceChannel",
           "sourceCheckedAt",
           "phase",
+          "tags",
         ],
         properties: {
           id: { type: "integer", example: 10 },
@@ -1876,6 +2242,11 @@ export const openApiSpec: Record<string, unknown> = {
             enum: ["OFFICIAL_SITE", "STUDENT_FORUM", "FACEBOOK_MANUAL"],
           },
           sourceCheckedAt: { type: "string", format: "date-time", nullable: true },
+          tags: {
+            type: "array",
+            description: "Curated topics, at most three per event.",
+            items: { $ref: "#/components/schemas/Tag" },
+          },
           phase: {
             type: "string",
             enum: ["UPCOMING", "ONGOING", "ENDED"],
@@ -1926,6 +2297,12 @@ export const openApiSpec: Record<string, unknown> = {
           trainingPoints: { type: "integer", minimum: 0, example: 5 },
           capacity: { type: "integer", minimum: 1, nullable: true, example: 100 },
           registrationDeadline: { type: "string", format: "date-time" },
+          tagIds: {
+            type: "array",
+            maxItems: 3,
+            items: { type: "integer" },
+            description: "Ids from GET /tags. Replaces the event's topics.",
+          },
         },
       },
       EventUpdateRequest: {
@@ -1943,6 +2320,16 @@ export const openApiSpec: Record<string, unknown> = {
           trainingPoints: { type: "integer", minimum: 0 },
           capacity: { type: "integer", minimum: 1 },
           registrationDeadline: { type: "string", format: "date-time" },
+        },
+      },
+      Tag: {
+        type: "object",
+        required: ["id", "name", "slug"],
+        properties: {
+          id: { type: "integer", example: 1 },
+          name: { type: "string", example: "AI & Dữ liệu" },
+          slug: { type: "string", example: "ai-data" },
+          eventCount: { type: "integer", example: 4 },
         },
       },
       EventResponse: {

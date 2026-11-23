@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
+import { NotificationBell } from "@/components/layout/notification-bell.tsx";
 import { ThemeToggle } from "@/components/layout/theme-toggle.tsx";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { cn } from "@/lib/utils.ts";
@@ -147,6 +148,7 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-2">
+          {authenticated ? <NotificationBell /> : null}
           <ThemeToggle />
           {authenticated ? (
             <Button variant="ghost" onClick={() => setAccountOpen(true)} className="px-3">
@@ -201,6 +203,15 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             </Badge>
           ) : null}
           {canManage ? <Badge variant="primary">Có quyền quản lý sự kiện</Badge> : null}
+        </div>
+
+        <div className="mt-4 flex flex-col gap-1">
+          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
+            <Link to="/topics">Chủ đề quan tâm</Link>
+          </Button>
+          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
+            <Link to="/settings/notifications">Cài đặt nhắc lịch</Link>
+          </Button>
         </div>
 
         <DialogFooter>

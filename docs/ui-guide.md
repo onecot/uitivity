@@ -25,6 +25,23 @@ inside `@theme`. Changing a token changes every screen.
 | `--color-cover-1..4`, `--color-cover-1..4-foreground` | Fallback cover palette (event + club) |
 | `--color-qr-ink`, `--color-qr-paper` | QR code colours, kept high-contrast so tickets scan |
 
+## 1a. Theme, topics and notifications
+
+- **Theme** – see the `.dark` bullet below; the header button cycles
+  Sáng → Tối → Theo hệ thống.
+- **Topics** – chips on `/events` only filter (`?tag=<slug>`); follows live on
+  `/topics`, one row per topic/club/department with an `aria-pressed` toggle.
+  Never put a follow action on a chip: the same pill cannot mean both
+  "filter" and "subscribe".
+- **Notification bell** – `notification-bell.tsx` in the header, only for signed
+  in users. The badge is `unreadCount` (new events + host changes); reminders
+  appear in the panel but never in the badge. The panel is the existing `Dialog`
+  with three sections and an empty state that links to `/topics` and
+  `/settings/notifications`.
+- **Reminder settings** – `/settings/notifications`: lead time and repeat count
+  use the existing `Select`; toggles are native checkboxes (accessible, no new
+  component).
+
 How to change things:
 
 - **Colour or radius** – edit the token, never a class in a component. Use the

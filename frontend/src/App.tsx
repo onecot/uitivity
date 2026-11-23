@@ -26,6 +26,10 @@ const PointsPage = lazy(() => import("@/pages/points-page.tsx"));
 const RegisterPage = lazy(() => import("@/pages/register-page.tsx"));
 const ScanPage = lazy(() => import("@/pages/scan-page.tsx"));
 const TicketsPage = lazy(() => import("@/pages/tickets-page.tsx"));
+const TopicsPage = lazy(() => import("@/pages/topics-page.tsx"));
+const NotificationSettingsPage = lazy(
+  () => import("@/pages/notification-settings-page.tsx"),
+);
 
 export default function App() {
   return (
@@ -62,6 +66,22 @@ export default function App() {
               element={
                 <RequireAuth>
                   <TicketsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="topics"
+              element={
+                <RequireAuth>
+                  <TopicsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="settings/notifications"
+              element={
+                <RequireAuth>
+                  <NotificationSettingsPage />
                 </RequireAuth>
               }
             />

@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
+import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
 import { CalendarIcon, MapPinIcon, ScanIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -63,6 +64,7 @@ export default function ManageEventsPage() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reloadToken, setReloadToken] = useState(0);
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<ManagedEvent | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -230,6 +232,17 @@ export default function ManageEventsPage() {
                               </>
                             ) : null}
 
+                            {(event.status === "PUBLISHED" || event.status === "ONGOING") &&
+                            new Date(event.startTime).getTime() > Date.now() ? (
+                              <Button
+                                variant="secondary"
+                                className="px-3"
+                                onClick={() => setRescheduleTarget(event)}
+                              >
+                                Dời lịch
+                              </Button>
+                            ) : null}
+
                             {event.status === "PUBLISHED" || event.status === "ONGOING" ? (
                               <Button
                                 variant="ghost"
@@ -250,6 +263,15 @@ export default function ManageEventsPage() {
           })}
         </div>
       ) : null}
+
+      <RescheduleDialog
+        event={rescheduleTarget}
+        onOpenChange={(open) => !open && setRescheduleTarget(null)}
+        onDone={() => {
+          setRescheduleTarget(null);
+          setReloadToken((token) => token + 1);
+        }}
+      />
 
       <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
         <DialogContent>

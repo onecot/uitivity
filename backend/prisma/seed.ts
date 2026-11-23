@@ -234,6 +234,51 @@ const eventSeeds: EventSeed[] = [
   { id: 14, name: "Workshop Robotics nhập môn", organizerId: 6, status: "DRAFT", offset: 30, capacity: 70, points: 5, location: "Xưởng cơ khí" },
 ];
 
+/**
+ * Curated topics. Eight is enough to filter a semester of seminars, and the
+ * admin console owns this list.
+ */
+const tagSeeds = [
+  { id: 1, name: "AI & Dữ liệu", slug: "ai-data", sortOrder: 1 },
+  { id: 2, name: "Bảo mật", slug: "security", sortOrder: 2 },
+  { id: 3, name: "Lập trình & Kỹ thuật phần mềm", slug: "software", sortOrder: 3 },
+  { id: 4, name: "Kỹ năng mềm", slug: "soft-skills", sortOrder: 4 },
+  { id: 5, name: "Khởi nghiệp", slug: "startup", sortOrder: 5 },
+  { id: 6, name: "Nghề nghiệp & Thực tập", slug: "career", sortOrder: 6 },
+  { id: 7, name: "Nghiên cứu & Học thuật", slug: "research", sortOrder: 7 },
+  { id: 8, name: "Sức khỏe tinh thần", slug: "wellbeing", sortOrder: 8 },
+];
+
+/** event id -> tag ids, at most three per event. */
+const eventTagSeeds: { eventId: number; tagIds: number[] }[] = [
+  { eventId: 1, tagIds: [3] },
+  { eventId: 2, tagIds: [1, 7] },
+  { eventId: 3, tagIds: [3] },
+  { eventId: 4, tagIds: [4] },
+  { eventId: 5, tagIds: [2] },
+  { eventId: 6, tagIds: [3] },
+  { eventId: 7, tagIds: [4] },
+  { eventId: 8, tagIds: [7] },
+  { eventId: 9, tagIds: [2, 3] },
+  { eventId: 10, tagIds: [6] },
+  { eventId: 11, tagIds: [3, 4] },
+  { eventId: 12, tagIds: [1] },
+  { eventId: 13, tagIds: [4] },
+  { eventId: 14, tagIds: [3] },
+];
+
+const eventTags = eventTagSeeds.flatMap((entry) =>
+  entry.tagIds.map((tagId) => ({ eventId: entry.eventId, tagId })),
+);
+
+/** The demo student follows two topics and one club, so the bell has content. */
+const userTagSeeds = [
+  { userId: 1, tagId: 1 },
+  { userId: 1, tagId: 6 },
+];
+
+const followedUnitSeeds = [{ userId: 1, clubId: 2 }];
+
 const events = eventSeeds.map((event) => {
   const startTime = day(event.offset);
   return {
@@ -370,6 +415,9 @@ async function main(): Promise<void> {
     async (tx) => {
       await tx.trainingPointLog.deleteMany();
       await tx.registration.deleteMany();
+      await tx.followedUnit.deleteMany();
+      await tx.userTag.deleteMany();
+      await tx.tag.deleteMany();
       await tx.event.deleteMany();
       await tx.organizer.deleteMany();
       await tx.clubMember.deleteMany();
@@ -388,7 +436,11 @@ async function main(): Promise<void> {
       await tx.club.createMany({ data: clubSeeds });
       await tx.clubMember.createMany({ data: memberships });
       await tx.organizer.createMany({ data: organizers });
+      await tx.tag.createMany({ data: tagSeeds });
       await tx.event.createMany({ data: events });
+      await tx.eventTag.createMany({ data: eventTags });
+      await tx.userTag.createMany({ data: userTagSeeds });
+      await tx.followedUnit.createMany({ data: followedUnitSeeds });
       await tx.registration.createMany({ data: registrations });
       await tx.trainingPointLog.createMany({ data: trainingPointLogs });
 
@@ -403,6 +455,8 @@ async function main(): Promise<void> {
         events: await tx.event.count(),
         registrations: await tx.registration.count(),
         training_point_logs: await tx.trainingPointLog.count(),
+        tags: await tx.tag.count(),
+        event_tags: await tx.eventTag.count(),
       };
 
       assertInvariant(summary.users === 53, `expected 53 users, got ${summary.users}`);
@@ -416,6 +470,7 @@ async function main(): Promise<void> {
       );
       assertInvariant(summary.clubs === 6, `expected 6 clubs, got ${summary.clubs}`);
       assertInvariant(summary.events === 14, `expected 14 events, got ${summary.events}`);
+      assertInvariant(summary.tags === 8, `expected 8 tags, got ${summary.tags}`);
       assertInvariant(summary.department_staff === 1, "expected exactly one department_staff row");
 
       const profiles = await tx.studentProfile.findMany({ select: { studentId: true } });

@@ -91,6 +91,7 @@ export function listAllEvents({
         listingType: true,
         startTime: true,
         endTime: true,
+        location: true,
         capacity: true,
         organizer: {
           select: {

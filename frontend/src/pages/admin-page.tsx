@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { UsersIcon } from "@/components/icons.tsx";
+import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
@@ -30,12 +31,14 @@ import type {
   AdminEventRow,
   AdminListResponse,
   AdminUser,
+  TopicTag,
 } from "@/types/api.ts";
 
 const SECTIONS = [
   { path: "/admin/clubs", label: "CLB chờ duyệt" },
   { path: "/admin/departments", label: "Khoa & quyền" },
   { path: "/admin/events", label: "Sự kiện" },
+  { path: "/admin/tags", label: "Chủ đề" },
   { path: "/admin/users", label: "Tài khoản" },
 ] as const;
 
@@ -124,6 +127,7 @@ export default function AdminPage() {
       {location.pathname.startsWith("/admin/clubs") ? <ClubsSection /> : null}
       {location.pathname.startsWith("/admin/departments") ? <DepartmentsSection /> : null}
       {location.pathname.startsWith("/admin/events") ? <EventsSection /> : null}
+      {location.pathname.startsWith("/admin/tags") ? <TagsSection /> : null}
       {location.pathname.startsWith("/admin/users") ? <UsersSection /> : null}
     </div>
   );
@@ -320,6 +324,175 @@ function DepartmentsSection() {
   );
 }
 
+function TagsSection() {
+  const [reload, setReload] = useState(0);
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [names, setNames] = useState<Record<number, string>>({});
+  const [deleteTarget, setDeleteTarget] = useState<TopicTag | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
+  const state = useApi<TopicTag[]>("/tags", reload);
+
+  const slugLooksValid = /^[a-z0-9-]{2,60}$/.test(slug);
+
+  async function create() {
+    if (busy) {
+      return;
+    }
+    if (!name.trim() || !slugLooksValid) {
+      toast({ title: "Nhập tên và mã chủ đề hợp lệ.", variant: "destructive" });
+      return;
+    }
+    setBusy(true);
+    try {
+      await api("/admin/tags", { method: "POST", body: { name: name.trim(), slug } });
+      toast({ title: "Đã tạo chủ đề", variant: "success" });
+      setName("");
+      setSlug("");
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rename(tag: TopicTag) {
+    const next = (names[tag.id] ?? tag.name).trim();
+    if (!next || next === tag.name || busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await api(`/admin/tags/${tag.id}`, { method: "PATCH", body: { name: next } });
+      toast({ title: "Đã đổi tên chủ đề", variant: "success" });
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (!deleteTarget || busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await api(`/admin/tags/${deleteTarget.id}`, { method: "DELETE" });
+      toast({ title: "Đã xoá chủ đề", variant: "success" });
+      setDeleteTarget(null);
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="space-y-4">
+      <Card>
+        <CardContent className="space-y-3 p-4">
+          <p className="text-sm font-medium text-foreground">Thêm chủ đề</p>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <Input
+              aria-label="Tên chủ đề"
+              placeholder="Tên hiển thị, vd: Trí tuệ nhân tạo"
+              value={name}
+              maxLength={60}
+              onChange={(event) => setName(event.target.value)}
+            />
+            <Input
+              aria-label="Mã chủ đề"
+              placeholder="Mã, vd: ai-data"
+              value={slug}
+              maxLength={60}
+              onChange={(event) => setSlug(event.target.value.toLowerCase())}
+            />
+            <Button onClick={create} disabled={busy || !name.trim() || !slugLooksValid}>
+              Tạo
+            </Button>
+          </div>
+          <p className="text-meta text-muted-foreground">
+            Mã chủ đề dùng cho bộ lọc trên URL: chữ thường, số và gạch nối.
+          </p>
+        </CardContent>
+      </Card>
+
+      {state.status === "loading" ? <Skeleton className="h-24 rounded-card" /> : null}
+      {state.status === "error" ? (
+        <ErrorState message={state.message} onRetry={() => setReload((value) => value + 1)} />
+      ) : null}
+      {state.status === "ready" && state.data.length === 0 ? (
+        <EmptyState title="Chưa có chủ đề" description="Tạo chủ đề đầu tiên ở khung phía trên." />
+      ) : null}
+      {state.status === "ready" && state.data.length > 0 ? (
+        <ul className="space-y-2">
+          {state.data.map((tag) => (
+            <li key={tag.id}>
+              <Card>
+                <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      aria-label={`Tên chủ đề ${tag.name}`}
+                      value={names[tag.id] ?? tag.name}
+                      maxLength={60}
+                      onChange={(event) =>
+                        setNames((value) => ({ ...value, [tag.id]: event.target.value }))
+                      }
+                    />
+                    <p className="mt-1 text-meta text-muted-foreground">
+                      /{tag.slug} · {tag.eventCount} sự kiện
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="secondary"
+                      onClick={() => rename(tag)}
+                      disabled={busy || (names[tag.id] ?? tag.name).trim() === tag.name}
+                    >
+                      Đổi tên
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="text-destructive hover:bg-destructive-soft hover:text-destructive"
+                      onClick={() => setDeleteTarget(tag)}
+                    >
+                      Xoá
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <Dialog open={deleteTarget !== null} onOpenChange={(open) => (open ? null : setDeleteTarget(null))}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xoá chủ đề?</DialogTitle>
+            <DialogDescription>
+              {deleteTarget?.name} — chỉ xoá được khi chủ đề không còn sự kiện và không còn ai theo dõi.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={busy}>
+              Giữ lại
+            </Button>
+            <Button variant="destructive" onClick={remove} disabled={busy}>
+              {busy ? "Đang xoá…" : "Xoá"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
+  );
+}
+
 function EventsSection() {
   const [reload, setReload] = useState(0);
   const [page, setPage] = useState(1);
@@ -327,6 +500,7 @@ function EventsSection() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [cancelTarget, setCancelTarget] = useState<AdminEventRow | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<AdminEventRow | null>(null);
   const [cancelling, setCancelling] = useState(false);
   const { toast } = useToast();
   const state = usePagedApi<AdminEventRow>(
@@ -416,6 +590,12 @@ function EventsSection() {
                     <Button asChild>
                       <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
                     </Button>
+                    {(event.status === "PUBLISHED" || event.status === "ONGOING") &&
+                    new Date(event.startTime).getTime() > Date.now() ? (
+                      <Button variant="secondary" onClick={() => setRescheduleTarget(event)}>
+                        Dời lịch
+                      </Button>
+                    ) : null}
                     {event.status === "CANCELLED" ? null : (
                       <Button
                         variant="ghost"
@@ -454,6 +634,15 @@ function EventsSection() {
           </Button>
         </div>
       ) : null}
+
+      <RescheduleDialog
+        event={rescheduleTarget}
+        onOpenChange={(open) => !open && setRescheduleTarget(null)}
+        onDone={() => {
+          setRescheduleTarget(null);
+          setReload((value) => value + 1);
+        }}
+      />
 
       <Dialog open={cancelTarget !== null} onOpenChange={(open) => (open ? null : setCancelTarget(null))}>
         <DialogContent>

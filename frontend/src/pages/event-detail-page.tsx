@@ -12,6 +12,7 @@ import {
   type ViewerTicket,
 } from "@/components/events/registration-panel.tsx";
 import {
+  AlertIcon,
   ArrowLeftIcon,
   AwardIcon,
   CalendarIcon,
@@ -36,6 +37,7 @@ import { ApiError, api } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
+import { changeSummary } from "@/lib/notifications.ts";
 import { cn } from "@/lib/utils.ts";
 import {
   formatDate,
@@ -46,6 +48,7 @@ import {
 } from "@/lib/format.ts";
 import type {
   ApiEvent,
+  EventChange,
   EventDetailResponse,
   MyRegistrationsResponse,
   RegistrationTicketResponse,
@@ -141,6 +144,7 @@ export default function EventDetailPage() {
   const authenticated = authStatus === "authenticated";
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [event, setEvent] = useState<ApiEvent | null>(null);
+  const [changes, setChanges] = useState<EventChange[]>([]);
   const [ticket, setTicket] = useState<ViewerTicket | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -175,6 +179,7 @@ export default function EventDetailPage() {
         }
 
         setEvent(detail.data);
+        setChanges(detail.data.changes ?? []);
         setTicket(nextTicket);
         setState({ status: "ready" });
       } catch (error) {
@@ -196,6 +201,7 @@ export default function EventDetailPage() {
     try {
       const detail = await api<EventDetailResponse>(`/events/${eventId}`);
       setEvent(detail.data);
+      setChanges(detail.data.changes ?? []);
     } catch {
       // Counts are cosmetic; the ticket state above is already updated.
     }
@@ -300,6 +306,7 @@ export default function EventDetailPage() {
   }
 
   const action = deriveAction(event, ticket, authenticated, user);
+  const latestChange = changes[0] ?? null;
   const listed = event.listingType === "LISTED";
   const partnerIsOrganizer = listed && event.organizer.name === school.labels.externalPartnerUnit;
   const organizerLabel =
@@ -402,7 +409,54 @@ export default function EventDetailPage() {
             {partnerLine ? (
               <p className="mt-1 text-sm text-muted-foreground">{partnerLine}</p>
             ) : null}
+
+            {event.tags.length > 0 ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                {event.tags.map((tag) => (
+                  <Link
+                    key={tag.id}
+                    to={`/events?tag=${encodeURIComponent(tag.slug)}`}
+                    className="inline-flex min-h-9 items-center rounded-chip border border-border bg-card px-3 text-meta font-medium text-foreground transition-colors hover:bg-muted"
+                  >
+                    {tag.name}
+                  </Link>
+                ))}
+                <Link
+                  to="/topics"
+                  className="inline-flex min-h-9 items-center rounded-chip px-2 text-meta text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Theo dõi chủ đề để nhận thông báo
+                </Link>
+              </div>
+            ) : (
+              <p className="mt-3 text-meta text-muted-foreground">
+                <Link to="/topics" className="underline-offset-4 hover:text-foreground hover:underline">
+                  Theo dõi chủ đề, câu lạc bộ hoặc khoa
+                </Link>{" "}
+                để nhận thông báo khi có sự kiện mới.
+              </p>
+            )}
           </div>
+
+          {latestChange ? (
+            <div
+              role="status"
+              className={cn(
+                "flex items-start gap-3 rounded-card border p-4 text-sm",
+                latestChange.type === "CANCELLED"
+                  ? "border-destructive/40 bg-destructive-soft text-destructive"
+                  : "border-warning/40 bg-warning-soft text-warning",
+              )}
+            >
+              <AlertIcon className="mt-0.5 size-4 shrink-0" />
+              <div>
+                <p className="font-medium">{changeSummary(latestChange)}</p>
+                <p className="text-meta opacity-80">
+                  Cập nhật {formatDateTime(latestChange.createdAt)}
+                </p>
+              </div>
+            </div>
+          ) : null}
 
           <dl className="grid gap-4 rounded-card border border-border bg-card p-5 sm:grid-cols-2">
             <div className="flex gap-3">

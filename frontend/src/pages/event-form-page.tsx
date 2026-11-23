@@ -23,7 +23,13 @@ import { ApiError, api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { fromVietnamInput, toVietnamInputValue } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
-import type { ApiEvent, MyOrganizer, MyOrganizersResponse } from "@/types/api.ts";
+import type {
+  ApiEvent,
+  MyOrganizer,
+  MyOrganizersResponse,
+  TopicTag,
+  TopicTagsResponse,
+} from "@/types/api.ts";
 
 type FormState = {
   organizer: string;
@@ -124,6 +130,8 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [event, setEvent] = useState<ApiEvent | null>(null);
   const [organizers, setOrganizers] = useState<MyOrganizer[]>([]);
+  const [tags, setTags] = useState<TopicTag[]>([]);
+  const [tagIds, setTagIds] = useState<number[]>([]);
   const [form, setForm] = useState<FormState>(emptyForm);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -136,6 +144,9 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
 
     void (async () => {
       try {
+        const tagList = await api<TopicTagsResponse>("/tags", { signal: controller.signal });
+        setTags(tagList.data);
+
         if (mode === "create") {
           const response = await api<MyOrganizersResponse>("/me/organizers", {
             signal: controller.signal,
@@ -166,6 +177,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
         }
 
         setForm(formFromEvent(response.data));
+        setTagIds(response.data.tags.map((tag) => tag.id));
         setState({ status: "ready" });
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
@@ -273,6 +285,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
       registrationDeadline: fromVietnamInput(form.registrationDeadline),
       capacity: form.capacity.trim() ? Number(form.capacity) : null,
       trainingPoints: Number(form.trainingPoints),
+      tagIds,
     };
 
     try {
@@ -554,6 +567,48 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 onChange={(input) => update("trainingPoints", input.target.value)}
               />
             </div>
+
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium text-foreground">
+                Chủ đề (tối đa 3)
+              </legend>
+              <p className="text-meta text-muted-foreground">
+                Sinh viên theo dõi chủ đề sẽ nhận thông báo khi sự kiện được công bố.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {tags.map((tag) => {
+                  const checked = tagIds.includes(tag.id);
+                  const blocked = !checked && tagIds.length >= 3;
+                  return (
+                    <label
+                      key={tag.id}
+                      className={cn(
+                        "flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 text-sm",
+                        checked
+                          ? "border-primary bg-primary-soft text-primary"
+                          : "border-input bg-card text-foreground",
+                        blocked ? "cursor-not-allowed opacity-50" : "",
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={blocked}
+                        onChange={(input) =>
+                          setTagIds((current) =>
+                            input.target.checked
+                              ? [...current, tag.id]
+                              : current.filter((id) => id !== tag.id),
+                          )
+                        }
+                        className="size-4 accent-primary"
+                      />
+                      {tag.name}
+                    </label>
+                  );
+                })}
+              </div>
+            </fieldset>
 
             <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
               <Button asChild variant="secondary">
