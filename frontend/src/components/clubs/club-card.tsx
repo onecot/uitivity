@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Logo } from "@/components/common/logo.tsx";
 import { UsersIcon } from "@/components/icons.tsx";
 import { Card } from "@/components/ui/card.tsx";
 import { coverTint } from "@/lib/cover-tint.ts";
@@ -21,12 +22,7 @@ export function ClubCard({ club }: { club: ClubSummary }) {
       <Card className="flex h-full flex-col gap-3 p-5 transition-colors group-hover:border-primary/40">
         <div className="flex items-start gap-3">
           {club.logoUrl ? (
-            <img
-              src={club.logoUrl}
-              alt=""
-              loading="lazy"
-              className="size-11 shrink-0 rounded-control object-contain"
-            />
+            <Logo src={club.logoUrl} className="size-11" />
           ) : (
             <span
               aria-hidden="true"

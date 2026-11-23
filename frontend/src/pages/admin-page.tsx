@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
+import { Logo } from "@/components/common/logo.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { UsersIcon } from "@/components/icons.tsx";
@@ -275,12 +276,7 @@ function DepartmentsSection() {
             <CardContent className="space-y-3 p-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 {department.logoUrl ? (
-                  <img
-                    src={department.logoUrl}
-                    alt=""
-                    loading="lazy"
-                    className="size-7 shrink-0 rounded-control object-contain"
-                  />
+                  <Logo src={department.logoUrl} className="size-7" />
                 ) : null}
                 {department.name}
               </p>

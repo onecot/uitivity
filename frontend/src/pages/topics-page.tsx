@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/common/empty-state.tsx";
+import { Logo } from "@/components/common/logo.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -248,14 +249,7 @@ function UnitList({
       {units.map((unit) => (
         <li key={unit.id} className="flex items-center justify-between gap-3 p-3 sm:px-4">
           <span className="flex min-w-0 items-center gap-2">
-            {unit.logoUrl ? (
-              <img
-                src={unit.logoUrl}
-                alt=""
-                loading="lazy"
-                className="size-8 shrink-0 rounded-control object-contain"
-              />
-            ) : null}
+            {unit.logoUrl ? <Logo src={unit.logoUrl} className="size-8" /> : null}
             <span className="min-w-0 truncate text-sm font-medium text-foreground">
               {unit.name}
             </span>
