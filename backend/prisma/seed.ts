@@ -142,7 +142,7 @@ const userIdByStudentId = new Map(studentProfiles.map((profile) => [profile.stud
 const clubSeeds = [
   { id: 1, name: "CLB Lập trình UIT", status: "APPROVED" as const, description: "Sân chơi học thuật về lập trình và phát triển phần mềm." },
   { id: 2, name: "CLB AI & Data Science", status: "APPROVED" as const, description: "Nghiên cứu trí tuệ nhân tạo, học máy và phân tích dữ liệu." },
-  { id: 3, name: "CLB An toàn thông tin", status: "APPROVED" as const, description: "CTF, bảo mật ứng dụng và an ninh mạng." },
+  { id: 3, name: "CLB An toàn thông tin", status: "APPROVED" as const, description: "Bảo mật ứng dụng và an ninh mạng." },
   { id: 4, name: "CLB Tiếng Anh UIT", status: "APPROVED" as const, description: "Rèn luyện tiếng Anh học thuật và giao tiếp." },
   { id: 5, name: "CLB Truyền thông & Sự kiện", status: "APPROVED" as const, description: "Tổ chức sự kiện và truyền thông cho các hoạt động UIT." },
   { id: 6, name: "CLB Robotics", status: "PENDING" as const, description: "Chế tạo robot và tham gia các cuộc thi kỹ thuật." },
@@ -220,18 +220,18 @@ type EventSeed = {
 const eventSeeds: EventSeed[] = [
   { id: 1, name: "Workshop Git & GitHub", organizerId: 1, status: "PUBLISHED", offset: 5, capacity: 100, points: 5, location: "Phòng B1.02" },
   { id: 2, name: "Talkshow: AI trong học tập", organizerId: 2, status: "PUBLISHED", offset: 12, capacity: 200, points: 4, location: "Hội trường A" },
-  { id: 3, name: "Cuộc thi Codeathon 2026", organizerId: 1, status: "PUBLISHED", offset: 20, capacity: 30, points: 8, location: "Phòng máy 3" },
+  { id: 3, name: "Workshop Kiểm thử phần mềm", organizerId: 1, status: "PUBLISHED", offset: 20, capacity: 30, points: 8, location: "Phòng máy 3" },
   { id: 4, name: "Ngày hội CLB UIT", organizerId: 7, status: "ENDED", offset: -2, capacity: 500, points: 6, location: "Sân trường" },
   { id: 5, name: "Seminar: An toàn thông tin", organizerId: 3, status: "PUBLISHED", offset: 34, capacity: 1, points: 4, location: "Phòng C2.01" },
   { id: 6, name: "Lớp học Python cơ bản", organizerId: 1, status: "DRAFT", offset: 40, capacity: 40, points: 2, location: "Phòng B2.04" },
   { id: 7, name: "Gala Kết nối UIT", organizerId: 5, status: "PUBLISHED", offset: 50, capacity: 300, points: 10, location: "Hội trường B" },
   { id: 8, name: "Hội thảo Khoa học sinh viên", organizerId: 7, status: "ENDED", offset: -19, capacity: 150, points: 6, location: "Hội trường A" },
-  { id: 9, name: "CTF Nội bộ UIT", organizerId: 3, status: "PUBLISHED", offset: 8, capacity: 60, points: 7, location: "Phòng máy 1" },
+  { id: 9, name: "Seminar: Bảo mật ứng dụng web", organizerId: 3, status: "PUBLISHED", offset: 8, capacity: 60, points: 7, location: "Phòng máy 1" },
   { id: 10, name: "Chia sẻ du học & thực tập", organizerId: 4, status: "PUBLISHED", offset: 15, capacity: 80, points: 3, location: "Phòng B1.05" },
   { id: 11, name: "Workshop UI/UX cơ bản", organizerId: 5, status: "PUBLISHED", offset: 18, capacity: 50, points: 4, location: "Phòng C1.03" },
-  { id: 12, name: "Hackathon AI mùa 1", organizerId: 2, status: "PUBLISHED", offset: 26, capacity: 40, points: 8, location: "Phòng máy 2" },
+  { id: 12, name: "Workshop Xây dựng mô hình AI", organizerId: 2, status: "PUBLISHED", offset: 26, capacity: 40, points: 8, location: "Phòng máy 2" },
   { id: 13, name: "Workshop Kỹ năng thuyết trình", organizerId: 1, status: "CANCELLED", offset: 7, capacity: 100, points: 5, location: "Phòng B1.02" },
-  { id: 14, name: "Robotics Demo Day", organizerId: 6, status: "DRAFT", offset: 30, capacity: 70, points: 5, location: "Xưởng cơ khí" },
+  { id: 14, name: "Workshop Robotics nhập môn", organizerId: 6, status: "DRAFT", offset: 30, capacity: 70, points: 5, location: "Xưởng cơ khí" },
 ];
 
 const events = eventSeeds.map((event) => {
