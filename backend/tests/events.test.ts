@@ -74,7 +74,7 @@ describe("POST /api/v1/events", () => {
     });
   });
 
-  it("forbids a plain member, another club's officer, and an admin without a club role", async () => {
+  it("forbids a plain member and another club's officer", async () => {
     const clubA = await createTestClub();
     const clubB = await createTestClub();
     await createClubOrganizer(clubA.id);
@@ -84,10 +84,9 @@ describe("POST /api/v1/events", () => {
     await addMembership(clubA.id, member.id, { position: "MEMBER" });
     const officerB = await createTestUser("STUDENT");
     await addMembership(clubB.id, officerB.id, { position: "OFFICER" });
-    const admin = await createTestUser("ADMIN");
 
     const payload = makeEventPayload({ type: "CLUB", id: clubA.id });
-    for (const actor of [member, officerB, admin]) {
+    for (const actor of [member, officerB]) {
       const response = await request(app)
         .post(api("/events"))
         .set("Authorization", `Bearer ${signTestToken(actor.role, actor.id)}`)
@@ -95,6 +94,19 @@ describe("POST /api/v1/events", () => {
       expect(response.status).toBe(403);
       expect(response.body.error.code).toBe("FORBIDDEN");
     }
+  });
+
+  it("lets an admin create an event for any organizer", async () => {
+    const club = await createTestClub();
+    await createClubOrganizer(club.id);
+    const admin = await createTestUser("ADMIN");
+
+    const response = await request(app)
+      .post(api("/events"))
+      .set("Authorization", `Bearer ${signTestToken("ADMIN", admin.id)}`)
+      .send(makeEventPayload({ type: "CLUB", id: club.id }));
+
+    expect(response.status).toBe(201);
   });
 
   it("lets matching department staff create, but rejects another department and non-staff users", async () => {
