@@ -39,6 +39,13 @@ function newQrToken(): string {
  * while another request waits for the lock is still enforced.
  */
 function assertRegistrationOpen(event: eventModel.LockedEventRow): void {
+  if (event.listingType === "LISTED") {
+    throw new ApiError(
+      409,
+      "EVENT_NOT_REGISTRABLE",
+      "This event is listed from a public announcement; register on its official page",
+    );
+  }
   if (event.status === "CANCELLED") {
     throw new ApiError(409, "EVENT_CANCELLED", "This event has been cancelled");
   }

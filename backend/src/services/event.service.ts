@@ -25,13 +25,35 @@ export type OrganizerReference = {
   name: string;
 };
 
-export type EventResponse = Omit<eventModel.EventRecord, "organizer"> & {
+export type EventPhase = "UPCOMING" | "ONGOING" | "ENDED";
+
+export type EventResponse = Omit<
+  eventModel.EventRecord,
+  "organizer" | "trainingPoints"
+> & {
   organizer: OrganizerReference;
-  registeredCount: number;
-  waitlistCount: number;
-  seatsLeft: number;
-  isFull: boolean;
+  // Null for LISTED events: they have no seats, tickets or training points.
+  registeredCount: number | null;
+  waitlistCount: number | null;
+  seatsLeft: number | null;
+  isFull: boolean | null;
+  trainingPoints: number | null;
+  /** Time-based state, so a listed event needs no status transition job. */
+  phase: EventPhase;
 };
+
+export function eventPhase(
+  event: { startTime: Date; endTime: Date },
+  now: Date = new Date(),
+): EventPhase {
+  if (now < event.startTime) {
+    return "UPCOMING";
+  }
+  if (now <= event.endTime) {
+    return "ONGOING";
+  }
+  return "ENDED";
+}
 
 /**
  * The database permits zero or multiple organizer FKs. Enforce the locked
@@ -76,11 +98,10 @@ export function organizerReference(organizer: OrganizerRecord): OrganizerReferen
  * the organizer relation in MySQL, never from organizer IDs in the request body
  * or from a role in the JWT alone.
  */
-export async function canManageEvent(
-  event: Pick<eventModel.EventRecord, "organizer">,
+export async function canManageOrganizer(
+  organizer: OrganizerRecord,
   actor: EventActor,
 ): Promise<boolean> {
-  const organizer = event.organizer;
   assertOrganizerShape(organizer);
 
   if (organizer.type === "CLUB" && organizer.clubId !== null) {
@@ -104,8 +125,23 @@ export async function canManageEvent(
   return false;
 }
 
+/**
+ * Event-level check. LISTED rows belong to no one in this system: they are
+ * curated links, so nobody may manage them through the API.
+ */
+export async function canManageEvent(
+  event: Pick<eventModel.EventRecord, "organizer" | "listingType">,
+  actor: EventActor,
+): Promise<boolean> {
+  if (event.listingType === "LISTED") {
+    return false;
+  }
+
+  return canManageOrganizer(event.organizer, actor);
+}
+
 export async function assertCanManageEvent(
-  event: Pick<eventModel.EventRecord, "organizer">,
+  event: Pick<eventModel.EventRecord, "organizer" | "listingType">,
   actor: EventActor,
 ): Promise<void> {
   if (!(await canManageEvent(event, actor))) {
@@ -117,16 +153,31 @@ export function toEventResponse(
   event: eventModel.EventRecord,
   counts: eventModel.EventCounts | undefined,
 ): EventResponse {
+  const listed = event.listingType === "LISTED";
   const registeredCount = counts?.registeredCount ?? 0;
   const waitlistCount = counts?.waitlistCount ?? 0;
+
   return {
     ...event,
     organizer: organizerReference(event.organizer),
-    registeredCount,
-    waitlistCount,
-    seatsLeft: Math.max(event.capacity - registeredCount, 0),
-    isFull: registeredCount >= event.capacity,
+    trainingPoints: listed ? null : event.trainingPoints,
+    registeredCount: listed ? null : registeredCount,
+    waitlistCount: listed ? null : waitlistCount,
+    seatsLeft: listed ? null : Math.max(event.capacity - registeredCount, 0),
+    isFull: listed ? null : registeredCount >= event.capacity,
+    phase: eventPhase(event),
   };
+}
+
+/** Management endpoints never touch a LISTED row. */
+function assertManagedEvent(event: Pick<eventModel.EventRecord, "listingType">): void {
+  if (event.listingType === "LISTED") {
+    throw new ApiError(
+      409,
+      "EVENT_NOT_MANAGED",
+      "This event is listed from a public announcement and cannot be edited here",
+    );
+  }
 }
 
 async function resolveOrganizer(
@@ -156,6 +207,7 @@ export async function listEvents(
 ): Promise<{ data: EventResponse[]; total: number }> {
   const [events, total] = await eventModel.listPublicEvents({
     search: query.search,
+    timeframe: query.timeframe,
     skip: (query.page - 1) * query.limit,
     take: query.limit,
   });
@@ -197,7 +249,7 @@ export async function createEvent(
   actor: EventActor,
 ): Promise<EventResponse> {
   const organizer = await resolveOrganizer(input.organizer);
-  await assertCanManageEvent({ organizer }, actor);
+  await assertCanManageEvent({ organizer, listingType: "MANAGED" }, actor);
   assertClubCanPublishEvents(organizer);
 
   const event = await eventModel.createEvent(organizer.id, {
@@ -248,6 +300,7 @@ export async function updateEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
+  assertManagedEvent(event);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -267,6 +320,7 @@ export async function publishEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
+  assertManagedEvent(event);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -293,6 +347,7 @@ export async function cancelEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
+  assertManagedEvent(event);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "PUBLISHED" && event.status !== "ONGOING") {

@@ -104,7 +104,11 @@ export function TicketCard({ ticket, onOpenQr, onCancel }: TicketCardProps) {
             onClick={(event) => event.stopPropagation()}
             onKeyDown={(event) => event.stopPropagation()}
           >
-            <AddToCalendar event={ticket.event} registered compact />
+            <AddToCalendar
+              event={{ ...ticket.event, listingType: "MANAGED", phase: "UPCOMING" }}
+              registered
+              compact
+            />
           </div>
         ) : null}
 

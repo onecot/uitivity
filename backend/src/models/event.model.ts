@@ -19,6 +19,12 @@ export const eventSelect = {
   capacity: true,
   registrationDeadline: true,
   createdAt: true,
+  listingType: true,
+  sourceUrl: true,
+  registrationUrl: true,
+  partnerName: true,
+  sourceChannel: true,
+  sourceCheckedAt: true,
   organizer: { select: organizerSelect },
 } satisfies Prisma.EventSelect;
 
@@ -44,20 +50,35 @@ export type EventCounts = {
 
 const EMPTY_COUNTS: EventCounts = { registeredCount: 0, waitlistCount: 0 };
 
+export type EventTimeframe = "upcoming" | "past" | "all";
+
+/**
+ * Public list. `timeframe: "all"` is the historical behaviour (every published
+ * event, oldest start first); "past" flips the order so the most recent event
+ * comes first. Listed events follow the same rules, they are just read-only.
+ */
 export function listPublicEvents(
-  { search, skip, take }: { search?: string; skip: number; take: number },
+  {
+    search,
+    timeframe = "all",
+    now = new Date(),
+    skip,
+    take,
+  }: { search?: string; timeframe?: EventTimeframe; now?: Date; skip: number; take: number },
   db: Prisma.TransactionClient = prisma,
 ) {
   const where: Prisma.EventWhereInput = {
     status: { in: [...PUBLIC_EVENT_STATUSES] },
     ...(search ? { name: { contains: search } } : {}),
+    ...(timeframe === "upcoming" ? { endTime: { gte: now } } : {}),
+    ...(timeframe === "past" ? { endTime: { lt: now } } : {}),
   };
 
   return db.$transaction([
     db.event.findMany({
       where,
       select: eventSelect,
-      orderBy: { startTime: "asc" },
+      orderBy: { startTime: timeframe === "past" ? "desc" : "asc" },
       skip,
       take,
     }),
@@ -86,6 +107,8 @@ export function listEventsByOrganizers(
 ) {
   const where: Prisma.EventWhereInput = {
     organizerId: { in: organizerIds },
+    // LISTED rows are curated links, not events anyone manages here.
+    listingType: "MANAGED",
     ...(status ? { status } : {}),
   };
 
@@ -107,6 +130,7 @@ export type LockedEventRow = {
   status: EventStatus;
   capacity: number;
   registrationDeadline: Date;
+  listingType: "MANAGED" | "LISTED";
 };
 
 /**
@@ -121,7 +145,8 @@ export function lockEventRow(
   db: Prisma.TransactionClient,
 ): Promise<LockedEventRow[]> {
   return db.$queryRaw<LockedEventRow[]>`
-    SELECT id, status, capacity, registration_deadline AS registrationDeadline
+    SELECT id, status, capacity, registration_deadline AS registrationDeadline,
+           listing_type AS listingType
     FROM events
     WHERE id = ${id}
     FOR UPDATE

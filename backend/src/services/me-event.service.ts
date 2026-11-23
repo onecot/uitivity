@@ -2,7 +2,7 @@ import type { EventStatus } from "../../generated/prisma/client.ts";
 import * as eventModel from "../models/event.model.ts";
 import * as organizerModel from "../models/organizer.model.ts";
 import {
-  canManageEvent,
+  canManageOrganizer,
   organizerReference,
   toEventResponse,
   type EventActor,
@@ -18,7 +18,7 @@ export type MyOrganizer = {
 };
 
 /**
- * Resolves every organizer the actor may act for by reusing `canManageEvent`.
+ * Resolves every organizer the actor may act for by reusing `canManageOrganizer`.
  * The number of organizer rows is small (one per club/department), so this is
  * the single source of truth for the permission rule instead of a second copy.
  */
@@ -29,7 +29,7 @@ async function managedOrganizers(
   const allowed = await Promise.all(
     organizers.map(async (organizer) => ({
       organizer,
-      canManage: await canManageEvent({ organizer }, actor),
+      canManage: await canManageOrganizer(organizer, actor),
     })),
   );
 

@@ -34,6 +34,8 @@ export default function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const view: "list" | "calendar" =
     searchParams.get("view") === "calendar" ? "calendar" : "list";
+  const timeframe: "upcoming" | "past" =
+    searchParams.get("timeframe") === "past" ? "past" : "upcoming";
   const month = parseMonthKey(searchParams.get("month"), currentMonth());
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(PAGE_SIZES[0]);
@@ -48,7 +50,11 @@ export default function EventsPage() {
     }
 
     const controller = new AbortController();
-    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: String(limit),
+      timeframe,
+    });
     if (search) {
       params.set("search", search);
     }
@@ -67,7 +73,7 @@ export default function EventsPage() {
       });
 
     return () => controller.abort();
-  }, [page, limit, search, reloadToken, view]);
+  }, [page, limit, search, reloadToken, view, timeframe]);
 
   function changeView(next: "list" | "calendar") {
     const params = new URLSearchParams(searchParams);
@@ -80,6 +86,19 @@ export default function EventsPage() {
       params.delete("view");
     }
 
+    setSearchParams(params);
+  }
+
+  function changeTimeframe(next: "upcoming" | "past") {
+    const params = new URLSearchParams(searchParams);
+
+    if (next === "past") {
+      params.set("timeframe", "past");
+    } else {
+      params.delete("timeframe");
+    }
+
+    setPage(1);
     setSearchParams(params);
   }
 
@@ -112,19 +131,37 @@ export default function EventsPage() {
         description={`Hoạt động đang mở đăng ký tại ${school.name}.`}
       />
 
-      <Tabs
-        value={view}
-        onValueChange={(value) => changeView(value === "calendar" ? "calendar" : "list")}
-      >
-        <TabsList aria-label="Chế độ xem sự kiện">
-          <TabsTrigger value="list" className="h-11 px-4">
-            Danh sách
-          </TabsTrigger>
-          <TabsTrigger value="calendar" className="h-11 px-4">
-            Lịch
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          value={view}
+          onValueChange={(value) => changeView(value === "calendar" ? "calendar" : "list")}
+        >
+          <TabsList aria-label="Chế độ xem sự kiện">
+            <TabsTrigger value="list" className="h-11 px-4">
+              Danh sách
+            </TabsTrigger>
+            <TabsTrigger value="calendar" className="h-11 px-4">
+              Lịch
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        {view === "list" ? (
+          <Tabs
+            value={timeframe}
+            onValueChange={(value) => changeTimeframe(value === "past" ? "past" : "upcoming")}
+          >
+            <TabsList aria-label="Khoảng thời gian">
+              <TabsTrigger value="upcoming" className="h-11 px-4">
+                Sắp diễn ra
+              </TabsTrigger>
+              <TabsTrigger value="past" className="h-11 px-4">
+                Đã diễn ra
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+        ) : null}
+      </div>
 
       {view === "calendar" ? (
         <Suspense fallback={<EventListSkeleton />}>
@@ -188,7 +225,13 @@ export default function EventsPage() {
       {state.status === "ready" && state.events.length === 0 ? (
         <EmptyState
           icon={<CalendarIcon className="size-5" />}
-          title={search ? "Không tìm thấy sự kiện phù hợp" : "Chưa có sự kiện nào"}
+          title={
+            search
+              ? "Không tìm thấy sự kiện phù hợp"
+              : timeframe === "past"
+                ? "Chưa có sự kiện nào đã diễn ra"
+                : "Chưa có sự kiện nào sắp diễn ra"
+          }
           description={
             search
               ? `Không có sự kiện nào khớp với “${search}”. Thử từ khoá khác nhé.`
