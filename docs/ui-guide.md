@@ -11,7 +11,7 @@ inside `@theme`. Changing a token changes every screen.
 
 | Token | What it controls |
 | --- | --- |
-| `--font-sans` | The single app font (Inter, then system fallbacks) |
+| `--font-sans` | The single app font (Be Vietnam Pro, then system fallbacks) |
 | `--color-background`, `--color-card` | Page and card surfaces |
 | `--color-foreground`, `--color-muted-foreground` | Primary and secondary text |
 | `--color-border`, `--color-input` | Borders and input outlines |

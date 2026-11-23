@@ -458,7 +458,7 @@ function Units({
                   key={unit.id}
                   className="flex min-h-14 items-center gap-2 rounded-card border border-border bg-card px-3"
                 >
-                  {unit.logoUrl ? <Logo src={unit.logoUrl} className="size-8" /> : null}
+                  {unit.logoUrl ? <Logo src={unit.logoUrl} className="h-8 w-auto max-w-24" /> : null}
                   <span className="min-w-0 text-sm font-medium text-foreground">{unit.name}</span>
                 </li>
               ))}

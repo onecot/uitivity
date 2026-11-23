@@ -249,7 +249,7 @@ function UnitList({
       {units.map((unit) => (
         <li key={unit.id} className="flex items-center justify-between gap-3 p-3 sm:px-4">
           <span className="flex min-w-0 items-center gap-2">
-            {unit.logoUrl ? <Logo src={unit.logoUrl} className="size-8" /> : null}
+            {unit.logoUrl ? <Logo src={unit.logoUrl} className="h-8 w-auto max-w-24" /> : null}
             <span className="min-w-0 truncate text-sm font-medium text-foreground">
               {unit.name}
             </span>
