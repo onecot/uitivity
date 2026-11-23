@@ -121,7 +121,10 @@ export function listUserFollows(userId: number) {
 }
 
 export function listDepartments() {
-  return prisma.department.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
+  return prisma.department.findMany({
+    orderBy: { name: "asc" },
+    select: { id: true, name: true, logoUrl: true },
+  });
 }
 
 export function listClubsForFollow() {

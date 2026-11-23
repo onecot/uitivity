@@ -50,12 +50,12 @@ function describeTarget(rawUrl: string | undefined): string {
 
 // Official names from uit.edu.vn (Khoa - Bộ môn menu, checked 2026-11-24).
 const departments = [
-  { id: 1, name: "Khoa Khoa học Máy tính" },
-  { id: 2, name: "Khoa Hệ thống Thông tin" },
-  { id: 3, name: "Khoa Mạng máy tính và Truyền thông" },
-  { id: 4, name: "Khoa Công nghệ Phần mềm" },
-  { id: 5, name: "Khoa Kỹ thuật Máy tính" },
-  { id: 6, name: "Khoa Khoa học và Kỹ thuật Thông tin" },
+  { id: 1, name: "Khoa Khoa học Máy tính", logoUrl: "/khoa/khmt.png" },
+  { id: 2, name: "Khoa Hệ thống Thông tin", logoUrl: "/khoa/httt.png" },
+  { id: 3, name: "Khoa Mạng máy tính và Truyền thông", logoUrl: "/khoa/mmtt.png" },
+  { id: 4, name: "Khoa Công nghệ Phần mềm", logoUrl: "/khoa/cnpm.png" },
+  { id: 5, name: "Khoa Kỹ thuật Máy tính", logoUrl: "/khoa/ktmt.png" },
+  { id: 6, name: "Khoa Khoa học và Kỹ thuật Thông tin", logoUrl: "/khoa/khkttt.jpg" },
   // Administrative offices (Phòng/Ban/Văn phòng) that also run UIT events.
   { id: 7, name: "Phòng Đào tạo Đại học" },
   { id: 8, name: "Phòng Công tác Sinh viên" },
@@ -175,7 +175,7 @@ const userIdByStudentId = new Map(studentProfiles.map((profile) => [profile.stud
 // Real clubs from the UIT directory (uit.edu.vn/bai-viet/gioi-thieu-cac-cau-lac-bo-doi-nhom-cua-uit)
 // plus the W1 security club announcement; descriptions are shortened official copy.
 const clubSeeds = [
-  { id: 1, name: "CLB Lập trình Web – WebDev Studios", logoUrl: "https://www.webdevstudios.org/_next/static/image/public/logo-wds-1.6ee95bc10af1e06b4d034a813474d074.png", status: "APPROVED" as const, description: "Câu lạc bộ học thuật trực thuộc Hội Sinh viên UIT, thành lập cuối năm 2018: training lập trình Web, làm dự án thật và tổ chức cuộc thi WebDev Adventure." },
+  { id: 1, name: "CLB Lập trình Web – WebDev Studios", logoUrl: "/webdev.png", status: "APPROVED" as const, description: "Câu lạc bộ học thuật trực thuộc Hội Sinh viên UIT, thành lập cuối năm 2018: training lập trình Web, làm dự án thật và tổ chức cuộc thi WebDev Adventure." },
   { id: 2, name: "CS-UIT AI Club", logoUrl: "https://aiclub.uit.edu.vn/logo.png", status: "APPROVED" as const, description: "Câu lạc bộ Trí tuệ Nhân tạo trực thuộc Khoa Khoa học Máy tính, sinh hoạt về học máy, thị giác máy tính và NLP; từng vô địch Hội thi Trí tuệ Nhân tạo TP.HCM và NVIDIA AI Challenge." },
   { id: 3, name: "CLB An toàn thông tin UIT (W1 – UIT InSecLab)", logoUrl: "https://inseclab.uit.edu.vn/upload/2026/07/UITIS2-logo-512-512-1.png", status: "APPROVED" as const, description: "Câu lạc bộ an toàn thông tin của UIT, luyện CTF và nghiên cứu chuyên sâu Pwnable, Reverse Engineering; đội thi đấu dưới tên Wanna.W1n." },
   { id: 4, name: "UIT Open English Club (OEC)", logoUrl: "/open_english_club.jpeg", status: "APPROVED" as const, description: "Câu lạc bộ học thuật tiếng Anh của UIT với talkshow All Ears, chuỗi WordsByDay và các chương trình luyện nói, thi học thuật." },

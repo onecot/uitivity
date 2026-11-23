@@ -19,6 +19,17 @@ Source of the list: the "Khoa - Bộ môn" menu in the site payload of <https://
 
 Also an academic unit but **not** a faculty: Bộ môn Toán Lý — listed under "Khoa - Bộ môn" on <https://www.uit.edu.vn/> (`verified` as a menu entry; the page itself was blocked, see §4).
 
+**Faculty logos** (downloaded 2026-11-24, saved under `frontend/public/khoa/`):
+
+| Faculty | Source file |
+|---|---|
+| KHMT | <https://cs.uit.edu.vn/wp-content/uploads/2021/10/logocs.png> |
+| HTTT | <https://httt.uit.edu.vn/wp-content/uploads/2021/06/httt-logo.png> (the `-transparent` variant is white-on-transparent and disappears on light backgrounds) |
+| MMT&TT | <https://nc.uit.edu.vn/wp-content/uploads/2014/12/logo_mmt-nth.png> |
+| CNPM | <https://se.uit.edu.vn/images/Logo/Logo_CNPM.png> |
+| KTMT | <https://fce.uit.edu.vn/wp-content/uploads/2024/03/LOGO-CE-WebIcon-300x300.png> |
+| KH&KTTT | <https://ise.uit.edu.vn/media/logo_ise_7f1e424a14.jpg> (the faculty site now redirects `fit.uit.edu.vn` to `ise.uit.edu.vn`; the logo is wide, so UI uses `object-contain`) |
+
 **Corrections for the seed data**
 - There is **no "Khoa Kỹ thuật Phần mềm"**. The faculty is **Khoa Công nghệ Phần mềm**; "Kỹ thuật Phần mềm" is the *degree programme* it runs (<https://se.uit.edu.vn/>, verified).
 - "Khoa Mạng máy tính & Truyền thông" is officially **Khoa Mạng máy tính và Truyền thông** (<https://nc.uit.edu.vn/>, verified).

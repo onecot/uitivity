@@ -53,7 +53,7 @@ export default function TopicsPage() {
         setState({
           status: "ready",
           tags: tags.data,
-          clubs: clubs.data.map((club) => ({ id: club.id, name: club.name })),
+          clubs: clubs.data.map((club) => ({ id: club.id, name: club.name, logoUrl: club.logoUrl })),
           departments: departments.data,
         });
       } catch (error) {
@@ -247,7 +247,19 @@ function UnitList({
     <ul className="divide-y divide-border rounded-card border border-border bg-card">
       {units.map((unit) => (
         <li key={unit.id} className="flex items-center justify-between gap-3 p-3 sm:px-4">
-          <span className="min-w-0 truncate text-sm font-medium text-foreground">{unit.name}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            {unit.logoUrl ? (
+              <img
+                src={unit.logoUrl}
+                alt=""
+                loading="lazy"
+                className="size-8 shrink-0 rounded-control object-contain"
+              />
+            ) : null}
+            <span className="min-w-0 truncate text-sm font-medium text-foreground">
+              {unit.name}
+            </span>
+          </span>
           <FollowButton
             following={followedIds.has(unit.id)}
             busy={busyKey === `${kind}-${unit.id}`}

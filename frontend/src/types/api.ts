@@ -211,7 +211,7 @@ export type TopicTagsResponse = {
   data: TopicTag[];
 };
 
-export type FollowedUnit = { id: number; name: string };
+export type FollowedUnit = { id: number; name: string; logoUrl?: string | null };
 
 export type Follows = {
   tags: EventTag[];
@@ -365,6 +365,7 @@ export type AdminClub = {
 export type AdminDepartment = {
   id: number;
   name: string;
+  logoUrl: string | null;
   staff: Array<{
     user: { id: number; name: string; email: string; role: "STUDENT" | "STAFF" | "ADMIN" };
   }>;

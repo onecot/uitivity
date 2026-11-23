@@ -25,7 +25,7 @@ export function ClubCard({ club }: { club: ClubSummary }) {
               src={club.logoUrl}
               alt=""
               loading="lazy"
-              className="size-11 shrink-0 rounded-control object-cover"
+              className="size-11 shrink-0 rounded-control object-contain"
             />
           ) : (
             <span

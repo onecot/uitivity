@@ -70,7 +70,9 @@ Tên theo danh mục "Khoa - Bộ môn" trên uit.edu.vn (kiểm 2026-11-24).
 | 14 | Phòng Tổ chức - Hành chính |
 
 8 đơn vị 7–14 là phòng/ban thật của UIT, cùng bảng `departments` để có thể gán
-quyền quản lý sự kiện như khoa.
+quyền quản lý sự kiện như khoa. 6 khoa có `logo_url` trỏ file trong
+`frontend/public/khoa/` (`khmt.png`, `httt.png`, `mmtt.png`, `cnpm.png`,
+`ktmt.png`, `khkttt.jpg`); phòng/ban không có logo riêng.
 
 `department_staff`: id 2 (STAFF) thuộc khoa 1.
 

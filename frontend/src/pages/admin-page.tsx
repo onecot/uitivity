@@ -273,7 +273,17 @@ function DepartmentsSection() {
         <li key={department.id}>
           <Card>
             <CardContent className="space-y-3 p-4">
-              <p className="text-sm font-semibold text-foreground">{department.name}</p>
+              <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                {department.logoUrl ? (
+                  <img
+                    src={department.logoUrl}
+                    alt=""
+                    loading="lazy"
+                    className="size-7 shrink-0 rounded-control object-contain"
+                  />
+                ) : null}
+                {department.name}
+              </p>
 
               {department.staff.length === 0 ? (
                 <p className="text-meta text-muted-foreground">Chưa có cán bộ nào được gán.</p>
