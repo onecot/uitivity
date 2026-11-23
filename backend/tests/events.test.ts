@@ -42,6 +42,22 @@ async function createDraft(
 }
 
 describe("POST /api/v1/events", () => {
+  it("accepts a DRAFT with no end time and no seat limit", async () => {
+    const { club, token } = await clubManagerFixture();
+
+    const response = await createDraft({ type: "CLUB", id: club.id }, token, {
+      endTime: null,
+      capacity: null,
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.endTime).toBeNull();
+    expect(response.body.data.capacity).toBeNull();
+    expect(response.body.data.seatsLeft).toBeNull();
+    expect(response.body.data.isFull).toBe(false);
+  });
+
+
   it("lets an active club officer create a DRAFT for their club", async () => {
     const { club, token } = await clubManagerFixture();
 

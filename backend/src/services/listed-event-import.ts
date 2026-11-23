@@ -12,9 +12,8 @@ import { z } from "zod";
 export const VIETNAM_UTC_OFFSET_MINUTES = 7 * 60;
 
 /**
- * `events.end_time` is NOT NULL, but a public announcement often omits the end.
- * Two hours is only an estimate for LISTED rows: the API never shows it and the
- * client never prints it. MANAGED events always carry a real end time.
+ * Two hours is only used to decide the phase of an event whose announcement
+ * omits the end time; the column itself stays NULL and the UI never shows it.
  */
 export const DEFAULT_LISTED_DURATION_HOURS = 2;
 
@@ -126,10 +125,10 @@ export type ListedEventRow = {
   coverUrl: string | null;
   speaker: string | null;
   startTime: Date;
-  endTime: Date;
+  endTime: Date | null;
   location: string;
   registrationDeadline: Date;
-  capacity: number;
+  capacity: number | null;
   trainingPoints: number;
   status: "PUBLISHED";
   listingType: "LISTED";
@@ -194,9 +193,7 @@ export function estimateEndTime(startTime: Date): Date {
 /** Maps a validated record to the columns written for a LISTED event. */
 export function mapRecordToRow(record: ImportRecord): ListedEventRow {
   const startTime = vietnamLocalToUtc(record.startsAtLocal);
-  const endTime = record.endsAtLocal
-    ? vietnamLocalToUtc(record.endsAtLocal)
-    : estimateEndTime(startTime);
+  const endTime = record.endsAtLocal ? vietnamLocalToUtc(record.endsAtLocal) : null;
 
   return {
     name: record.title,
@@ -208,7 +205,8 @@ export function mapRecordToRow(record: ImportRecord): ListedEventRow {
     location: record.location,
     // Not used for LISTED rows; the column is NOT NULL so it mirrors the start.
     registrationDeadline: startTime,
-    capacity: 0,
+    // A listed announcement has no seat limit until its host fills one in.
+    capacity: null,
     trainingPoints: 0,
     status: "PUBLISHED",
     listingType: "LISTED",
@@ -237,10 +235,10 @@ export type ExistingListedRow = {
   coverUrl: string | null;
   speaker: string | null;
   startTime: Date;
-  endTime: Date;
+  endTime: Date | null;
   location: string;
   registrationDeadline: Date;
-  capacity: number;
+  capacity: number | null;
   trainingPoints: number;
   status: string;
   sourceUrl: string;
@@ -258,8 +256,8 @@ export type ImportDecision =
 
 /** True when every column the importer owns already matches the record. */
 export function sameListedRow(existing: ExistingListedRow, row: ListedEventRow): boolean {
-  const sameDate = (left: Date | null, right: Date) =>
-    left !== null && left.getTime() === right.getTime();
+  const sameDate = (left: Date | null, right: Date | null) =>
+    left === null || right === null ? left === right : left.getTime() === right.getTime();
 
   return (
     existing.name === row.name &&

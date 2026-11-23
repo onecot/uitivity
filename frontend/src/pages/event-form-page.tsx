@@ -107,9 +107,9 @@ function formFromEvent(event: ApiEvent): FormState {
     coverUrl: event.coverUrl ?? "",
     location: event.location,
     startTime: toVietnamInputValue(event.startTime),
-    endTime: toVietnamInputValue(event.endTime),
+    endTime: event.endTime ? toVietnamInputValue(event.endTime) : "",
     registrationDeadline: toVietnamInputValue(event.registrationDeadline),
-    capacity: String(event.capacity),
+    capacity: event.capacity === null ? "" : String(event.capacity),
     trainingPoints: String(event.trainingPoints),
   };
 }
@@ -205,9 +205,6 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
     if (!form.startTime) {
       next.startTime = "Chọn thời gian bắt đầu.";
     }
-    if (!form.endTime) {
-      next.endTime = "Chọn thời gian kết thúc.";
-    }
     if (!form.registrationDeadline) {
       next.registrationDeadline = "Chọn hạn đăng ký.";
     }
@@ -223,9 +220,12 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
       next.registrationDeadline = "Hạn đăng ký không được sau thời gian bắt đầu.";
     }
 
-    const capacity = Number(form.capacity);
-    if (!Number.isInteger(capacity) || capacity <= 0) {
-      next.capacity = "Sức chứa phải là số nguyên lớn hơn 0.";
+    // Empty means "no seat limit"; anything typed must be a positive integer.
+    if (form.capacity.trim()) {
+      const capacity = Number(form.capacity);
+      if (!Number.isInteger(capacity) || capacity <= 0) {
+        next.capacity = "Sức chứa phải là số nguyên lớn hơn 0, hoặc để trống.";
+      }
     }
 
     const points = Number(form.trainingPoints);
@@ -271,7 +271,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
       startTime: fromVietnamInput(form.startTime),
       endTime: fromVietnamInput(form.endTime),
       registrationDeadline: fromVietnamInput(form.registrationDeadline),
-      capacity: Number(form.capacity),
+      capacity: form.capacity.trim() ? Number(form.capacity) : null,
       trainingPoints: Number(form.trainingPoints),
     };
 
@@ -515,6 +515,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                   label="Kết thúc"
                   name="endTime"
                   type="datetime-local"
+                  hint="Để trống nếu chưa biết giờ kết thúc."
                   value={form.endTime}
                   error={errors.endTime}
                   onChange={(input) => update("endTime", input.target.value)}
@@ -537,6 +538,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 type="number"
                 min={1}
                 inputMode="numeric"
+                hint="Để trống nếu không giới hạn số chỗ."
                 value={form.capacity}
                 error={errors.capacity}
                 onChange={(input) => update("capacity", input.target.value)}

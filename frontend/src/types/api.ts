@@ -53,11 +53,13 @@ export type ApiEvent = {
   speaker: string | null;
   status: EventStatus;
   startTime: string;
-  endTime: string;
+  // Null when the announcement/creator left the end time open.
+  endTime: string | null;
   location: string;
   // Null for LISTED events: they have no seats, tickets or training points.
   trainingPoints: number | null;
-  capacity: number;
+  // Null means no seat limit.
+  capacity: number | null;
   registrationDeadline: string;
   createdAt: string;
   organizer: EventOrganizer;

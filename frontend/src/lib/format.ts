@@ -18,9 +18,14 @@ function dayKey(date: Date): string {
   return dayFormatter.format(date);
 }
 
-/** `01/12/2026 · 08:00 – 10:00`, with the end date when it spills over. */
-export function formatEventTime(startIso: string, endIso: string): string {
+/** `01/12/2026 · 08:00 – 10:00`; only the start when the end is unknown. */
+export function formatEventTime(startIso: string, endIso?: string | null): string {
   const start = new Date(startIso);
+
+  if (!endIso) {
+    return `${dayKey(start)} · ${timeFormatter.format(start)}`;
+  }
+
   const end = new Date(endIso);
   const sameDay = dayKey(start) === dayKey(end);
 

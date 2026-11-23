@@ -36,10 +36,10 @@ export type EventWriteData = {
   coverUrl: string | null;
   speaker: string | null;
   startTime: Date;
-  endTime: Date;
+  endTime: Date | null;
   location: string;
   trainingPoints: number;
-  capacity: number;
+  capacity: number | null;
   registrationDeadline: Date;
 };
 

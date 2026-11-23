@@ -83,10 +83,10 @@ export type EventPayload = {
   coverUrl?: string | null;
   speaker?: string | null;
   startTime: string;
-  endTime: string;
+  endTime: string | null;
   location: string;
   trainingPoints: number;
-  capacity: number;
+  capacity: number | null;
   registrationDeadline: string;
 };
 

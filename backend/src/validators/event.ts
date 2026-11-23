@@ -12,17 +12,19 @@ const eventFields = {
   coverUrl: z.string().trim().url("Cover URL must be valid").max(500).nullable().optional(),
   speaker: z.string().trim().max(191).nullable().optional(),
   startTime: isoDateSchema,
-  endTime: isoDateSchema,
+  // Null when the announcement does not say when the event ends.
+  endTime: isoDateSchema.nullable().optional(),
   location: z.string().trim().min(1, "Location is required").max(191),
   trainingPoints: z.number().int().min(0, "Training points cannot be negative"),
-  capacity: z.number().int().positive("Capacity must be positive"),
+  // Null or omitted means "no seat limit"; no waitlist is used in that case.
+  capacity: z.number().int().positive("Capacity must be positive").nullable().optional(),
   registrationDeadline: isoDateSchema,
 };
 
 function validateDateOrder(
   value: {
     startTime?: Date;
-    endTime?: Date;
+    endTime?: Date | null;
     registrationDeadline?: Date;
   },
   context: z.RefinementCtx,
