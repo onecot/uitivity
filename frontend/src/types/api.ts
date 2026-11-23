@@ -41,6 +41,10 @@ export type EventOrganizer = {
   name: string;
 };
 
+export type ListingType = "MANAGED" | "LISTED";
+export type EventPhase = "UPCOMING" | "ONGOING" | "ENDED";
+export type SourceChannel = "OFFICIAL_SITE" | "STUDENT_FORUM" | "FACEBOOK_MANUAL";
+
 export type ApiEvent = {
   id: number;
   name: string;
@@ -51,15 +55,23 @@ export type ApiEvent = {
   startTime: string;
   endTime: string;
   location: string;
-  trainingPoints: number;
+  // Null for LISTED events: they have no seats, tickets or training points.
+  trainingPoints: number | null;
   capacity: number;
   registrationDeadline: string;
   createdAt: string;
   organizer: EventOrganizer;
-  registeredCount: number;
-  waitlistCount: number;
-  seatsLeft: number;
-  isFull: boolean;
+  registeredCount: number | null;
+  waitlistCount: number | null;
+  seatsLeft: number | null;
+  isFull: boolean | null;
+  listingType: ListingType;
+  phase: EventPhase;
+  sourceUrl: string | null;
+  registrationUrl: string | null;
+  partnerName: string | null;
+  sourceChannel: SourceChannel | null;
+  sourceCheckedAt: string | null;
 };
 
 export type PaginationMeta = {

@@ -74,6 +74,8 @@ export const eventIdParamsSchema = z.object({ id: z.coerce.number().int().positi
 export const listEventsQuerySchema = paginationQuerySchema
   .extend({
     search: z.string().trim().min(1).max(191).optional(),
+    // "all" keeps the historical behaviour of GET /events.
+    timeframe: z.enum(["upcoming", "past", "all"]).default("all"),
   })
   .strict();
 

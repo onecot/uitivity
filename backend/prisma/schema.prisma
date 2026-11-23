@@ -156,6 +156,20 @@ enum EventStatus {
   CANCELLED
 }
 
+/// MANAGED = created in UITivity (registration, QR ticket, check-in, points).
+/// LISTED = curated public announcement; link-outs only, no ticket.
+enum ListingType {
+  MANAGED
+  LISTED
+}
+
+/// Where a LISTED event was found. Null for MANAGED events.
+enum SourceChannel {
+  OFFICIAL_SITE
+  STUDENT_FORUM
+  FACEBOOK_MANUAL
+}
+
 model Event {
   id                   Int         @id @default(autoincrement())
   name                 String      @db.VarChar(191)
@@ -173,11 +187,20 @@ model Event {
   registrationDeadline DateTime    @map("registration_deadline")
   createdAt            DateTime    @default(now()) @map("created_at")
 
+  // LISTED events only; MANAGED rows keep the defaults.
+  listingType     ListingType    @default(MANAGED) @map("listing_type")
+  sourceUrl       String?        @map("source_url") @db.VarChar(500)
+  registrationUrl String?        @map("registration_url") @db.VarChar(500)
+  partnerName     String?        @map("partner_name") @db.VarChar(120)
+  sourceChannel   SourceChannel? @map("source_channel")
+  sourceCheckedAt DateTime?      @map("source_checked_at")
+
   organizer Organizer @relation(fields: [organizerId], references: [id])
 
   registrations     Registration[]
   trainingPointLogs TrainingPointLog[]
 
+  @@unique([sourceUrl, startTime])
   @@index([startTime])
   @@index([organizerId, status])
   @@map("events")

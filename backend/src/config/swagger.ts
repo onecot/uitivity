@@ -277,6 +277,13 @@ export const openApiSpec: Record<string, unknown> = {
         operationId: "listClubs",
         parameters: [
           { name: "search", in: "query", schema: { type: "string", maxLength: 191 } },
+          {
+            name: "timeframe",
+            in: "query",
+            schema: { type: "string", enum: ["upcoming", "past", "all"], default: "all" },
+            description:
+              "upcoming = not finished yet, past = already finished (newest first), all = the historical behaviour.",
+          },
           { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
           {
             name: "limit",
@@ -612,7 +619,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Events"],
         summary: "List public events",
         description:
-          "Returns PUBLISHED and ONGOING events only, sorted by start time. DRAFT and CANCELLED events are never listed publicly.",
+          "Returns PUBLISHED and ONGOING events, MANAGED and LISTED alike, sorted by start time (newest first when timeframe=past). DRAFT and CANCELLED events are never listed publicly.",
         operationId: "listEvents",
         parameters: [
           { name: "search", in: "query", schema: { type: "string", maxLength: 191 } },
@@ -719,7 +726,8 @@ export const openApiSpec: Record<string, unknown> = {
       patch: {
         tags: ["Events"],
         summary: "Edit a DRAFT event",
-        description: "Only the organizer manager may edit, and only while the event is DRAFT.",
+        description:
+          "Only the organizer manager may edit, and only while the event is DRAFT. A LISTED event (curated public announcement) returns 409 EVENT_NOT_MANAGED.",
         operationId: "updateEvent",
         security: [{ bearerAuth: [] }],
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
@@ -755,7 +763,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Events"],
         summary: "Publish a DRAFT event",
         description:
-          "DRAFT → PUBLISHED. Start time and registration deadline must still be in the future.",
+          "DRAFT → PUBLISHED. Start time and registration deadline must still be in the future. A LISTED event returns 409 EVENT_NOT_MANAGED.",
         operationId: "publishEvent",
         security: [{ bearerAuth: [] }],
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
@@ -781,7 +789,8 @@ export const openApiSpec: Record<string, unknown> = {
       post: {
         tags: ["Events"],
         summary: "Cancel a PUBLISHED or ONGOING event",
-        description: "PUBLISHED/ONGOING → CANCELLED. Other source states return 409.",
+        description:
+          "PUBLISHED/ONGOING → CANCELLED. Other source states return 409. A LISTED event returns 409 EVENT_NOT_MANAGED.",
         operationId: "cancelEvent",
         security: [{ bearerAuth: [] }],
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
@@ -807,7 +816,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Registrations"],
         summary: "Register for a PUBLISHED event",
         description:
-          "Students with a student profile only. The event row is locked for the transaction, seat holders are counted, and the caller becomes REGISTERED or WAITLISTED. Re-registering after cancellation reuses the cancelled row with a fresh QR token. No request body is required.",
+          "Students with a student profile only. The event row is locked for the transaction, seat holders are counted, and the caller becomes REGISTERED or WAITLISTED. Re-registering after cancellation reuses the cancelled row with a fresh QR token. No request body is required. A LISTED event has no tickets: it returns 409 EVENT_NOT_REGISTRABLE, so the caller registers on the official page instead.",
         operationId: "registerForEvent",
         security: [{ bearerAuth: [] }],
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
@@ -921,7 +930,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Check-in"],
         summary: "Scan a ticket QR token",
         description:
-          "Only a manager of the event's organizer may scan: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN has no override and there is no any-STAFF rule. Check-in and the training point award share one transaction: the ticket is marked checked in with a conditional write and one training_point_logs row is inserted. A second scan, including two scans at the same time, returns 409 and still leaves one log. No check-in time window is enforced; DRAFT and CANCELLED events are refused.",
+          "Only a manager of the event's organizer may scan: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN has no override and there is no any-STAFF rule. Check-in and the training point award share one transaction: the ticket is marked checked in with a conditional write and one training_point_logs row is inserted. A second scan, including two scans at the same time, returns 409 and still leaves one log. No check-in time window is enforced; DRAFT and CANCELLED events are refused. A LISTED event has no tickets at all and returns 409 EVENT_NOT_CHECKABLE before any training point is written.",
         operationId: "checkIn",
         security: [{ bearerAuth: [] }],
         requestBody: {
@@ -1584,6 +1593,13 @@ export const openApiSpec: Record<string, unknown> = {
           "waitlistCount",
           "seatsLeft",
           "isFull",
+          "listingType",
+          "sourceUrl",
+          "registrationUrl",
+          "partnerName",
+          "sourceChannel",
+          "sourceCheckedAt",
+          "phase",
         ],
         properties: {
           id: { type: "integer", example: 10 },
@@ -1598,15 +1614,54 @@ export const openApiSpec: Record<string, unknown> = {
           startTime: { type: "string", format: "date-time" },
           endTime: { type: "string", format: "date-time" },
           location: { type: "string", example: "UIT Hall" },
-          trainingPoints: { type: "integer", example: 5 },
+          trainingPoints: {
+            type: "integer",
+            nullable: true,
+            example: 5,
+            description: "Null for LISTED events: they award no training points.",
+          },
           capacity: { type: "integer", example: 100 },
           registrationDeadline: { type: "string", format: "date-time" },
           createdAt: { type: "string", format: "date-time" },
           organizer: { $ref: "#/components/schemas/EventOrganizer" },
-          registeredCount: { type: "integer", example: 0 },
-          waitlistCount: { type: "integer", example: 0 },
-          seatsLeft: { type: "integer", example: 100 },
-          isFull: { type: "boolean", example: false },
+          registeredCount: {
+            type: "integer",
+            nullable: true,
+            example: 0,
+            description: "Null for LISTED events.",
+          },
+          waitlistCount: { type: "integer", nullable: true, example: 0 },
+          seatsLeft: { type: "integer", nullable: true, example: 100 },
+          isFull: { type: "boolean", nullable: true, example: false },
+          listingType: {
+            type: "string",
+            enum: ["MANAGED", "LISTED"],
+            description:
+              "MANAGED events take registrations in UITivity. LISTED events are curated public announcements: no ticket, no check-in, no points.",
+          },
+          sourceUrl: {
+            type: "string",
+            nullable: true,
+            description: "Public announcement a LISTED event was curated from.",
+          },
+          registrationUrl: {
+            type: "string",
+            nullable: true,
+            description: "Official registration page of a LISTED event, if the announcement has one.",
+          },
+          partnerName: { type: "string", nullable: true },
+          sourceChannel: {
+            type: "string",
+            nullable: true,
+            enum: ["OFFICIAL_SITE", "STUDENT_FORUM", "FACEBOOK_MANUAL"],
+          },
+          sourceCheckedAt: { type: "string", format: "date-time", nullable: true },
+          phase: {
+            type: "string",
+            enum: ["UPCOMING", "ONGOING", "ENDED"],
+            description:
+              "Derived from start and end time, so a LISTED event needs no status job. STATUS still describes the record itself.",
+          },
         },
       },
       EventViewer: {

@@ -102,6 +102,13 @@ Settled decisions. Reuse them; do not redesign them.
 4. **`registrations.qr_token`** is a crypto-random unique value
    (`crypto.randomBytes`), created only for active tickets; NULL while
    `WAITLISTED` or `CANCELLED`.
+5. **`events.listing_type` splits two kinds of event.** `MANAGED` events run the
+   full flow inside UITivity (registration, QR ticket, check-in, points).
+   `LISTED` events are curated links to public announcements: **no registration,
+   no check-in, no training points**, and no one manages them through the API
+   (`EVENT_NOT_REGISTRABLE`, `EVENT_NOT_CHECKABLE`, `EVENT_NOT_MANAGED`). The
+   import upsert key is `(source_url, start_time)`, so one post with several
+   sessions stays several rows. See `docs/adr/002-listed-events.md`.
 
 ## Working process
 
