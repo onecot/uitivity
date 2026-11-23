@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { SiteHeader } from "@/components/layout/site-header.tsx";
 import { QRCodeSVG } from "qrcode.react";
 import {
   AwardIcon,
@@ -29,7 +30,7 @@ export default function LandingPage() {
 
   return (
     <div className="flex min-h-dvh flex-col bg-background">
-      <LandingHeader signedIn={signedIn} />
+      <SiteHeader showMobileNav />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
         <Hero signedIn={signedIn} />
         <Features />
@@ -39,57 +40,6 @@ export default function LandingPage() {
       </main>
       <LandingFooter />
     </div>
-  );
-}
-
-function LandingHeader({ signedIn }: { signedIn: boolean }) {
-  return (
-    <header className="border-b border-border bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
-        <Link
-          to="/"
-          className="flex min-h-11 items-center gap-2 rounded-control px-1 text-foreground"
-        >
-          <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
-          <span className="text-brand font-semibold tracking-tight">{school.appName}</span>
-        </Link>
-
-        <nav
-          aria-label="Liên kết trang chủ"
-          className="order-3 flex w-full items-center gap-5 border-t border-border pt-2 text-sm sm:order-none sm:w-auto sm:border-0 sm:pt-0"
-        >
-          <Link
-            to="/events"
-            className="flex min-h-11 items-center font-medium text-foreground hover:text-primary"
-          >
-            Sự kiện
-          </Link>
-          <Link
-            to="/clubs"
-            className="flex min-h-11 items-center font-medium text-foreground hover:text-primary"
-          >
-            Câu lạc bộ
-          </Link>
-        </nav>
-
-        <div className="flex items-center gap-2">
-          {signedIn ? (
-            <Button asChild>
-              <Link to="/events">Vào ứng dụng</Link>
-            </Button>
-          ) : (
-            <>
-              <Button asChild variant="ghost">
-                <Link to="/login">Đăng nhập</Link>
-              </Button>
-              <Button asChild>
-                <Link to="/register">Đăng ký</Link>
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-    </header>
   );
 }
 

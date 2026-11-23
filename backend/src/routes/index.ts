@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { adminRouter } from "./admin.routes.ts";
 import { authRouter } from "./auth.routes.ts";
 import { checkinRouter } from "./checkin.routes.ts";
 import { clubRouter } from "./club.routes.ts";
@@ -19,3 +20,4 @@ apiRouter.use("/events", eventRouter);
 apiRouter.use("/registrations", registrationRouter);
 apiRouter.use("/check-in", checkinRouter);
 apiRouter.use("/me", meRouter);
+apiRouter.use("/admin", adminRouter);

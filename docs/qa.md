@@ -91,7 +91,7 @@ code. If an answer is shaky, that slice is not finished.
    cancellation rules, including what ADMIN can do.
    *Must mention:* 404 for outsiders, 200 for its organizer manager with
    `viewer.canManage`; only DRAFT is editable; publish only DRAFT → PUBLISHED;
-   cancel only PUBLISHED/ONGOING → CANCELLED; ADMIN has no override.
+   cancel only PUBLISHED/ONGOING → CANCELLED; ADMIN has full authority (admin console).
 
 ## Slice 4 — seed data
 

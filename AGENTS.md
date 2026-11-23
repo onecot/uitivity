@@ -102,7 +102,11 @@ Settled decisions. Reuse them; do not redesign them.
 4. **`registrations.qr_token`** is a crypto-random unique value
    (`crypto.randomBytes`), created only for active tickets; NULL while
    `WAITLISTED` or `CANCELLED`.
-5. **`events.listing_type` splits two kinds of event.** `MANAGED` events run the
+5. **Event authority**: an ACTIVE club OWNER/OFFICER, a STAFF with a matching
+   `department_staff` row, or an **ADMIN** (full authority through the admin
+   console) may manage an event. The admin console also creates accounts and
+   assigns department rights; it never bypasses the API.
+6. **`events.listing_type` splits two kinds of event.** `MANAGED` events run the
    full flow inside UITivity (registration, QR ticket, check-in, points).
    `LISTED` events are curated links to public announcements: **no registration,
    no check-in, no training points**, and no one manages them through the API

@@ -245,9 +245,12 @@ gọi CLB B trả `403 FORBIDDEN`.
 
 `GET /api/events?search=&timeframe=upcoming|past|all&page=&limit=`
 
-- `timeframe` defaults to `all` (the historical behaviour). `upcoming` keeps events
-  whose end time is still in the future, `past` keeps finished events and sorts
-  them newest first, `all` sorts by start time ascending.
+- `timeframe` defaults to `all` (the historical behaviour). Time is the single
+  source of truth: `upcoming` keeps events whose end time is still ahead, `past`
+  keeps finished events and sorts them by end time (newest first), `all` sorts by
+  start time (newest first). A finished event stays visible whether its status is `ENDED` or
+  `PUBLISHED`; only `DRAFT` and `CANCELLED` are hidden. An event without an end
+  time uses the same two hour estimate as `phase`.
 - The list mixes the two kinds of event: `MANAGED` (registration and tickets run
   inside UITivity) and `LISTED` (a curated link to a public announcement).
 
@@ -291,9 +294,29 @@ gọi CLB B trả `403 FORBIDDEN`.
                         "myRegistration": null } } }
 ```
 
+### 3.3.0. Admin console
+
+`/api/v1/admin/*` requires an `ADMIN` token; every other role gets `403`. The
+console is the only way to change platform-wide data without a code edit.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v1/admin/clubs?status=PENDING` | Clubs in one status, pending first |
+| PATCH | `/api/v1/admin/clubs/:id` | `{"status":"APPROVED"\|"REJECTED"}` |
+| GET | `/api/v1/admin/departments` | Departments with their staff |
+| POST | `/api/v1/admin/departments/:id/staff` | `{"email":"..."}`; promotes a student to `STAFF` |
+| DELETE | `/api/v1/admin/departments/:id/staff/:userId` | Remove department authority |
+| GET | `/api/v1/admin/events` | Every event, any organizer (`status`, `search`, paginated) |
+| GET | `/api/v1/admin/users` | Accounts (`search`, `role`, paginated; no password field) |
+| POST | `/api/v1/admin/users` | Create an account (`name`, `email`, `password`, `role`, optional `studentId`) |
+| PATCH | `/api/v1/admin/users/:id` | `{"role":"STUDENT\|STAFF\|ADMIN"}`, never your own role |
+
+An admin may also edit, publish or cancel any event through the normal event
+endpoints (`canManageEvent` returns true for the ADMIN role).
+
 ### 3.3.1. Organizer views
 
-Both endpoints require a Bearer token. Authority is the same `canManageEvent` rule as event management: an ACTIVE club OWNER/OFFICER, or STAFF with a matching `department_staff` row. ADMIN has no override. A caller who manages nothing gets `200` with an empty list, never `403`.
+Both endpoints require a Bearer token. Authority is the same `canManageEvent` rule as event management: an ACTIVE club OWNER/OFFICER, STAFF with a matching `department_staff` row, or an ADMIN (full authority). A caller who manages nothing gets `200` with an empty list, never `403`.
 
 | Method | Path | Access | Purpose |
 |---|---|---|---|
@@ -428,7 +451,7 @@ Rules:
 - The scanner must manage the organizer of the ticket's event, using the same
   `canManageEvent` check as event management: an ACTIVE club OWNER/OFFICER, or a
   STAFF whose `department_staff` row matches. A plain student gets 403. ADMIN has
-  no override and there is no "any STAFF can scan" rule.
+  full authority; there is no "any STAFF can scan" rule.
 - One transaction: the ticket is marked checked in with a conditional write over
   `status = 'REGISTERED' AND checked_in_at IS NULL` (`checked_in_by` = scanner),
   then exactly one `training_point_logs` row is inserted with

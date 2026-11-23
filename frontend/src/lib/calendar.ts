@@ -202,9 +202,18 @@ export function groupByDay<T extends StartTimeEvent>(events: readonly T[]): Map<
   return days;
 }
 
-/** True when the event already finished (its end instant is in the past). */
-export function hasEnded(event: { endTime: string }, now: Date = new Date()): boolean {
-  const end = new Date(event.endTime);
+/**
+ * True when the event already finished. Without an end time the same two hour
+ * estimate the API uses for `phase` is applied.
+ */
+export function hasEnded(
+  event: { startTime: string; endTime?: string | null },
+  now: Date = new Date(),
+): boolean {
+  const start = new Date(event.startTime);
+  const end = event.endTime
+    ? new Date(event.endTime)
+    : new Date(start.getTime() + 2 * 60 * 60 * 1000);
 
   return !Number.isNaN(end.getTime()) && end.getTime() < now.getTime();
 }

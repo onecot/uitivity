@@ -137,9 +137,9 @@ describe("mapRecordToRow", () => {
 
     expect(row.name).toBe("Seminar kiểm thử");
     expect(row.startTime.toISOString()).toBe("2026-11-25T02:30:00.000Z");
-    expect(row.endTime.toISOString()).toBe("2026-11-25T04:00:00.000Z");
+    expect(row.endTime?.toISOString()).toBe("2026-11-25T04:00:00.000Z");
     expect(row.registrationDeadline.getTime()).toBe(row.startTime.getTime());
-    expect(row.capacity).toBe(0);
+    expect(row.capacity).toBeNull();
     expect(row.trainingPoints).toBe(0);
     expect(row.status).toBe("PUBLISHED");
     expect(row.listingType).toBe("LISTED");
@@ -147,9 +147,10 @@ describe("mapRecordToRow", () => {
     expect(row.sourceCheckedAt.toISOString()).toBe("2026-11-22T03:00:00.000Z");
   });
 
-  it("uses start + 2 hours when the record has no end time", () => {
+  it("keeps a null end time when the announcement has none", () => {
     const row = mapRecordToRow(withOverrides({ endsAtLocal: null }));
-    expect(row.endTime.getTime() - row.startTime.getTime()).toBe(2 * 60 * 60 * 1000);
+    expect(row.endTime).toBeNull();
+    expect(row.startTime.toISOString()).toBe("2026-11-25T02:30:00.000Z");
   });
 
   it("treats two sessions of one post as two different rows", () => {

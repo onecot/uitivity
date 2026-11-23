@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge.tsx";
-import { school } from "@/config/school.ts";
 import {
   Dialog,
   DialogContent,
@@ -87,12 +86,9 @@ export function MonthGrid({ weeks, days, todayKey, caption }: MonthGridProps) {
                           <span
                             key={event.id}
                             className={cn(
-                              "block truncate rounded-chip border px-1.5 py-0.5 text-caption",
+                              "block truncate rounded-chip px-1.5 py-0.5 text-caption",
                               tint.bg,
                               tint.text,
-                              event.listingType === "LISTED"
-                                ? "border-dashed border-muted-foreground/50"
-                                : "border-transparent",
                               hasEnded(event) && "opacity-60",
                             )}
                           >
@@ -171,16 +167,11 @@ function DayDialog({
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">
                   {event.name}
                 </span>
-                {event.listingType === "LISTED" ? (
-                  <Badge variant="outline">Thông tin tham khảo</Badge>
-                ) : (
-                  <>
-                    <Badge variant="outline">{school.sampleEventLabel}</Badge>
-                    <Badge variant={event.isFull ? "warning" : "success"}>
-                      {formatSeats(event.seatsLeft ?? 0, event.isFull ?? false)}
-                    </Badge>
-                  </>
-                )}
+                {event.seatsLeft !== null && event.isFull !== null ? (
+                  <Badge variant={event.isFull ? "warning" : "success"}>
+                    {formatSeats(event.seatsLeft, event.isFull)}
+                  </Badge>
+                ) : null}
                 <span className="w-full truncate text-meta text-muted-foreground">
                   {event.location}
                 </span>

@@ -42,6 +42,22 @@ async function createDraft(
 }
 
 describe("POST /api/v1/events", () => {
+  it("accepts a DRAFT with no end time and no seat limit", async () => {
+    const { club, token } = await clubManagerFixture();
+
+    const response = await createDraft({ type: "CLUB", id: club.id }, token, {
+      endTime: null,
+      capacity: null,
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.endTime).toBeNull();
+    expect(response.body.data.capacity).toBeNull();
+    expect(response.body.data.seatsLeft).toBeNull();
+    expect(response.body.data.isFull).toBe(false);
+  });
+
+
   it("lets an active club officer create a DRAFT for their club", async () => {
     const { club, token } = await clubManagerFixture();
 
@@ -58,7 +74,7 @@ describe("POST /api/v1/events", () => {
     });
   });
 
-  it("forbids a plain member, another club's officer, and an admin without a club role", async () => {
+  it("forbids a plain member and another club's officer", async () => {
     const clubA = await createTestClub();
     const clubB = await createTestClub();
     await createClubOrganizer(clubA.id);
@@ -68,10 +84,9 @@ describe("POST /api/v1/events", () => {
     await addMembership(clubA.id, member.id, { position: "MEMBER" });
     const officerB = await createTestUser("STUDENT");
     await addMembership(clubB.id, officerB.id, { position: "OFFICER" });
-    const admin = await createTestUser("ADMIN");
 
     const payload = makeEventPayload({ type: "CLUB", id: clubA.id });
-    for (const actor of [member, officerB, admin]) {
+    for (const actor of [member, officerB]) {
       const response = await request(app)
         .post(api("/events"))
         .set("Authorization", `Bearer ${signTestToken(actor.role, actor.id)}`)
@@ -79,6 +94,19 @@ describe("POST /api/v1/events", () => {
       expect(response.status).toBe(403);
       expect(response.body.error.code).toBe("FORBIDDEN");
     }
+  });
+
+  it("lets an admin create an event for any organizer", async () => {
+    const club = await createTestClub();
+    await createClubOrganizer(club.id);
+    const admin = await createTestUser("ADMIN");
+
+    const response = await request(app)
+      .post(api("/events"))
+      .set("Authorization", `Bearer ${signTestToken("ADMIN", admin.id)}`)
+      .send(makeEventPayload({ type: "CLUB", id: club.id }));
+
+    expect(response.status).toBe(201);
   });
 
   it("lets matching department staff create, but rejects another department and non-staff users", async () => {
@@ -310,5 +338,112 @@ describe("event state transitions", () => {
 
     const publicCancelled = await request(app).get(api(`/events/${publishedId}`));
     expect(publicCancelled.status).toBe(404);
+  });
+});
+
+describe("GET /api/v1/events timeframes", () => {
+  it("shows the newest event first", async () => {
+    const club = await createTestClub();
+    const organizer = await createClubOrganizer(club.id);
+    const base = {
+      organizerId: organizer.id,
+      status: "PUBLISHED" as const,
+      location: "Test Location",
+      capacity: 10,
+      trainingPoints: 0,
+    };
+    const olderStart = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const newerStart = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+
+    await prisma.event.create({
+      data: {
+        ...base,
+        name: `${TEST_EVENT_PREFIX}sort-older`,
+        startTime: olderStart,
+        endTime: new Date(olderStart.getTime() + 60 * 60 * 1000),
+        registrationDeadline: new Date(olderStart.getTime() - 60 * 60 * 1000),
+      },
+    });
+    await prisma.event.create({
+      data: {
+        ...base,
+        name: `${TEST_EVENT_PREFIX}sort-newer`,
+        startTime: newerStart,
+        endTime: new Date(newerStart.getTime() + 60 * 60 * 1000),
+        registrationDeadline: new Date(newerStart.getTime() - 60 * 60 * 1000),
+      },
+    });
+
+    const response = await request(app).get(api("/events?timeframe=all&limit=100"));
+    const names = response.body.data.map((event: { name: string }) => event.name);
+    expect(names.indexOf(`${TEST_EVENT_PREFIX}sort-newer`)).toBeLessThan(
+      names.indexOf(`${TEST_EVENT_PREFIX}sort-older`),
+    );
+  });
+
+  it("keeps a finished event in past whether its status is ENDED or PUBLISHED", async () => {
+    const club = await createTestClub();
+    const organizer = await createClubOrganizer(club.id);
+    const pastStart = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+    const pastEnd = new Date(pastStart.getTime() + 2 * 60 * 60 * 1000);
+    const base = {
+      organizerId: organizer.id,
+      location: "Test Location",
+      capacity: 10,
+      trainingPoints: 0,
+      startTime: pastStart,
+      endTime: pastEnd,
+      registrationDeadline: new Date(pastStart.getTime() - 24 * 60 * 60 * 1000),
+    };
+
+    await prisma.event.create({
+      data: { ...base, name: `${TEST_EVENT_PREFIX}ended-status`, status: "ENDED" },
+    });
+    await prisma.event.create({
+      data: { ...base, name: `${TEST_EVENT_PREFIX}published-past`, status: "PUBLISHED" },
+    });
+    await prisma.event.create({
+      data: { ...base, name: `${TEST_EVENT_PREFIX}draft-past`, status: "DRAFT" },
+    });
+    await prisma.event.create({
+      data: { ...base, name: `${TEST_EVENT_PREFIX}cancelled-past`, status: "CANCELLED" },
+    });
+
+    const past = await request(app).get(api("/events?timeframe=past&limit=100"));
+    const pastNames = past.body.data.map((event: { name: string }) => event.name);
+    expect(pastNames).toContain(`${TEST_EVENT_PREFIX}ended-status`);
+    expect(pastNames).toContain(`${TEST_EVENT_PREFIX}published-past`);
+    expect(pastNames).not.toContain(`${TEST_EVENT_PREFIX}draft-past`);
+    expect(pastNames).not.toContain(`${TEST_EVENT_PREFIX}cancelled-past`);
+
+    const upcoming = await request(app).get(api("/events?timeframe=upcoming&limit=100"));
+    const upcomingNames = upcoming.body.data.map((event: { name: string }) => event.name);
+    expect(upcomingNames).not.toContain(`${TEST_EVENT_PREFIX}ended-status`);
+    expect(upcomingNames).not.toContain(`${TEST_EVENT_PREFIX}published-past`);
+  });
+
+  it("judges an event without an end time by the same estimate as phase", async () => {
+    const club = await createTestClub();
+    const organizer = await createClubOrganizer(club.id);
+    const longAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
+
+    await prisma.event.create({
+      data: {
+        name: `${TEST_EVENT_PREFIX}open-end`,
+        organizerId: organizer.id,
+        status: "PUBLISHED",
+        location: "Test Location",
+        capacity: null,
+        trainingPoints: 0,
+        startTime: longAgo,
+        endTime: null,
+        registrationDeadline: new Date(longAgo.getTime() - 60 * 60 * 1000),
+      },
+    });
+
+    const past = await request(app).get(api("/events?timeframe=past&limit=100"));
+    expect(past.body.data.map((event: { name: string }) => event.name)).toContain(
+      `${TEST_EVENT_PREFIX}open-end`,
+    );
   });
 });

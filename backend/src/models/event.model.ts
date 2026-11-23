@@ -3,7 +3,20 @@ import type { EventStatus } from "../../generated/prisma/client.ts";
 import { prisma } from "../config/prisma.ts";
 import { organizerSelect } from "./organizer.model.ts";
 
-export const PUBLIC_EVENT_STATUSES = ["PUBLISHED", "ONGOING"] as const;
+/**
+ * Statuses the public list may show. ENDED is included on purpose: time decides
+ * whether an event is upcoming, ongoing or over (the `phase` field), so a
+ * finished event stays findable instead of disappearing. DRAFT and CANCELLED
+ * remain hidden.
+ */
+export const PUBLIC_EVENT_STATUSES = ["PUBLISHED", "ONGOING", "ENDED"] as const;
+
+/**
+ * Same estimate the API uses for `phase` when the announcement has no end time:
+ * two hours. Keeping the filter and the field on one rule is what makes the
+ * timeframe switch agree with the "Đã diễn ra" label.
+ */
+export const PHASE_ESTIMATE_MS = 2 * 60 * 60 * 1000;
 
 export const eventSelect = {
   id: true,
@@ -36,10 +49,10 @@ export type EventWriteData = {
   coverUrl: string | null;
   speaker: string | null;
   startTime: Date;
-  endTime: Date;
+  endTime: Date | null;
   location: string;
   trainingPoints: number;
-  capacity: number;
+  capacity: number | null;
   registrationDeadline: Date;
 };
 
@@ -67,18 +80,38 @@ export function listPublicEvents(
   }: { search?: string; timeframe?: EventTimeframe; now?: Date; skip: number; take: number },
   db: Prisma.TransactionClient = prisma,
 ) {
+  // An event without an end time is judged by the same estimate as `phase`.
+  const estimatedCutoff = new Date(now.getTime() - PHASE_ESTIMATE_MS);
   const where: Prisma.EventWhereInput = {
     status: { in: [...PUBLIC_EVENT_STATUSES] },
     ...(search ? { name: { contains: search } } : {}),
-    ...(timeframe === "upcoming" ? { endTime: { gte: now } } : {}),
-    ...(timeframe === "past" ? { endTime: { lt: now } } : {}),
+    ...(timeframe === "upcoming"
+      ? {
+          OR: [
+            { endTime: { gte: now } },
+            { endTime: null, startTime: { gte: estimatedCutoff } },
+          ],
+        }
+      : {}),
+    ...(timeframe === "past"
+      ? {
+          OR: [
+            { endTime: { lt: now } },
+            { endTime: null, startTime: { lt: estimatedCutoff } },
+          ],
+        }
+      : {}),
   };
 
   return db.$transaction([
     db.event.findMany({
       where,
       select: eventSelect,
-      orderBy: { startTime: timeframe === "past" ? "desc" : "asc" },
+      // Newest event time first: end time for the past view, start time otherwise.
+      orderBy:
+        timeframe === "past"
+          ? [{ endTime: "desc" }, { startTime: "desc" }]
+          : { startTime: "desc" },
       skip,
       take,
     }),

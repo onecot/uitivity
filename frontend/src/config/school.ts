@@ -18,13 +18,6 @@ export const school = {
   emailDomain: "uit.edu.vn",
   emailPlaceholder: "ban@uit.edu.vn",
   course: "CSBU109",
-  // Shown on every LISTED event (curated public announcement).
-  // MANAGED events are demo data; they are never real UIT events.
-  sampleEventLabel: "Sự kiện minh họa",
-  sampleEventNote:
-    "Đây là dữ liệu minh họa để trình diễn đăng ký, vé QR và điểm danh, không phải sự kiện thật của nhà trường.",
-  listedDisclaimer:
-    "Thông tin tham khảo từ thông báo công khai; vui lòng xác nhận tại nguồn. UITivity là đồ án môn học, không phải kênh thông tin chính thức của nhà trường.",
   footer: "UITivity · Trường Đại học Công nghệ Thông tin",
 } as const;
 

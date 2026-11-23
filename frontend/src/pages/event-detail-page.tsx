@@ -378,11 +378,6 @@ export default function EventDetailPage() {
               </>
             )}
             <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-              {listed ? (
-                <Badge variant="outline">Thông tin tham khảo</Badge>
-              ) : (
-                <Badge variant="outline">{school.sampleEventLabel}</Badge>
-              )}
               {listed && event.phase === "ENDED" ? (
                 <Badge variant="neutral">Đã diễn ra</Badge>
               ) : null}
@@ -475,8 +470,10 @@ export default function EventDetailPage() {
                 <div>
                   <dt className="text-xs text-muted-foreground">Chỗ ngồi</dt>
                   <dd className="mt-0.5 text-sm text-foreground">
-                    {formatSeats(event.seatsLeft ?? 0, event.isFull ?? false)} ·{" "}
-                    {event.registeredCount ?? 0}/{event.capacity} đã đăng ký
+                    {event.seatsLeft === null || event.isFull === null
+                      ? "Không giới hạn chỗ"
+                      : formatSeats(event.seatsLeft, event.isFull)}{" "}
+                    · {event.registeredCount ?? 0}/{event.capacity ?? "∞"} đã đăng ký
                     {(event.waitlistCount ?? 0) > 0 ? ` · ${event.waitlistCount} người chờ` : ""}
                   </dd>
                 </div>
@@ -527,15 +524,7 @@ export default function EventDetailPage() {
             </p>
           </section>
 
-          {listed ? (
-            <p className="rounded-card border border-dashed border-border bg-muted p-4 text-meta text-muted-foreground">
-              {school.listedDisclaimer}
-            </p>
-          ) : (
-            <p className="rounded-card border border-border bg-muted p-4 text-meta text-muted-foreground">
-              {school.sampleEventNote}
-            </p>
-          )}
+
         </div>
 
         <aside className="hidden lg:block">
@@ -608,7 +597,7 @@ function ListedPanel({ event }: { event: ApiEvent }) {
     <Card>
       <CardContent className="space-y-3 p-5">
         <p className="text-sm text-muted-foreground">
-          Thông tin tham khảo từ thông báo công khai; việc đăng ký do đơn vị tổ chức quản lý.
+          Việc đăng ký do đơn vị tổ chức quản lý.
         </p>
 
         {canRegister ? (
