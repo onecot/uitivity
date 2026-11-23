@@ -131,8 +131,8 @@ curl -s 'https://uitivity.onrender.com/api/v1/events?timeframe=past&limit=5' | h
 curl -s https://uitivity.onrender.com/api/v1/events/<listed-id>
 ```
 
-In the browser: a listed card shows "Thông tin tham khảo", its detail page links
-to the source, and no registration or seat count is offered.
+In the browser: the listed detail page links to its source, and no seat count is
+offered for it.
 
 ## 8. Close the firewall
 

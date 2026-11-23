@@ -42,17 +42,20 @@ export type EventResponse = Omit<
   phase: EventPhase;
 };
 
+/** Only the phase uses a guess when the announcement has no end time. */
+const ESTIMATED_DURATION_MS = 2 * 60 * 60 * 1000;
+
 export function eventPhase(
-  event: { startTime: Date; endTime: Date },
+  event: { startTime: Date; endTime: Date | null },
   now: Date = new Date(),
 ): EventPhase {
   if (now < event.startTime) {
     return "UPCOMING";
   }
-  if (now <= event.endTime) {
-    return "ONGOING";
-  }
-  return "ENDED";
+
+  const endsAt = event.endTime ?? new Date(event.startTime.getTime() + ESTIMATED_DURATION_MS);
+
+  return now <= endsAt ? "ONGOING" : "ENDED";
 }
 
 /**
@@ -133,6 +136,11 @@ export async function canManageEvent(
   event: Pick<eventModel.EventRecord, "organizer" | "listingType">,
   actor: EventActor,
 ): Promise<boolean> {
+  // The admin console has full authority over every event, listed rows included.
+  if (actor.role === "ADMIN") {
+    return true;
+  }
+
   if (event.listingType === "LISTED") {
     return false;
   }
@@ -163,14 +171,21 @@ export function toEventResponse(
     trainingPoints: listed ? null : event.trainingPoints,
     registeredCount: listed ? null : registeredCount,
     waitlistCount: listed ? null : waitlistCount,
-    seatsLeft: listed ? null : Math.max(event.capacity - registeredCount, 0),
-    isFull: listed ? null : registeredCount >= event.capacity,
+    seatsLeft:
+      listed || event.capacity === null ? null : Math.max(event.capacity - registeredCount, 0),
+    isFull: listed ? null : event.capacity === null ? false : registeredCount >= event.capacity,
     phase: eventPhase(event),
   };
 }
 
-/** Management endpoints never touch a LISTED row. */
-function assertManagedEvent(event: Pick<eventModel.EventRecord, "listingType">): void {
+/** Management endpoints never touch a LISTED row unless the caller is an admin. */
+function assertManagedEvent(
+  event: Pick<eventModel.EventRecord, "listingType">,
+  actor: EventActor,
+): void {
+  if (actor.role === "ADMIN") {
+    return;
+  }
   if (event.listingType === "LISTED") {
     throw new ApiError(
       409,
@@ -258,10 +273,10 @@ export async function createEvent(
     coverUrl: input.coverUrl ?? null,
     speaker: input.speaker ?? null,
     startTime: input.startTime,
-    endTime: input.endTime,
+    endTime: input.endTime ?? null,
     location: input.location,
     trainingPoints: input.trainingPoints,
-    capacity: input.capacity,
+    capacity: input.capacity ?? null,
     registrationDeadline: input.registrationDeadline,
   });
 
@@ -273,10 +288,10 @@ function validateCombinedSchedule(
   input: EventUpdateInput,
 ): void {
   const startTime = input.startTime ?? event.startTime;
-  const endTime = input.endTime ?? event.endTime;
+  const endTime = input.endTime === undefined ? event.endTime : input.endTime;
   const deadline = input.registrationDeadline ?? event.registrationDeadline;
 
-  if (endTime <= startTime) {
+  if (endTime !== null && endTime <= startTime) {
     throw new ApiError(400, "VALIDATION_ERROR", "End time must be after start time", [
       { path: "endTime", message: "End time must be after start time" },
     ]);
@@ -300,7 +315,7 @@ export async function updateEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event);
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -320,7 +335,7 @@ export async function publishEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event);
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -347,7 +362,7 @@ export async function cancelEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event);
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "PUBLISHED" && event.status !== "ONGOING") {

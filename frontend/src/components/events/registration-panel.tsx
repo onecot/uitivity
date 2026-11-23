@@ -48,7 +48,11 @@ function statusLine(event: ApiEvent, action: RegistrationAction): string {
     case "waitlist":
       return "Sự kiện đã đủ chỗ. Vào danh sách chờ để được nâng lên khi có người huỷ.";
     case "register":
-      return event.isFull ? "Sự kiện đã đủ chỗ." : `Còn ${event.seatsLeft} chỗ trống.`;
+      return event.isFull
+        ? "Sự kiện đã đủ chỗ."
+        : event.seatsLeft === null
+          ? "Sự kiện không giới hạn số chỗ."
+          : `Còn ${event.seatsLeft} chỗ trống.`;
   }
 }
 
@@ -169,7 +173,9 @@ export function RegistrationPanel({
         ) : event.isFull ? (
           <Badge variant="warning">Hết chỗ</Badge>
         ) : (
-          <Badge variant="success">Còn {event.seatsLeft} chỗ</Badge>
+          <Badge variant="success">
+            {event.seatsLeft === null ? "Không giới hạn chỗ" : `Còn ${event.seatsLeft} chỗ`}
+          </Badge>
         )}
       </div>
 

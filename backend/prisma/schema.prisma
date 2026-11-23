@@ -180,10 +180,12 @@ model Event {
   // Free text; guest speakers have no account.
   speaker              String?     @db.VarChar(191)
   startTime            DateTime    @map("start_time")
-  endTime              DateTime    @map("end_time")
+  // Optional: an announcement may not state when the event ends.
+  endTime              DateTime?   @map("end_time")
   location             String      @db.VarChar(191)
   trainingPoints       Int         @default(0) @map("training_points")
-  capacity             Int
+  // Optional: a null capacity means "no seat limit" and no waitlist.
+  capacity             Int?
   registrationDeadline DateTime    @map("registration_deadline")
   createdAt            DateTime    @default(now()) @map("created_at")
 

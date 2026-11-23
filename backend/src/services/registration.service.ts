@@ -121,7 +121,9 @@ export async function registerForEvent(
 
       const registeredCount = await registrationModel.countRegistered(eventId, tx);
       const status: RegistrationStatus =
-        registeredCount < event.capacity ? "REGISTERED" : "WAITLISTED";
+        event.capacity === null || registeredCount < event.capacity
+          ? "REGISTERED"
+          : "WAITLISTED";
       const data = writeDataFor(status);
 
       // ADR 001: a cancelled row is reused, never duplicated.

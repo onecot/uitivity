@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge.tsx";
-import { school } from "@/config/school.ts";
 import { dayHeading, hasEnded } from "@/lib/calendar.ts";
 import { formatSeats, formatTime } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
@@ -34,9 +33,9 @@ export function AgendaList({ days }: AgendaListProps) {
                   <Link
                     to={`/events/${event.id}`}
                     aria-label={`${dayHeading(key)}, ${formatTime(event.startTime)}, ${event.name}, ${event.location}${
-                      event.listingType === "LISTED"
-                        ? ", thông tin tham khảo"
-                        : `, ${formatSeats(event.seatsLeft ?? 0, event.isFull ?? false)}`
+                      event.seatsLeft !== null && event.isFull !== null
+                        ? `, ${formatSeats(event.seatsLeft, event.isFull)}`
+                        : ""
                     }`}
                     className={cn(
                       "flex min-h-11 flex-col gap-1.5 rounded-card border border-border bg-card p-3",
@@ -56,16 +55,11 @@ export function AgendaList({ days }: AgendaListProps) {
                       <span className="min-w-0 flex-1 truncate text-meta text-muted-foreground">
                         {event.location}
                       </span>
-                      {event.listingType === "LISTED" ? (
-                        <Badge variant="outline">Thông tin tham khảo</Badge>
-                      ) : (
-                        <>
-                          <Badge variant="outline">{school.sampleEventLabel}</Badge>
-                          <Badge variant={event.isFull ? "warning" : "success"}>
-                            {formatSeats(event.seatsLeft ?? 0, event.isFull ?? false)}
-                          </Badge>
-                        </>
-                      )}
+                      {event.seatsLeft !== null && event.isFull !== null ? (
+                        <Badge variant={event.isFull ? "warning" : "success"}>
+                          {formatSeats(event.seatsLeft, event.isFull)}
+                        </Badge>
+                      ) : null}
                     </div>
                   </Link>
                 </li>
