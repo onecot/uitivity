@@ -57,6 +57,19 @@ describe("importRecordSchema", () => {
     expect(importRecordSchema.safeParse(baseRecord).success).toBe(true);
   });
 
+  it("rejects a sourceUrl on a domain other than uit.edu.vn", () => {
+    for (const sourceUrl of [
+      "https://www.facebook.com/UIT.Fanpage/posts/pfbid-test",
+      "https://forum.example.com/t/post/1",
+    ]) {
+      const result = importRecordSchema.safeParse(withOverrides({ sourceUrl }));
+      expect(result.success).toBe(false);
+      expect(describeIssues(result.error!)).toEqual(
+        expect.arrayContaining([expect.stringContaining("sourceUrl")]),
+      );
+    }
+  });
+
   it("rejects a cover image on another domain", () => {
     const result = importRecordSchema.safeParse(
       withOverrides({ coverImageUrl: "https://cdn.example.com/poster.jpg" }),
@@ -65,6 +78,13 @@ describe("importRecordSchema", () => {
     expect(describeIssues(result.error!)).toEqual(
       expect.arrayContaining([expect.stringContaining("coverImageUrl")]),
     );
+  });
+
+  it("rejects a cover image that is not https even on the UIT domain", () => {
+    const result = importRecordSchema.safeParse(
+      withOverrides({ coverImageUrl: "http://uit.edu.vn/poster.jpg" }),
+    );
+    expect(result.success).toBe(false);
   });
 
   it("rejects http and a wrong image extension", () => {
