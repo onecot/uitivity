@@ -34,8 +34,9 @@ export default function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const view: "list" | "calendar" =
     searchParams.get("view") === "calendar" ? "calendar" : "list";
-  const timeframe: "upcoming" | "past" =
-    searchParams.get("timeframe") === "past" ? "past" : "upcoming";
+  const timeframeParam = searchParams.get("timeframe");
+  const timeframe: "upcoming" | "past" | "all" =
+    timeframeParam === "past" ? "past" : timeframeParam === "all" ? "all" : "upcoming";
   const month = parseMonthKey(searchParams.get("month"), currentMonth());
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(PAGE_SIZES[0]);
@@ -89,13 +90,13 @@ export default function EventsPage() {
     setSearchParams(params);
   }
 
-  function changeTimeframe(next: "upcoming" | "past") {
+  function changeTimeframe(next: "upcoming" | "past" | "all") {
     const params = new URLSearchParams(searchParams);
 
-    if (next === "past") {
-      params.set("timeframe", "past");
-    } else {
+    if (next === "upcoming") {
       params.delete("timeframe");
+    } else {
+      params.set("timeframe", next);
     }
 
     setPage(1);
@@ -149,7 +150,9 @@ export default function EventsPage() {
         {view === "list" ? (
           <Tabs
             value={timeframe}
-            onValueChange={(value) => changeTimeframe(value === "past" ? "past" : "upcoming")}
+            onValueChange={(value) =>
+              changeTimeframe(value === "past" ? "past" : value === "all" ? "all" : "upcoming")
+            }
           >
             <TabsList aria-label="Khoảng thời gian">
               <TabsTrigger value="upcoming" className="h-11 px-4">
@@ -157,6 +160,9 @@ export default function EventsPage() {
               </TabsTrigger>
               <TabsTrigger value="past" className="h-11 px-4">
                 Đã diễn ra
+              </TabsTrigger>
+              <TabsTrigger value="all" className="h-11 px-4">
+                Tất cả
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -230,7 +236,9 @@ export default function EventsPage() {
               ? "Không tìm thấy sự kiện phù hợp"
               : timeframe === "past"
                 ? "Chưa có sự kiện nào đã diễn ra"
-                : "Chưa có sự kiện nào sắp diễn ra"
+                : timeframe === "all"
+                  ? "Chưa có sự kiện nào"
+                  : "Chưa có sự kiện nào sắp diễn ra"
           }
           description={
             search
