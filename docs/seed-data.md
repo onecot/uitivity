@@ -31,11 +31,13 @@ All three accounts use the password from `SEED_DEMO_PASSWORD`.
 | 2 | `staff@uit.edu.vn` | `STAFF` | Quét QR check-in |
 | 3 | `admin@uit.edu.vn` | `ADMIN` | Duyệt CLB, khoa |
 
-**Hồ sơ sinh viên của id 1:** `student_id = "22520001"`, `class_name = "KTMT2022"`,
+**Hồ sơ sinh viên của id 1:** `student_id = "25521234"`, `class_name = "KTMT2022"`,
 `department_id = 1`.
 
-**50 sinh viên giả:** `sv001@uit.edu.vn` … `sv050@uit.edu.vn`, `student_id = 22520002` … `22520051`,
-`class_name` xoay vòng `KTMT2022` / `KTPM2022` / `ATTT2022`. Không cần hồ sơ chi tiết.
+**50 sinh viên giả:** `sv001@uit.edu.vn` … `sv050@uit.edu.vn`, MSSV 8 số sinh tự động,
+đầu số xoay vòng `2552` / `2556` / `2652` / `2656` (13/13/13/12) và 4 số cuối
+deterministic từ `mssvFor()` trong seed, nên reseed không đổi số.
+`class_name` vẫn xoay vòng `KTMT2022` / `KTPM2022` / `ATTT2022`. Không cần hồ sơ chi tiết.
 
 **Thành viên CLB:**
 

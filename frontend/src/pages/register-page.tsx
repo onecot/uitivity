@@ -114,7 +114,7 @@ export default function RegisterPage() {
               name="studentId"
               inputMode="numeric"
               autoComplete="off"
-              placeholder="22520001"
+              placeholder="25521234"
               hint="Gồm đúng 8 chữ số."
               value={studentId}
               error={errors.studentId}

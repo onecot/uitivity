@@ -126,11 +126,17 @@ const fixtures = Array.from({ length: 50 }, (_, index) => {
 
 const classNames = ["KTMT2022", "KTPM2022", "ATTT2022"] as const;
 
+const studentIdPrefixes = ["2552", "2556", "2652", "2656"] as const;
+
+// Deterministic MSSV: round-robin prefix + 4-digit suffix; 7919 is coprime with 10_000, so suffixes never repeat.
+const mssvFor = (index: number): string =>
+  `${studentIdPrefixes[index % studentIdPrefixes.length]}${String((index * 7919 + 1234) % 10_000).padStart(4, "0")}`;
+
 const studentProfiles = [
-  { userId: 1, studentId: "22520001", className: "KTMT2022", departmentId: 1 },
+  { userId: 1, studentId: mssvFor(0), className: "KTMT2022", departmentId: 1 },
   ...fixtures.map((user, index) => ({
     userId: user.id,
-    studentId: String(22_520_002 + index),
+    studentId: mssvFor(index + 1),
     className: classNames[index % classNames.length] ?? "KTMT2022",
     departmentId: null,
   })),

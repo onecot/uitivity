@@ -296,7 +296,7 @@ export const openApiSpec: Record<string, unknown> = {
                 email: "a@uit.edu.vn",
                 password: "secret123",
                 phone: "0901234567",
-                studentId: "22520001",
+                studentId: "25521234",
               },
             },
           },
@@ -317,7 +317,7 @@ export const openApiSpec: Record<string, unknown> = {
                       role: "STUDENT",
                       createdAt: "2026-11-17T08:00:00.000Z",
                       studentProfile: {
-                        studentId: "22520001",
+                        studentId: "25521234",
                         className: null,
                         department: null,
                       },
@@ -393,7 +393,7 @@ export const openApiSpec: Record<string, unknown> = {
                       role: "STUDENT",
                       createdAt: "2026-11-17T08:00:00.000Z",
                       studentProfile: {
-                        studentId: "22520001",
+                        studentId: "25521234",
                         className: "KTMT2022",
                         department: { id: 1, name: "Khoa Khoa học Máy tính" },
                       },
@@ -445,7 +445,7 @@ export const openApiSpec: Record<string, unknown> = {
                     role: "STUDENT",
                     createdAt: "2026-11-17T08:00:00.000Z",
                     studentProfile: {
-                      studentId: "22520001",
+                      studentId: "25521234",
                       className: "KTMT2022",
                       department: { id: 1, name: "Khoa Khoa học Máy tính" },
                     },
@@ -1182,7 +1182,7 @@ export const openApiSpec: Record<string, unknown> = {
                     pointsAwarded: 5,
                     attendee: {
                       name: "Nguyen Van A",
-                      studentId: "22520001",
+                      studentId: "25521234",
                       className: "KTMT2022",
                     },
                     event: { id: 10, name: "Workshop Git" },
@@ -1992,7 +1992,7 @@ export const openApiSpec: Record<string, unknown> = {
         type: "object",
         required: ["studentId", "className", "department"],
         properties: {
-          studentId: { type: "string", pattern: "^\\d{8}$", example: "22520001" },
+          studentId: { type: "string", pattern: "^\\d{8}$", example: "25521234" },
           className: { type: "string", nullable: true, example: "KTMT2022" },
           department: {
             nullable: true,
@@ -2111,7 +2111,7 @@ export const openApiSpec: Record<string, unknown> = {
         properties: {
           userId: { type: "integer", example: 5 },
           name: { type: "string", example: "Nguyen Van A" },
-          studentId: { type: "string", nullable: true, example: "22520001" },
+          studentId: { type: "string", nullable: true, example: "25521234" },
           className: { type: "string", nullable: true, example: "KTMT2022" },
           status: { type: "string", enum: ["PENDING", "ACTIVE", "LEFT"] },
           position: { type: "string", enum: ["MEMBER", "OFFICER", "OWNER"] },
@@ -2494,7 +2494,7 @@ export const openApiSpec: Record<string, unknown> = {
                 required: ["name", "studentId", "className"],
                 properties: {
                   name: { type: "string", example: "Nguyen Van A" },
-                  studentId: { type: "string", example: "22520001" },
+                  studentId: { type: "string", example: "25521234" },
                   className: { type: "string", nullable: true, example: "KTMT2022" },
                 },
               },
