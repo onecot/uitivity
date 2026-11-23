@@ -35,8 +35,10 @@ inside `@theme`. Changing a token changes every screen.
   "filter" and "subscribe".
 - **Notification bell** – `notification-bell.tsx` in the header, only for signed
   in users. The badge is `unreadCount` (new events + host changes); reminders
-  appear in the panel but never in the badge. The panel is the existing `Dialog`
-  with three sections and an empty state that links to `/topics` and
+  appear in the panel but never in the badge. The panel is a drop-down under the
+  bell (a plain positioned `div`, not the modal `Dialog`): it anchors to the
+  button rect, closes on outside click, Escape and navigation, and holds three
+  sections plus an empty state that links to `/topics` and
   `/settings/notifications`.
 - **Reminder settings** – `/settings/notifications`: lead time and repeat count
   use the existing `Select`; toggles are native checkboxes (accessible, no new
