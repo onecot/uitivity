@@ -24,6 +24,23 @@ Also an academic unit but **not** a faculty: Bộ môn Toán Lý — listed unde
 - "Khoa Mạng máy tính & Truyền thông" is officially **Khoa Mạng máy tính và Truyền thông** (<https://nc.uit.edu.vn/>, verified).
 - "Khoa Hệ thống Thông tin" and "Khoa Khoa học Máy tính" as guessed in the brief are correct.
 
+## 1b. Administrative offices (Phòng / Văn phòng)
+
+Source: the student contact page <https://www.uit.edu.vn/bai-viet/thong-tin-cac-don-vi-sinh-vien-can-luu-y-khi-lien-he> (17/09/2024) and the office pages below. All `verified`.
+
+| Official name | Site / email | What students contact them for |
+|---|---|---|
+| Phòng Đào tạo Đại học | <https://student.uit.edu.vn> · phongdaotaodh@uit.edu.vn | Course registration, timetable, exams, transcripts, transfers |
+| Phòng Công tác Sinh viên | <https://ctsv.uit.edu.vn> · ctsv@uit.edu.vn | Student records, ID card, certificates, scholarships, training points, wellbeing |
+| Phòng Kế hoạch Tài chính | <https://khtc.uit.edu.vn> · khtc@uit.edu.vn | Tuition and payments |
+| Văn phòng Các chương trình Đặc biệt (OEP) | <https://oep.uit.edu.vn> · vpdb@uit.edu.vn | Talented, Vietnam–Japan, advanced and BCU programmes |
+| Phòng Khoa học Công nghệ, Đối ngoại và Sau đại học | <https://qhdn.uit.edu.vn> · qhdn@uit.edu.vn / sdh@uit.edu.vn | Research, international relations, postgraduate studies |
+| Phòng Truyền thông và Tư vấn tuyển sinh | uit.edu.vn news | Admissions communication and school events |
+| Văn phòng Đảng - Đoàn thể | uit.edu.vn | Party and union affairs |
+| Phòng Tổ chức - Hành chính | uit.edu.vn | Staff, organisation and administration |
+
+Note: "Phòng Quan hệ Đối ngoại" is now part of **Phòng Khoa học Công nghệ, Đối ngoại và Sau đại học** (its `qhdn.uit.edu.vn` site is still live). The 2024 contact page still lists the four student-facing offices separately.
+
 ## 2. Campus venues / rooms
 
 Building letters A–E are real (address on the site footer: Khu đô thị ĐHQG-HCM, Khu phố 9, Phường Linh Xuân, TP.HCM — <https://www.uit.edu.vn/bai-viet/co-cau-to-chuc>). Room naming is inconsistent in real use: `A104/A106` (flat), `B116/B508` (flat), `C106/D105`, `E1.1/E4.1/E8.3` (dotted), plus `E12` for a hall.
@@ -52,8 +69,8 @@ Names and descriptions come from official UIT news posts (uit.edu.vn), which the
 
 | Official name | Abbr. | Demo description (VI) | Logo | Conf. |
 |---|---|---|---|---|
-| Câu lạc bộ W1 – UIT InSecLab | W1 | CLB an toàn thông tin của UIT, luyện CTF, nghiên cứu chuyên sâu và tuyển thành viên theo hướng Pwnable, Reverse Engineering; đội CTF của CLB thi đấu dưới tên Wanna.W1n. | no verified logo (lab mark only: `https://inseclab.uit.edu.vn/upload/2026/07/UITIS2-logo-512-512-1.png`, 200 `image/png` — that is the lab's, not the club's) | verified |
-| AI Club – UIT (Câu lạc bộ AI – Khoa Khoa học Máy tính) | AI Club | Câu lạc bộ AI của Khoa Khoa học Máy tính, sinh hoạt về Machine Learning, Computer Vision, NLP, làm dự án thật và thi đấu (vô địch Ho Chi Minh AI Challenge 4 lần liên tiếp tính đến 2025). | no verified logo | verified |
+| CLB An toàn thông tin UIT = W1 – UIT InSecLab (one club, confirmed by the project owner) | W1 | CLB an toàn thông tin của UIT, luyện CTF, nghiên cứu chuyên sâu và tuyển thành viên theo hướng Pwnable, Reverse Engineering; đội CTF của CLB thi đấu dưới tên Wanna.W1n. | no verified logo (lab mark only: `https://inseclab.uit.edu.vn/upload/2026/07/UITIS2-logo-512-512-1.png`, 200 `image/png` — that is the lab's, not the club's) | verified |
+| CS-UIT AI Club (Câu lạc bộ Trí tuệ Nhân tạo, Khoa KHMT) — <https://aiclub.uit.edu.vn> | AI Club | Câu lạc bộ AI của Khoa Khoa học Máy tính, sinh hoạt về Machine Learning, Computer Vision, NLP, làm dự án thật và thi đấu (vô địch Ho Chi Minh AI Challenge 4 lần liên tiếp tính đến 2025). | no verified logo | verified |
 | CLB Truyền thông số UIT | Artistry | Câu lạc bộ truyền thông – sự kiện của UIT, tự đứng ra tổ chức talkshow và chuỗi tuyển thành viên "THE PR-OJECT". | no verified logo | verified |
 | UIT Media Club | UIT Media | Nhóm truyền thông – hình ảnh của trường, phụ trách chụp ảnh, gian hàng photobooth tại lễ tốt nghiệp và sự kiện lớn. | no verified logo | verified |
 | UIT Open English Club | OEC | Câu lạc bộ tiếng Anh của UIT, sinh hoạt theo "gen" thành viên và cử đội thi UIT English Contest do OEP tổ chức. | no verified logo | verified |
@@ -86,7 +103,12 @@ Working sources: `https://www.uit.edu.vn` (HTML), `se/httt/fce/nc/cs/fit.uit.edu
 
 ## 5. What still needs a human
 
-1. **Logos.** Every candidate logo is either an `og:image` under `uit.edu.vn/media/` (403 to automated fetches here, likely fine in a browser) or lives on a Facebook page (CDN links expire). Someone must open each club's Facebook page in a browser and confirm a 512×512 PNG before any logo is committed.
+1. **Logos.** Three verified direct files are now wired into the seed:
+   WebDev (`webdevstudios.org` Next.js asset, 200 PNG), AI Club (`https://aiclub.uit.edu.vn/logo.png`, 200 PNG),
+   W1 (`https://inseclab.uit.edu.vn/upload/2026/07/UITIS2-logo-512-512-1.png`, 200 PNG).
+   OEC, UIT Media and BAIT only have a Facebook avatar: someone must save a square PNG from
+   <https://www.facebook.com/oeclub.uit>, <https://www.facebook.com/media.uit> and
+   <https://www.facebook.com/clb.sachvahanhdong.uit>.
 2. **Club list completeness.** The UIT "Hoạt động sinh viên" tag is a news feed, not a directory; there may be clubs (robotics, khởi nghiệp, kỹ năng mềm, CLB Lập trình) with no article in the sitemap. Confirm against the Hội Sinh viên UIT page on Facebook.
 3. **Venue spelling policy.** Real usage mixes `A104`, `B4.14` and `E1.1`. Pick one format for the seed data (suggest keeping the official string per room as listed) and confirm hall names beyond A and E with the CTSV office (`ctsv.uit.edu.vn`).
 4. Whether the two infosec groups — "CLB An toàn Thông tin UIT", "W1 – UIT InSecLab" and the team "Wanna.W1n" — are one organization or three needs a human read of their Facebook pages; official posts use all three names.

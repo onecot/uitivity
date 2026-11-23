@@ -56,6 +56,15 @@ const departments = [
   { id: 4, name: "Khoa Công nghệ Phần mềm" },
   { id: 5, name: "Khoa Kỹ thuật Máy tính" },
   { id: 6, name: "Khoa Khoa học và Kỹ thuật Thông tin" },
+  // Administrative offices (Phòng/Ban/Văn phòng) that also run UIT events.
+  { id: 7, name: "Phòng Đào tạo Đại học" },
+  { id: 8, name: "Phòng Công tác Sinh viên" },
+  { id: 9, name: "Phòng Kế hoạch Tài chính" },
+  { id: 10, name: "Văn phòng Các chương trình Đặc biệt (OEP)" },
+  { id: 11, name: "Phòng Khoa học Công nghệ, Đối ngoại và Sau đại học" },
+  { id: 12, name: "Phòng Truyền thông và Tư vấn tuyển sinh" },
+  { id: 13, name: "Văn phòng Đảng - Đoàn thể" },
+  { id: 14, name: "Phòng Tổ chức - Hành chính" },
 ];
 
 const demoUsers = [
@@ -128,7 +137,14 @@ const fixtures = Array.from({ length: 50 }, (_, index) => {
   };
 });
 
-const classNames = ["KTMT2022", "KTPM2022", "ATTT2022"] as const;
+// Programme code in the MSSV -> class name. 52/56 are read as KTPM/KHMT; adjust
+// this one map if UIT uses a different code for a cohort.
+const classNameByPrefix: Record<string, string> = {
+  "2552": "KTPM2025",
+  "2556": "KHMT2025",
+  "2652": "KTPM2026",
+  "2656": "KHMT2026",
+};
 
 const studentIdPrefixes = ["2552", "2556", "2652", "2656"] as const;
 
@@ -136,12 +152,19 @@ const studentIdPrefixes = ["2552", "2556", "2652", "2656"] as const;
 const mssvFor = (index: number): string =>
   `${studentIdPrefixes[index % studentIdPrefixes.length]}${String((index * 7919 + 1234) % 10_000).padStart(4, "0")}`;
 
+function profileFor(index: number) {
+  const studentId = mssvFor(index);
+  return {
+    studentId,
+    className: classNameByPrefix[studentId.slice(0, 4)] ?? "KTPM2025",
+  };
+}
+
 const studentProfiles = [
-  { userId: 1, studentId: mssvFor(0), className: "KTMT2022", departmentId: 1 },
+  { userId: 1, ...profileFor(0), departmentId: 1 },
   ...fixtures.map((user, index) => ({
     userId: user.id,
-    studentId: mssvFor(index + 1),
-    className: classNames[index % classNames.length] ?? "KTMT2022",
+    ...profileFor(index + 1),
     departmentId: null,
   })),
 ];
@@ -152,9 +175,9 @@ const userIdByStudentId = new Map(studentProfiles.map((profile) => [profile.stud
 // Real clubs from the UIT directory (uit.edu.vn/bai-viet/gioi-thieu-cac-cau-lac-bo-doi-nhom-cua-uit)
 // plus the W1 security club announcement; descriptions are shortened official copy.
 const clubSeeds = [
-  { id: 1, name: "CLB Lập trình Web – WebDev Studios", status: "APPROVED" as const, description: "Câu lạc bộ học thuật trực thuộc Hội Sinh viên UIT, thành lập cuối năm 2018: training lập trình Web, làm dự án thật và tổ chức cuộc thi WebDev Adventure." },
-  { id: 2, name: "CLB Trí tuệ Nhân tạo UIT", status: "APPROVED" as const, description: "Câu lạc bộ trực thuộc Khoa Khoa học Máy tính, sinh hoạt về học máy, thị giác máy tính và NLP; từng vô địch Hội thi Trí tuệ Nhân tạo TP.HCM và NVIDIA AI Challenge." },
-  { id: 3, name: "CLB W1 – UIT InSecLab", status: "APPROVED" as const, description: "Câu lạc bộ an toàn thông tin của UIT, luyện CTF và nghiên cứu chuyên sâu Pwnable, Reverse Engineering; đội thi đấu dưới tên Wanna.W1n." },
+  { id: 1, name: "CLB Lập trình Web – WebDev Studios", logoUrl: "https://www.webdevstudios.org/_next/static/image/public/logo-wds-1.6ee95bc10af1e06b4d034a813474d074.png", status: "APPROVED" as const, description: "Câu lạc bộ học thuật trực thuộc Hội Sinh viên UIT, thành lập cuối năm 2018: training lập trình Web, làm dự án thật và tổ chức cuộc thi WebDev Adventure." },
+  { id: 2, name: "CS-UIT AI Club", logoUrl: "https://aiclub.uit.edu.vn/logo.png", status: "APPROVED" as const, description: "Câu lạc bộ Trí tuệ Nhân tạo trực thuộc Khoa Khoa học Máy tính, sinh hoạt về học máy, thị giác máy tính và NLP; từng vô địch Hội thi Trí tuệ Nhân tạo TP.HCM và NVIDIA AI Challenge." },
+  { id: 3, name: "CLB An toàn thông tin UIT (W1 – UIT InSecLab)", logoUrl: "https://inseclab.uit.edu.vn/upload/2026/07/UITIS2-logo-512-512-1.png", status: "APPROVED" as const, description: "Câu lạc bộ an toàn thông tin của UIT, luyện CTF và nghiên cứu chuyên sâu Pwnable, Reverse Engineering; đội thi đấu dưới tên Wanna.W1n." },
   { id: 4, name: "UIT Open English Club (OEC)", status: "APPROVED" as const, description: "Câu lạc bộ học thuật tiếng Anh của UIT với talkshow All Ears, chuỗi WordsByDay và các chương trình luyện nói, thi học thuật." },
   { id: 5, name: "UIT Media", status: "APPROVED" as const, description: "Câu lạc bộ truyền thông của trường (thành lập 20/4/2024), phụ trách nhiếp ảnh, làm phim, thiết kế và truyền thông cho các sự kiện lớn của UIT." },
   { id: 6, name: "CLB Sách và Hành động UIT (BAIT)", status: "PENDING" as const, description: "Câu lạc bộ lan toả văn hoá đọc gắn với thể thao; tổ chức Hội sách thường niên, giải chạy ảo và các buổi chia sẻ sách." },

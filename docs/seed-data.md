@@ -37,7 +37,8 @@ All three accounts use the password from `SEED_DEMO_PASSWORD`.
 **50 sinh viên giả:** `sv001@uit.edu.vn` … `sv050@uit.edu.vn`, MSSV 8 số sinh tự động,
 đầu số xoay vòng `2552` / `2556` / `2652` / `2656` (13/13/13/12) và 4 số cuối
 deterministic từ `mssvFor()` trong seed, nên reseed không đổi số.
-`class_name` vẫn xoay vòng `KTMT2022` / `KTPM2022` / `ATTT2022`. Không cần hồ sơ chi tiết.
+`class_name` suy ra từ đầu số: `2552`/`2652` → `KTPM2025`/`KTPM2026`, `2556`/`2656` → `KHMT2025`/`KHMT2026`
+(map `classNameByPrefix` trong seed). Không cần hồ sơ chi tiết.
 
 **Thành viên CLB:**
 
@@ -59,6 +60,17 @@ Tên theo danh mục "Khoa - Bộ môn" trên uit.edu.vn (kiểm 2026-11-24).
 | 4 | Khoa Công nghệ Phần mềm |
 | 5 | Khoa Kỹ thuật Máy tính |
 | 6 | Khoa Khoa học và Kỹ thuật Thông tin |
+| 7 | Phòng Đào tạo Đại học |
+| 8 | Phòng Công tác Sinh viên |
+| 9 | Phòng Kế hoạch Tài chính |
+| 10 | Văn phòng Các chương trình Đặc biệt (OEP) |
+| 11 | Phòng Khoa học Công nghệ, Đối ngoại và Sau đại học |
+| 12 | Phòng Truyền thông và Tư vấn tuyển sinh |
+| 13 | Văn phòng Đảng - Đoàn thể |
+| 14 | Phòng Tổ chức - Hành chính |
+
+8 đơn vị 7–14 là phòng/ban thật của UIT, cùng bảng `departments` để có thể gán
+quyền quản lý sự kiện như khoa.
 
 `department_staff`: id 2 (STAFF) thuộc khoa 1.
 
@@ -71,14 +83,15 @@ Tên và mô tả lấy từ danh mục CLB - Đội - Nhóm chính thức của
 | id | Tên | Status | Thành viên |
 |---|---|---|---|
 | 1 | CLB Lập trình Web – WebDev Studios | `APPROVED` | 11 |
-| 2 | CLB Trí tuệ Nhân tạo UIT | `APPROVED` | 8 |
-| 3 | CLB W1 – UIT InSecLab | `APPROVED` | 6 |
+| 2 | CS-UIT AI Club | `APPROVED` | 8 |
+| 3 | CLB An toàn thông tin UIT (W1 – UIT InSecLab) | `APPROVED` | 6 |
 | 4 | UIT Open English Club (OEC) | `APPROVED` | 5 |
 | 5 | UIT Media | `APPROVED` | 7 |
 | 6 | CLB Sách và Hành động UIT (BAIT) | `PENDING` | 0 |
 
 CLB 6 là đơn chờ duyệt để demo trang `/admin/clubs`. Mỗi CLB có `description` 1–2 câu (không để
-trống, vì card và trang chi tiết cần nội dung).
+trống, vì card và trang chi tiết cần nội dung). `logoUrl` chỉ đặt cho 1–3 (WebDev, AI Club,
+W1) vì đó là logo chính thức tải được; OEC/UIT Media/BAIT chờ file từ người phụ trách.
 
 `organizers`: one `type=CLUB` organizer per club, plus one `type=DEPARTMENT`
 organizer for department 1. There is no `type=USER` organizer.
