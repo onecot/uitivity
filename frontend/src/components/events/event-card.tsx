@@ -17,7 +17,7 @@ export function EventCard({ event }: { event: ApiEvent }) {
   return (
     <Link
       to={`/events/${event.id}`}
-      aria-label={`Xem chi tiết ${event.name}${listed ? " (thông tin tham khảo)" : ""}`}
+      aria-label={`Xem chi tiết ${event.name}`}
       className={cn(
         "group block overflow-hidden rounded-card border border-border bg-card transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
         ended && "opacity-80",

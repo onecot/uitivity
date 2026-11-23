@@ -342,6 +342,45 @@ describe("event state transitions", () => {
 });
 
 describe("GET /api/v1/events timeframes", () => {
+  it("shows the newest event first", async () => {
+    const club = await createTestClub();
+    const organizer = await createClubOrganizer(club.id);
+    const base = {
+      organizerId: organizer.id,
+      status: "PUBLISHED" as const,
+      location: "Test Location",
+      capacity: 10,
+      trainingPoints: 0,
+    };
+    const olderStart = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+    const newerStart = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+
+    await prisma.event.create({
+      data: {
+        ...base,
+        name: `${TEST_EVENT_PREFIX}sort-older`,
+        startTime: olderStart,
+        endTime: new Date(olderStart.getTime() + 60 * 60 * 1000),
+        registrationDeadline: new Date(olderStart.getTime() - 60 * 60 * 1000),
+      },
+    });
+    await prisma.event.create({
+      data: {
+        ...base,
+        name: `${TEST_EVENT_PREFIX}sort-newer`,
+        startTime: newerStart,
+        endTime: new Date(newerStart.getTime() + 60 * 60 * 1000),
+        registrationDeadline: new Date(newerStart.getTime() - 60 * 60 * 1000),
+      },
+    });
+
+    const response = await request(app).get(api("/events?timeframe=all&limit=100"));
+    const names = response.body.data.map((event: { name: string }) => event.name);
+    expect(names.indexOf(`${TEST_EVENT_PREFIX}sort-newer`)).toBeLessThan(
+      names.indexOf(`${TEST_EVENT_PREFIX}sort-older`),
+    );
+  });
+
   it("keeps a finished event in past whether its status is ENDED or PUBLISHED", async () => {
     const club = await createTestClub();
     const organizer = await createClubOrganizer(club.id);

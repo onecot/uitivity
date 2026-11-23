@@ -248,7 +248,7 @@ gọi CLB B trả `403 FORBIDDEN`.
 - `timeframe` defaults to `all` (the historical behaviour). Time is the single
   source of truth: `upcoming` keeps events whose end time is still ahead, `past`
   keeps finished events and sorts them by end time (newest first), `all` sorts by
-  start time. A finished event stays visible whether its status is `ENDED` or
+  start time (newest first). A finished event stays visible whether its status is `ENDED` or
   `PUBLISHED`; only `DRAFT` and `CANCELLED` are hidden. An event without an end
   time uses the same two hour estimate as `phase`.
 - The list mixes the two kinds of event: `MANAGED` (registration and tickets run

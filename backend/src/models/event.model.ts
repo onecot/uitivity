@@ -107,10 +107,11 @@ export function listPublicEvents(
     db.event.findMany({
       where,
       select: eventSelect,
+      // Newest event time first: end time for the past view, start time otherwise.
       orderBy:
         timeframe === "past"
           ? [{ endTime: "desc" }, { startTime: "desc" }]
-          : { startTime: "asc" },
+          : { startTime: "desc" },
       skip,
       take,
     }),
