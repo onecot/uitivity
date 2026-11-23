@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { Badge } from "@/components/ui/badge.tsx";
+import { school } from "@/config/school.ts";
 import { dayHeading, hasEnded } from "@/lib/calendar.ts";
 import { formatSeats, formatTime } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
@@ -58,9 +59,12 @@ export function AgendaList({ days }: AgendaListProps) {
                       {event.listingType === "LISTED" ? (
                         <Badge variant="outline">Thông tin tham khảo</Badge>
                       ) : (
-                        <Badge variant={event.isFull ? "warning" : "success"}>
-                          {formatSeats(event.seatsLeft ?? 0, event.isFull ?? false)}
-                        </Badge>
+                        <>
+                          <Badge variant="outline">{school.sampleEventLabel}</Badge>
+                          <Badge variant={event.isFull ? "warning" : "success"}>
+                            {formatSeats(event.seatsLeft ?? 0, event.isFull ?? false)}
+                          </Badge>
+                        </>
                       )}
                     </div>
                   </Link>

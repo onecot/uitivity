@@ -378,7 +378,11 @@ export default function EventDetailPage() {
               </>
             )}
             <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-              {listed ? <Badge variant="outline">Thông tin tham khảo</Badge> : null}
+              {listed ? (
+                <Badge variant="outline">Thông tin tham khảo</Badge>
+              ) : (
+                <Badge variant="outline">{school.sampleEventLabel}</Badge>
+              )}
               {listed && event.phase === "ENDED" ? (
                 <Badge variant="neutral">Đã diễn ra</Badge>
               ) : null}
@@ -527,7 +531,11 @@ export default function EventDetailPage() {
             <p className="rounded-card border border-dashed border-border bg-muted p-4 text-meta text-muted-foreground">
               {school.listedDisclaimer}
             </p>
-          ) : null}
+          ) : (
+            <p className="rounded-card border border-border bg-muted p-4 text-meta text-muted-foreground">
+              {school.sampleEventNote}
+            </p>
+          )}
         </div>
 
         <aside className="hidden lg:block">

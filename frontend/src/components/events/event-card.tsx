@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { CalendarIcon, MapPinIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
+import { school } from "@/config/school.ts";
 import { formatDateTime, formatEventTime, formatPoints, formatSeats } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent } from "@/types/api.ts";
@@ -31,7 +32,11 @@ export function EventCard({ event }: { event: ApiEvent }) {
           organizerName={event.organizer.name}
         />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {listed ? <Badge variant="outline">Thông tin tham khảo</Badge> : null}
+          {listed ? (
+            <Badge variant="outline">Thông tin tham khảo</Badge>
+          ) : (
+            <Badge variant="outline">{school.sampleEventLabel}</Badge>
+          )}
           {ended ? <Badge variant="neutral">Đã diễn ra</Badge> : null}
           {event.status === "ONGOING" && !ended ? (
             <Badge variant="success">Đang diễn ra</Badge>

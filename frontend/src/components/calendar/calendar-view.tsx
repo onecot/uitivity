@@ -305,6 +305,9 @@ export function CalendarView({ month, onMonthChange }: CalendarViewProps) {
               todayKey={todayKey}
               caption={monthLabel(month)}
             />
+            <p className="mt-1.5 text-caption text-muted-foreground">
+              Ô có viền đứt là thông tin tham khảo; các ô còn lại là sự kiện minh họa.
+            </p>
           </div>
           <AgendaList days={days} />
         </>
