@@ -29,6 +29,216 @@ export const openApiSpec: Record<string, unknown> = {
     },
   ],
   paths: {
+    "/admin/clubs": {
+      get: {
+        tags: ["Admin"],
+        summary: "List clubs by status",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "status",
+            in: "query",
+            schema: { type: "string", enum: ["PENDING", "APPROVED", "REJECTED"], default: "PENDING" },
+          },
+        ],
+        responses: {
+          "200": { description: "Clubs with memberCount" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        },
+      },
+    },
+    "/admin/clubs/{id}": {
+      patch: {
+        tags: ["Admin"],
+        summary: "Approve or reject a club",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["status"],
+                properties: { status: { type: "string", enum: ["APPROVED", "REJECTED"] } },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Updated club" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+    },
+    "/admin/departments": {
+      get: {
+        tags: ["Admin"],
+        summary: "List departments with their staff",
+        security: [{ bearerAuth: [] }],
+        responses: {
+          "200": { description: "Departments" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        },
+      },
+    },
+    "/admin/departments/{id}/staff": {
+      post: {
+        tags: ["Admin"],
+        summary: "Give an account department authority",
+        description:
+          "Creates the department_staff row and promotes a STUDENT account to STAFF, because the department check requires that role.",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["email"],
+                properties: { email: { type: "string", format: "email" } },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Assignment created" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { description: "ALREADY_ASSIGNED" },
+        },
+      },
+    },
+    "/admin/departments/{id}/staff/{userId}": {
+      delete: {
+        tags: ["Admin"],
+        summary: "Remove department authority",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "id", in: "path", required: true, schema: { type: "integer" } },
+          { name: "userId", in: "path", required: true, schema: { type: "integer" } },
+        ],
+        responses: {
+          "204": { description: "Removed" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+    },
+    "/admin/events": {
+      get: {
+        tags: ["Admin"],
+        summary: "List every event",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "search", in: "query", schema: { type: "string", maxLength: 191 } },
+          {
+            name: "status",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: ["DRAFT", "PUBLISHED", "ONGOING", "ENDED", "CANCELLED"],
+            },
+          },
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+        ],
+        responses: {
+          "200": { description: "Events of every organizer" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        },
+      },
+    },
+    "/admin/users": {
+      get: {
+        tags: ["Admin"],
+        summary: "List accounts",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "search", in: "query", schema: { type: "string", maxLength: 191 } },
+          { name: "role", in: "query", schema: { type: "string", enum: ["STUDENT", "STAFF", "ADMIN"] } },
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+        ],
+        responses: {
+          "200": { description: "Public user shape (never a password hash)" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+        },
+      },
+      post: {
+        tags: ["Admin"],
+        summary: "Create an account",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["name", "email", "password", "role"],
+                properties: {
+                  name: { type: "string", maxLength: 191 },
+                  email: { type: "string", format: "email" },
+                  password: { type: "string", minLength: 8, maxLength: 72 },
+                  role: { type: "string", enum: ["STUDENT", "STAFF", "ADMIN"] },
+                  studentId: { type: "string", pattern: "^\\d{8}$" },
+                  className: { type: "string", maxLength: 50 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Account created" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "409": { description: "EMAIL_TAKEN or STUDENT_ID_TAKEN" },
+        },
+      },
+    },
+    "/admin/users/{id}": {
+      patch: {
+        tags: ["Admin"],
+        summary: "Change a role",
+        description: "An admin cannot change its own role.",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["role"],
+                properties: { role: { type: "string", enum: ["STUDENT", "STAFF", "ADMIN"] } },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Updated user" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "422": { $ref: "#/components/responses/EventConfigurationError" },
+        },
+      },
+    },
     "/health": {
       get: {
         tags: ["Health"],
@@ -654,7 +864,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Events"],
         summary: "Create a DRAFT event for a club or department",
         description:
-          "Allowed for an ACTIVE club OWNER/OFFICER or STAFF with a matching department_staff row. ADMIN has no automatic override. An organizer row must already exist.",
+          "Allowed for an ACTIVE club OWNER/OFFICER, a STAFF with a matching department_staff row, or an ADMIN (full authority). An organizer row must already exist.",
         operationId: "createEvent",
         security: [{ bearerAuth: [] }],
         requestBody: {
@@ -930,7 +1140,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Check-in"],
         summary: "Scan a ticket QR token",
         description:
-          "Only a manager of the event's organizer may scan: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN has no override and there is no any-STAFF rule. Check-in and the training point award share one transaction: the ticket is marked checked in with a conditional write and one training_point_logs row is inserted. A second scan, including two scans at the same time, returns 409 and still leaves one log. No check-in time window is enforced; DRAFT and CANCELLED events are refused. A LISTED event has no tickets at all and returns 409 EVENT_NOT_CHECKABLE before any training point is written.",
+          "Only a manager of the event's organizer may scan: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN has full authority; there is no any-STAFF rule. Check-in and the training point award share one transaction: the ticket is marked checked in with a conditional write and one training_point_logs row is inserted. A second scan, including two scans at the same time, returns 409 and still leaves one log. No check-in time window is enforced; DRAFT and CANCELLED events are refused. A LISTED event has no tickets at all and returns 409 EVENT_NOT_CHECKABLE before any training point is written.",
         operationId: "checkIn",
         security: [{ bearerAuth: [] }],
         requestBody: {
@@ -1039,7 +1249,7 @@ export const openApiSpec: Record<string, unknown> = {
         tags: ["Events"],
         summary: "List the events the caller can manage",
         description:
-          "Every event of every organizer the caller manages, in all statuses (DRAFT, PUBLISHED, ONGOING, ENDED, CANCELLED), newest start first. Authority is the same check as event management: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN has no override, and a caller who manages no organizer gets an empty list instead of 403.",
+          "Every event of every organizer the caller manages, in all statuses (DRAFT, PUBLISHED, ONGOING, ENDED, CANCELLED), newest start first. Authority is the same check as event management: an ACTIVE club OWNER/OFFICER or a STAFF whose department_staff row matches. ADMIN sees the whole list; a caller who manages no organizer gets an empty list instead of 403.",
         operationId: "listMyEvents",
         security: [{ bearerAuth: [] }],
         parameters: [

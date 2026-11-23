@@ -136,6 +136,11 @@ export async function canManageEvent(
   event: Pick<eventModel.EventRecord, "organizer" | "listingType">,
   actor: EventActor,
 ): Promise<boolean> {
+  // The admin console has full authority over every event, listed rows included.
+  if (actor.role === "ADMIN") {
+    return true;
+  }
+
   if (event.listingType === "LISTED") {
     return false;
   }
@@ -173,8 +178,14 @@ export function toEventResponse(
   };
 }
 
-/** Management endpoints never touch a LISTED row. */
-function assertManagedEvent(event: Pick<eventModel.EventRecord, "listingType">): void {
+/** Management endpoints never touch a LISTED row unless the caller is an admin. */
+function assertManagedEvent(
+  event: Pick<eventModel.EventRecord, "listingType">,
+  actor: EventActor,
+): void {
+  if (actor.role === "ADMIN") {
+    return;
+  }
   if (event.listingType === "LISTED") {
     throw new ApiError(
       409,
@@ -304,7 +315,7 @@ export async function updateEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event);
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -324,7 +335,7 @@ export async function publishEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event);
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -351,7 +362,7 @@ export async function cancelEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event);
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "PUBLISHED" && event.status !== "ONGOING") {

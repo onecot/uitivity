@@ -1,0 +1,164 @@
+import bcrypt from "bcrypt";
+import { BCRYPT_COST } from "../config/auth.ts";
+import { ApiError } from "../middlewares/error-handler.ts";
+import * as adminModel from "../models/admin.model.ts";
+
+/**
+ * Admin console. Every function here is only reachable through the ADMIN role
+ * guard; authority to edit a specific event still goes through canManageEvent,
+ * which the admin role now always passes.
+ */
+
+export async function listClubs(status: "PENDING" | "APPROVED" | "REJECTED") {
+  const rows = await adminModel.listClubsByStatus(status);
+
+  return rows.map(({ _count, ...club }) => ({ ...club, memberCount: _count.members }));
+}
+
+export async function setClubStatus(id: number, status: "APPROVED" | "REJECTED") {
+  try {
+    const { _count, ...club } = await adminModel.setClubStatus(id, status);
+    return { ...club, memberCount: _count.members };
+  } catch {
+    throw new ApiError(404, "NOT_FOUND", "Club not found");
+  }
+}
+
+export function listDepartments() {
+  return adminModel.listDepartments();
+}
+
+/**
+ * Assigning a department staff row is what grants organizer rights, so the
+ * account is promoted to STAFF at the same time (a student role never passes
+ * the department check).
+ */
+export async function assignStaff(departmentId: number, email: string) {
+  const department = await adminModel.findDepartment(departmentId);
+  if (!department) {
+    throw new ApiError(404, "NOT_FOUND", "Department not found");
+  }
+
+  const user = await adminModel.findUserByEmail(email);
+  if (!user) {
+    throw new ApiError(404, "NOT_FOUND", "No account uses this email");
+  }
+
+  try {
+    await adminModel.addDepartmentStaff(departmentId, user.id);
+  } catch {
+    throw new ApiError(409, "ALREADY_ASSIGNED", "This account already manages the department");
+  }
+
+  if (user.role === "STUDENT") {
+    await adminModel.promoteToStaff(user.id);
+  }
+
+  return { userId: user.id, role: user.role === "STUDENT" ? "STAFF" : user.role };
+}
+
+export async function removeStaff(departmentId: number, userId: number) {
+  const { count } = await adminModel.removeDepartmentStaff(departmentId, userId);
+  if (count === 0) {
+    throw new ApiError(404, "NOT_FOUND", "This account does not manage the department");
+  }
+}
+
+export async function listEvents(query: {
+  status?: "DRAFT" | "PUBLISHED" | "ONGOING" | "ENDED" | "CANCELLED";
+  search?: string;
+  page: number;
+  limit: number;
+}) {
+  const [rows, total] = await adminModel.listAllEvents({
+    status: query.status,
+    search: query.search,
+    skip: (query.page - 1) * query.limit,
+    take: query.limit,
+  });
+
+  return {
+    data: rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      status: row.status,
+      listingType: row.listingType,
+      startTime: row.startTime,
+      endTime: row.endTime,
+      capacity: row.capacity,
+      organizer: {
+        type: row.organizer.type,
+        name:
+          row.organizer.club?.name ??
+          row.organizer.department?.name ??
+          row.organizer.user?.name ??
+          "",
+      },
+      registeredCount: row._count.registrations,
+    })),
+    total,
+  };
+}
+
+export async function listUsers(query: {
+  search?: string;
+  role?: "STUDENT" | "STAFF" | "ADMIN";
+  page: number;
+  limit: number;
+}) {
+  const [rows, total] = await adminModel.listUsers({
+    search: query.search,
+    role: query.role,
+    skip: (query.page - 1) * query.limit,
+    take: query.limit,
+  });
+
+  return { data: rows, total };
+}
+
+export async function createAccount(input: {
+  name: string;
+  email: string;
+  password: string;
+  role: "STUDENT" | "STAFF" | "ADMIN";
+  studentId?: string;
+  className?: string;
+}) {
+  const passwordHash = await bcrypt.hash(input.password, BCRYPT_COST);
+
+  try {
+    return await adminModel.createUserWithRole({
+      name: input.name,
+      email: input.email,
+      passwordHash,
+      role: input.role,
+      studentId: input.studentId,
+      className: input.className,
+    });
+  } catch (error) {
+    const target = (error as { meta?: { target?: string[] } }).meta?.target ?? [];
+    if (target.includes("email")) {
+      throw new ApiError(409, "EMAIL_TAKEN", "Email already exists");
+    }
+    if (target.includes("student_id")) {
+      throw new ApiError(409, "STUDENT_ID_TAKEN", "Student ID already exists");
+    }
+    throw error;
+  }
+}
+
+export async function setUserRole(
+  id: number,
+  role: "STUDENT" | "STAFF" | "ADMIN",
+  actorId: number,
+) {
+  if (id === actorId) {
+    throw new ApiError(422, "VALIDATION_ERROR", "You cannot change your own role");
+  }
+
+  try {
+    return await adminModel.updateUserRole(id, role);
+  } catch {
+    throw new ApiError(404, "NOT_FOUND", "User not found");
+  }
+}
