@@ -1,0 +1,200 @@
+import { useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
+import {
+  AwardIcon,
+  CalendarIcon,
+  LogOutIcon,
+  ScanIcon,
+  ShieldIcon,
+  TicketIcon,
+  UserIcon,
+  UsersIcon,
+} from "@/components/icons.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog.tsx";
+import { useToast } from "@/components/ui/toast.tsx";
+import { school } from "@/config/school.ts";
+import { useAuth } from "@/lib/auth-context.tsx";
+import { cn } from "@/lib/utils.ts";
+
+export type NavItem = {
+  to: string;
+  label: string;
+  /** Shorter label for the mobile tab bar, where six items share 375px. */
+  shortLabel?: string;
+  icon: typeof CalendarIcon;
+  end?: boolean;
+  requiresAuth?: boolean;
+  requiresManager?: boolean;
+};
+
+/** One navigation list for every screen: landing, app and auth pages. */
+export const NAV_ITEMS: NavItem[] = [
+  { to: "/events", label: "Sự kiện", icon: CalendarIcon, end: true },
+  { to: "/clubs", label: "Câu lạc bộ", shortLabel: "CLB", icon: UsersIcon },
+  { to: "/tickets", label: "Vé của tôi", shortLabel: "Vé", icon: TicketIcon, requiresAuth: true },
+  { to: "/points", label: "Điểm", shortLabel: "Điểm", icon: AwardIcon, requiresAuth: true },
+  {
+    to: "/scan",
+    label: "Quét QR",
+    shortLabel: "Quét",
+    icon: ScanIcon,
+    requiresAuth: true,
+    requiresManager: true,
+  },
+  {
+    to: "/manage/events",
+    label: "Quản lý",
+    icon: ShieldIcon,
+    requiresAuth: true,
+    requiresManager: true,
+  },
+];
+
+export function visibleItems(authenticated: boolean, canManage: boolean): NavItem[] {
+  return NAV_ITEMS.filter((item) => {
+    if (item.requiresManager && !canManage) {
+      return false;
+    }
+    if (item.requiresAuth && !authenticated) {
+      return false;
+    }
+    return true;
+  });
+}
+
+type SiteHeaderProps = {
+  /**
+   * The landing page has no bottom tab bar, so it keeps the links on a second
+   * row below 768px. Inside the app the bottom bar already covers that.
+   */
+  showMobileNav?: boolean;
+};
+
+/** The only top bar in the product. */
+export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
+  const { status, user, canManage } = useAuth();
+  const authenticated = status === "authenticated";
+  const items = visibleItems(authenticated, canManage);
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6",
+          showMobileNav ? "py-3 md:h-16 md:py-0" : "h-16",
+        )}
+      >
+        <Link to="/" className="flex min-h-11 items-center gap-2 rounded-control">
+          <span className="size-2.5 rounded-full bg-primary" aria-hidden="true" />
+          <span className="text-brand font-semibold tracking-tight text-foreground">
+            {school.appName}
+          </span>
+        </Link>
+
+        <nav
+          aria-label="Điều hướng chính"
+          className={cn(
+            "items-center gap-1",
+            showMobileNav
+              ? "order-3 flex w-full border-t border-border pt-2 md:order-none md:w-auto md:border-0 md:pt-0"
+              : "hidden md:flex",
+          )}
+        >
+          {items.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-11 items-center rounded-control px-3 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-primary-soft text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                )
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          {authenticated ? (
+            <Button variant="ghost" onClick={() => setAccountOpen(true)} className="px-3">
+              <UserIcon />
+              <span className="hidden max-w-40 truncate sm:inline">{user?.name}</span>
+              <span className="sr-only sm:hidden">Tài khoản</span>
+            </Button>
+          ) : (
+            <>
+              <Button asChild variant="secondary" className="hidden sm:inline-flex">
+                <Link to="/login">Đăng nhập</Link>
+              </Button>
+              <Button asChild>
+                <Link to="/register">Đăng ký</Link>
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
+    </header>
+  );
+}
+
+function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { user, canManage, logout } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    logout();
+    onOpenChange(false);
+    toast({ title: "Đã đăng xuất", variant: "success" });
+    navigate("/");
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Tài khoản</DialogTitle>
+          <DialogDescription>
+            {user?.name} · {user?.email}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          {user?.studentProfile ? (
+            <Badge variant="neutral">
+              {school.labels.studentId} {user.studentProfile.studentId}
+            </Badge>
+          ) : null}
+          {canManage ? <Badge variant="primary">Có quyền quản lý sự kiện</Badge> : null}
+        </div>
+
+        <DialogFooter>
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>
+            Đóng
+          </Button>
+          <Button variant="destructive" onClick={handleLogout}>
+            <LogOutIcon />
+            Đăng xuất
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
