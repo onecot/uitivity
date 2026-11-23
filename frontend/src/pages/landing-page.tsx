@@ -1,276 +1,594 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { EmptyState } from "@/components/common/empty-state.tsx";
+import { ErrorState } from "@/components/common/error-state.tsx";
+import { Logo } from "@/components/common/logo.tsx";
+import { EventCard } from "@/components/events/event-card.tsx";
 import { SiteHeader } from "@/components/layout/site-header.tsx";
-import { QRCodeSVG } from "qrcode.react";
 import {
-  AwardIcon,
   CalendarIcon,
   MapPinIcon,
-  ScanIcon,
-  ShieldIcon,
   SparkIcon,
   TicketIcon,
-  UsersIcon,
 } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { school } from "@/config/school.ts";
-import { getStoredToken } from "@/lib/api.ts";
+import { api, getStoredToken } from "@/lib/api.ts";
 import { apiDocsUrl } from "@/lib/api-docs.ts";
+import { messageForError } from "@/lib/error-messages.ts";
+import { formatEventTime } from "@/lib/format.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
+import type {
+  ApiEvent,
+  ClubListResponse,
+  ClubSummary,
+  ListEventsResponse,
+  MyRegistrationsResponse,
+  TopicTagsResponse,
+  UnitListResponse,
+} from "@/types/api.ts";
+
+type Load<T> =
+  | { status: "loading" }
+  | { status: "ready"; data: T }
+  | { status: "error"; message: string };
 
 /**
- * Public landing page. It renders without any API call so it still works while
- * the API server is asleep; the only session signal is the stored token, which
- * is read synchronously instead of waiting for `/auth/me`.
+ * Landing as a campus board: the next real seminar, what is coming up, which
+ * units exist and what to follow. Every block loads on its own, so a sleeping
+ * API never blanks the whole page.
  */
 export default function LandingPage() {
   useDocumentTitle();
   const signedIn = getStoredToken() !== null;
 
+  const [events, setEvents] = useState<Load<ListEventsResponse>>({ status: "loading" });
+  const [clubs, setClubs] = useState<Load<ClubListResponse>>({ status: "loading" });
+  const [tags, setTags] = useState<Load<TopicTagsResponse>>({ status: "loading" });
+  const [departments, setDepartments] = useState<Load<UnitListResponse>>({ status: "loading" });
+  const [myTicket, setMyTicket] = useState<{ name: string; time: string } | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    setEvents({ status: "loading" });
+    setClubs({ status: "loading" });
+    setTags({ status: "loading" });
+    setDepartments({ status: "loading" });
+
+    api<ListEventsResponse>("/events?timeframe=upcoming&limit=12", { signal })
+      .then((response) => setEvents({ status: "ready", data: response }))
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        setEvents({ status: "error", message: messageForError(error) });
+      });
+
+    api<ClubListResponse>("/clubs?limit=12", { signal })
+      .then((response) => setClubs({ status: "ready", data: response }))
+      .catch(() => setClubs({ status: "error", message: "" }));
+
+    api<TopicTagsResponse>("/tags", { signal })
+      .then((response) => setTags({ status: "ready", data: response }))
+      .catch(() => setTags({ status: "error", message: "" }));
+
+    api<UnitListResponse>("/departments", { signal })
+      .then((response) => setDepartments({ status: "ready", data: response }))
+      .catch(() => setDepartments({ status: "error", message: "" }));
+
+    if (signedIn) {
+      api<MyRegistrationsResponse>("/me/registrations", { signal })
+        .then((response) => {
+          const next = response.data
+            .filter(
+              (row) =>
+                row.status === "REGISTERED" &&
+                new Date(row.event.startTime).getTime() > Date.now(),
+            )
+            .sort(
+              (a, b) =>
+                new Date(a.event.startTime).getTime() - new Date(b.event.startTime).getTime(),
+            )[0];
+          setMyTicket(
+            next
+              ? {
+                  name: next.event.name,
+                  time: formatEventTime(next.event.startTime, next.event.endTime),
+                }
+              : null,
+          );
+        })
+        .catch(() => setMyTicket(null));
+    }
+
+    return () => controller.abort();
+  }, [reloadToken, signedIn]);
+
   return (
     <div className="flex min-h-dvh flex-col bg-background">
       <SiteHeader showMobileNav />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
-        <Hero signedIn={signedIn} />
-        <Features />
-        <HowItWorks />
-        <Audience />
-        <FinalCall signedIn={signedIn} />
+        <Hero
+          signedIn={signedIn}
+          events={events}
+          clubs={clubs}
+          tags={tags}
+          myTicket={myTicket}
+        />
+        <Upcoming
+          events={events}
+          tags={tags}
+          onRetry={() => setReloadToken((token) => token + 1)}
+        />
+        <Units clubs={clubs} departments={departments} />
+        <Topics tags={tags} signedIn={signedIn} />
+        <OrganizerBand signedIn={signedIn} />
       </main>
       <LandingFooter />
     </div>
   );
 }
 
-function Hero({ signedIn }: { signedIn: boolean }) {
+/** Earliest upcoming event, sorted by start time rather than by newest. */
+function sortBySoonest(events: ApiEvent[]): ApiEvent[] {
+  return [...events].sort(
+    (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+  );
+}
+
+function Hero({
+  signedIn,
+  events,
+  clubs,
+  tags,
+  myTicket,
+}: {
+  signedIn: boolean;
+  events: Load<ListEventsResponse>;
+  clubs: Load<ClubListResponse>;
+  tags: Load<TopicTagsResponse>;
+  myTicket: { name: string; time: string } | null;
+}) {
+  const upcoming = events.status === "ready" ? sortBySoonest(events.data.data) : [];
+  const next = upcoming[0] ?? null;
+
+  const stats = [
+    events.status === "ready" ? `${events.data.meta.total} sự kiện sắp diễn ra` : null,
+    clubs.status === "ready" ? `${clubs.data.meta.total} câu lạc bộ` : null,
+    tags.status === "ready" ? `${tags.data.data.length} chủ đề` : null,
+  ].filter(Boolean);
+
   return (
-    <section className="grid gap-10 py-10 sm:py-14 lg:grid-cols-2 lg:items-center lg:gap-12">
-      <div className="min-w-0 space-y-5">
+    <section className="grid gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-12">
+      <div className="min-w-0 space-y-4">
         <p className="text-meta font-medium tracking-wide text-primary uppercase">
-          Dành cho sinh viên {school.shortName}
+          Bảng tin {school.shortName}
         </p>
         <h1 className="text-3xl leading-tight font-semibold tracking-tight text-foreground sm:text-4xl">
-          {school.tagline}
+          Tuần này ở {school.shortName} có gì?
         </h1>
         <p className="max-w-xl text-body text-muted-foreground">
-          Tìm câu lạc bộ, đăng ký sự kiện, nhận vé QR và theo dõi{" "}
-          {school.labels.trainingPoints.toLowerCase()} — gọn trong một ứng dụng thay cho bài
-          đăng và biểu mẫu rải rác.
+          {stats.length > 0
+            ? `${stats.join(" · ")}. Đăng ký một lần, nhận vé QR và điểm rèn luyện ngay trong ứng dụng.`
+            : "Seminar, workshop, câu lạc bộ và điểm rèn luyện của UIT trong một chỗ."}
         </p>
+
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button asChild size="lg">
-            <Link to="/events">Khám phá sự kiện</Link>
+            <Link to="/events">Xem tất cả sự kiện</Link>
           </Button>
           <Button asChild size="lg" variant="secondary">
-            <Link to={signedIn ? "/events" : "/login"}>
-              {signedIn ? "Vào ứng dụng" : "Đăng nhập"}
+            <Link to={signedIn ? "/topics" : "/login"}>
+              {signedIn ? "Chủ đề đang theo dõi" : "Đăng nhập để theo dõi"}
             </Link>
           </Button>
         </div>
+
+        {myTicket ? (
+          <Link
+            to="/tickets"
+            className="flex max-w-md items-center gap-2 rounded-control border border-border bg-card px-3 py-2 text-sm transition-colors hover:border-primary/40"
+          >
+            <TicketIcon className="size-4 shrink-0 text-primary" />
+            <span className="min-w-0 flex-1 truncate text-foreground">{myTicket.name}</span>
+            <span className="shrink-0 text-meta text-muted-foreground">{myTicket.time}</span>
+          </Link>
+        ) : null}
       </div>
 
-      <TicketPreview />
+      <NextEventCard event={next} loading={events.status === "loading"} failed={events.status === "error"} />
     </section>
   );
 }
 
-/** Static illustration of a ticket; the QR value is a fixed sample string. */
-function TicketPreview() {
-  return (
-    <div className="mx-auto w-full max-w-sm">
-      <Card>
-        <CardContent className="space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="text-caption text-muted-foreground uppercase">Vé sự kiện</p>
-              <h2 className="mt-1 truncate text-base font-semibold text-foreground">
-                Workshop Git &amp; GitHub
-              </h2>
-            </div>
-            <Badge variant="success">Đã đăng ký</Badge>
-          </div>
-
-          <dl className="space-y-2 text-sm">
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <CalendarIcon className="size-4 shrink-0" />
-              <dt className="sr-only">Thời gian</dt>
-              <dd>08:00 – 10:00</dd>
-            </div>
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <MapPinIcon className="size-4 shrink-0" />
-              <dt className="sr-only">Địa điểm</dt>
-              <dd>Phòng B1.02</dd>
-            </div>
-          </dl>
-
-          <div className="flex flex-col items-center gap-2 rounded-card border border-border bg-card py-5">
-            <div className="rounded-control bg-qr-paper p-2" aria-hidden="true">
-              <QRCodeSVG
-                value="UITIVITY-MAU-VE-SU-KIEN-KHONG-PHAI-VE-THAT"
-                size={144}
-                fgColor="var(--color-qr-ink)"
-                bgColor="var(--color-qr-paper)"
-              />
-            </div>
-            <p className="text-caption text-muted-foreground">Minh họa</p>
-          </div>
+/** The one event a visitor should see first, with a direct way in. */
+function NextEventCard({
+  event,
+  loading,
+  failed,
+}: {
+  event: ApiEvent | null;
+  loading: boolean;
+  failed: boolean;
+}) {
+  if (loading) {
+    return (
+      <Card className="space-y-3" aria-hidden="true">
+        <CardContent className="space-y-3">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-7 w-4/5" />
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-11 w-full" />
         </CardContent>
       </Card>
-    </div>
-  );
-}
+    );
+  }
 
-const FEATURES = [
-  {
-    icon: UsersIcon,
-    title: "Khám phá câu lạc bộ và sự kiện",
-    body: "Xem câu lạc bộ của trường, sự kiện đang mở đăng ký và thông tin chi tiết từng hoạt động.",
-  },
-  {
-    icon: TicketIcon,
-    title: "Đăng ký và nhận vé QR",
-    body: "Đăng ký một lần là có vé QR ngay trong ứng dụng, dùng khi điểm danh tại cửa.",
-  },
-  {
-    icon: SparkIcon,
-    title: "Danh sách chờ tự động",
-    body: "Sự kiện hết chỗ thì bạn vào danh sách chờ; ai chờ lâu nhất được nâng lên khi có người huỷ.",
-  },
-  {
-    icon: AwardIcon,
-    title: `${school.labels.trainingPoints} tự động`,
-    body: `Điểm được cộng sau khi bạn được điểm danh tại cửa và xem lại được theo học kỳ.`,
-  },
-] as const;
-
-function Features() {
-  return (
-    <section aria-labelledby="landing-features" className="py-10 sm:py-14">
-      <h2
-        id="landing-features"
-        className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
-      >
-        Ứng dụng làm được gì
-      </h2>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {FEATURES.map((feature) => (
-          <li key={feature.title}>
-            <Card className="flex h-full flex-col gap-3 p-5">
-              <span className="flex size-10 items-center justify-center rounded-control bg-primary-soft text-primary">
-                <feature.icon className="size-5" />
-              </span>
-              <h3 className="text-base font-semibold text-foreground">{feature.title}</h3>
-              <p className="text-sm text-muted-foreground">{feature.body}</p>
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-const STEPS = [
-  { title: "Tìm sự kiện", body: "Duyệt danh sách sự kiện hoặc tìm theo tên." },
-  { title: "Đăng ký nhận vé QR", body: "Giữ chỗ và nhận vé ngay trong ứng dụng." },
-  { title: "Quét QR tại cửa", body: "Ban tổ chức điểm danh bằng camera của điện thoại." },
-  { title: "Điểm được cộng", body: "Điểm rèn luyện hiện trong hồ sơ của bạn." },
-] as const;
-
-function HowItWorks() {
-  return (
-    <section aria-labelledby="landing-steps" className="py-10 sm:py-14">
-      <h2
-        id="landing-steps"
-        className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
-      >
-        Cách hoạt động
-      </h2>
-      <ol className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {STEPS.map((step, index) => (
-          <li key={step.title} className="flex gap-3 rounded-card border border-border bg-card p-5">
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft text-sm font-semibold text-primary">
-              {index + 1}
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-sm font-semibold text-foreground">{step.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-const AUDIENCE = [
-  {
-    icon: UsersIcon,
-    title: "Sinh viên",
-    body: "Tìm câu lạc bộ, đăng ký sự kiện, giữ vé QR và theo dõi điểm rèn luyện của mình.",
-  },
-  {
-    icon: ShieldIcon,
-    title: "Ban tổ chức câu lạc bộ",
-    body: "Tạo và công bố sự kiện, duyệt đơn xin gia nhập, quét QR điểm danh tại cửa.",
-  },
-  {
-    icon: ScanIcon,
-    title: `Cán bộ ${school.labels.department.toLowerCase()}`,
-    body: "Tổ chức sự kiện cho khoa, theo dõi người tham gia và điểm danh tại chỗ.",
-  },
-] as const;
-
-function Audience() {
-  return (
-    <section aria-labelledby="landing-audience" className="py-10 sm:py-14">
-      <h2
-        id="landing-audience"
-        className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
-      >
-        Dành cho ai
-      </h2>
-      <ul className="mt-6 grid gap-4 sm:grid-cols-3">
-        {AUDIENCE.map((item) => (
-          <li key={item.title}>
-            <Card className="flex h-full flex-col gap-2 p-5">
-              <item.icon className="size-5 text-primary" />
-              <h3 className="text-base font-semibold text-foreground">{item.title}</h3>
-              <p className="text-sm text-muted-foreground">{item.body}</p>
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function FinalCall({ signedIn }: { signedIn: boolean }) {
-  return (
-    <section aria-labelledby="landing-call" className="py-10 sm:py-14">
+  if (failed) {
+    return (
       <Card>
-        <CardContent className="flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between">
+        <CardContent className="space-y-2">
+          <p className="text-sm font-medium text-foreground">Chưa tải được sự kiện</p>
+          <p className="text-sm text-muted-foreground">
+            Máy chủ có thể đang khởi động. Danh sách đầy đủ vẫn mở được.
+          </p>
+          <Button asChild variant="secondary">
+            <Link to="/events">Mở trang sự kiện</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (!event) {
+    return (
+      <Card>
+        <CardContent className="space-y-2">
+          <p className="text-sm font-medium text-foreground">Chưa có sự kiện sắp diễn ra</p>
+          <p className="text-sm text-muted-foreground">
+            Khi câu lạc bộ mở đăng ký, sự kiện mới sẽ xuất hiện ở đây.
+          </p>
+          <Button asChild variant="secondary">
+            <Link to="/topics">Theo dõi chủ đề để nhận tin</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <CardContent className="space-y-3">
+        <p className="text-caption font-semibold uppercase tracking-wide text-primary">
+          Gần nhất
+        </p>
+        <div>
+          <p className="text-2xl font-semibold tracking-tight text-foreground">
+            {formatEventTime(event.startTime, event.endTime)}
+          </p>
+          <h2 className="mt-1 line-clamp-2 text-base font-semibold text-foreground">
+            {event.name}
+          </h2>
+        </div>
+        <div className="space-y-1.5 text-sm text-muted-foreground">
+          <p className="flex items-center gap-2">
+            <MapPinIcon className="size-4 shrink-0" />
+            <span className="truncate">{event.location}</span>
+          </p>
+          <p className="flex items-center gap-2">
+            <SparkIcon className="size-4 shrink-0" />
+            <span className="truncate">{event.organizer.name}</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {event.listingType === "LISTED" ? (
+            <Badge variant="outline">Bài đăng gốc</Badge>
+          ) : event.isFull ? (
+            <Badge variant="warning">Đã đủ chỗ</Badge>
+          ) : (
+            <Badge variant="success">
+              {event.seatsLeft === null ? "Không giới hạn chỗ" : `Còn ${event.seatsLeft} chỗ`}
+            </Badge>
+          )}
+          <Badge variant="neutral">{event.listingType === "LISTED" ? "Tham khảo" : "Có vé QR"}</Badge>
+        </div>
+        <Button asChild className="w-full">
+          <Link to={`/events/${event.id}`}>
+            {event.listingType === "LISTED" ? "Xem thông tin" : "Xem và đăng ký"}
+          </Link>
+        </Button>
+      </CardContent>
+    </Card>
+  );
+}
+
+function Upcoming({
+  events,
+  tags,
+  onRetry,
+}: {
+  events: Load<ListEventsResponse>;
+  tags: Load<TopicTagsResponse>;
+  onRetry: () => void;
+}) {
+  const [activeTag, setActiveTag] = useState<string | null>(null);
+
+  const sorted = events.status === "ready" ? sortBySoonest(events.data.data) : [];
+  const visible = activeTag
+    ? sorted.filter((event) => event.tags.some((tag) => tag.slug === activeTag))
+    : sorted;
+
+  return (
+    <section aria-labelledby="landing-upcoming" className="space-y-4 border-t border-border py-8 sm:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2
+            id="landing-upcoming"
+            className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+          >
+            Sắp diễn ra
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Lọc theo chủ đề, rồi mở sự kiện để đăng ký.
+          </p>
+        </div>
+        <Link
+          to="/events"
+          className="flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+        >
+          Xem tất cả
+        </Link>
+      </div>
+
+      {tags.status === "ready" ? (
+        <div role="group" aria-label="Lọc theo chủ đề" className="flex flex-wrap gap-2">
+          <Button
+            variant={activeTag === null ? "default" : "secondary"}
+            size="sm"
+            className="h-11 px-3"
+            aria-pressed={activeTag === null}
+            onClick={() => setActiveTag(null)}
+          >
+            Tất cả
+          </Button>
+          {tags.data.data.map((tag) => (
+            <Button
+              key={tag.id}
+              variant={activeTag === tag.slug ? "default" : "secondary"}
+              size="sm"
+              className="h-11 px-3"
+              aria-pressed={activeTag === tag.slug}
+              onClick={() => setActiveTag(tag.slug)}
+            >
+              {tag.name}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+
+      {events.status === "loading" ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+          {Array.from({ length: 3 }, (_, index) => (
+            <Skeleton key={index} className="h-72 w-full rounded-card" />
+          ))}
+        </div>
+      ) : null}
+
+      {events.status === "error" ? <ErrorState message={events.message} onRetry={onRetry} /> : null}
+
+      {events.status === "ready" && visible.length === 0 ? (
+        <EmptyState
+          icon={<CalendarIcon className="size-5" />}
+          title={activeTag ? "Chưa có sự kiện cho chủ đề này" : "Chưa có sự kiện sắp diễn ra"}
+          description={
+            activeTag
+              ? "Thử chủ đề khác, hoặc xem toàn bộ danh sách sự kiện."
+              : "Khi câu lạc bộ mở đăng ký, sự kiện sẽ xuất hiện ở đây."
+          }
+          action={
+            activeTag ? (
+              <Button variant="secondary" onClick={() => setActiveTag(null)}>
+                Bỏ lọc chủ đề
+              </Button>
+            ) : (
+              <Button asChild variant="secondary">
+                <Link to="/events">Mở trang sự kiện</Link>
+              </Button>
+            )
+          }
+        />
+      ) : null}
+
+      {events.status === "ready" && visible.length > 0 ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {visible.slice(0, 6).map((event) => (
+            <EventCard key={event.id} event={event} />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Units({
+  clubs,
+  departments,
+}: {
+  clubs: Load<ClubListResponse>;
+  departments: Load<UnitListResponse>;
+}) {
+  // Departments also hold offices and partner units; the faculty block shows
+  // only the real faculties, whose names start with "Khoa".
+  const faculties =
+    departments.status === "ready"
+      ? departments.data.data.filter((unit) => unit.name.startsWith("Khoa "))
+      : [];
+
+  return (
+    <section aria-labelledby="landing-units" className="space-y-4 border-t border-border py-8 sm:py-10">
+      <div>
+        <h2
+          id="landing-units"
+          className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+        >
+          Đơn vị của trường
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Sự kiện ở UIT do các khoa và câu lạc bộ này tổ chức.
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-foreground">Khoa</h3>
+          {departments.status === "loading" ? (
+            <Skeleton className="h-40 w-full rounded-card" />
+          ) : faculties.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Chưa tải được danh sách khoa.</p>
+          ) : (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {faculties.map((unit) => (
+                <li
+                  key={unit.id}
+                  className="flex min-h-14 items-center gap-2 rounded-card border border-border bg-card px-3"
+                >
+                  {unit.logoUrl ? <Logo src={unit.logoUrl} className="size-8" /> : null}
+                  <span className="min-w-0 text-sm font-medium text-foreground">{unit.name}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-foreground">Câu lạc bộ</h3>
+            <Link to="/clubs" className="text-sm font-medium text-primary hover:underline">
+              Tất cả CLB
+            </Link>
+          </div>
+          {clubs.status === "loading" ? (
+            <Skeleton className="h-40 w-full rounded-card" />
+          ) : clubs.status === "ready" && clubs.data.data.length > 0 ? (
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {clubs.data.data.slice(0, 6).map((club) => (
+                <li key={club.id}>
+                  <ClubRow club={club} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted-foreground">Chưa tải được danh sách câu lạc bộ.</p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ClubRow({ club }: { club: ClubSummary }) {
+  return (
+    <Link
+      to={`/clubs/${club.id}`}
+      className="flex min-h-14 items-center gap-2 rounded-card border border-border bg-card px-3 transition-colors hover:border-primary/40"
+    >
+      {club.logoUrl ? (
+        <Logo src={club.logoUrl} className="size-8" />
+      ) : (
+        <span
+          aria-hidden="true"
+          className="flex size-8 shrink-0 items-center justify-center rounded-control bg-muted text-sm font-semibold text-muted-foreground"
+        >
+          {club.name.trim().charAt(0).toUpperCase()}
+        </span>
+      )}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium text-foreground">{club.name}</span>
+        <span className="block text-caption text-muted-foreground">
+          {club.memberCount} thành viên
+        </span>
+      </span>
+    </Link>
+  );
+}
+
+function Topics({ tags, signedIn }: { tags: Load<TopicTagsResponse>; signedIn: boolean }) {
+  return (
+    <section aria-labelledby="landing-topics" className="space-y-4 border-t border-border py-8 sm:py-10">
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2
+            id="landing-topics"
+            className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+          >
+            Chủ đề đang được quan tâm
+          </h2>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Theo dõi chủ đề để nhận thông báo khi có sự kiện mới; nhắc lịch nằm trong chuông ở
+            góc phải header.
+          </p>
+        </div>
+        <Link
+          to={signedIn ? "/topics" : "/login"}
+          className="flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+        >
+          {signedIn ? "Quản lý theo dõi" : "Đăng nhập để theo dõi"}
+        </Link>
+      </div>
+
+      {tags.status === "loading" ? <Skeleton className="h-10 w-2/3" /> : null}
+      {tags.status === "ready" ? (
+        <ul className="flex flex-wrap gap-2">
+          {tags.data.data.map((tag) => (
+            <li key={tag.id}>
+              <Link
+                to={`/events?tag=${encodeURIComponent(tag.slug)}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-chip border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40"
+              >
+                {tag.name}
+                <span className="text-caption text-muted-foreground">{tag.eventCount}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
+const ORGANIZER_STEPS = [
+  "Tạo và công bố sự kiện",
+  "Quét QR điểm danh tại cửa",
+  "Điểm rèn luyện tự động",
+] as const;
+
+function OrganizerBand({ signedIn }: { signedIn: boolean }) {
+  return (
+    <section aria-labelledby="landing-organizers" className="py-8 sm:py-10">
+      <Card>
+        <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <h2
-              id="landing-call"
-              className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl"
+              id="landing-organizers"
+              className="text-lg font-semibold tracking-tight text-foreground"
             >
-              Sẵn sàng cho hoạt động tiếp theo?
+              Bạn tổ chức sự kiện?
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Danh sách sự kiện đang mở đăng ký, vé QR và điểm rèn luyện nằm trong cùng một chỗ.
+              {ORGANIZER_STEPS.join(" → ")} — dành cho CLB và khoa.
             </p>
           </div>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            {signedIn ? null : (
-              <Button asChild>
-                <Link to="/register">Đăng ký</Link>
-              </Button>
-            )}
-            <Button asChild variant={signedIn ? "default" : "secondary"}>
-              <Link to="/events">Xem sự kiện</Link>
-            </Button>
-          </div>
+          <Button asChild variant="secondary" className="shrink-0">
+            <Link to={signedIn ? "/manage/events" : "/login"}>
+              {signedIn ? "Vào trang quản lý" : "Đăng nhập để quản lý"}
+            </Link>
+          </Button>
         </CardContent>
       </Card>
     </section>
