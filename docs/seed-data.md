@@ -90,8 +90,8 @@ Tên và mô tả lấy từ danh mục CLB - Đội - Nhóm chính thức của
 | 6 | CLB Sách và Hành động UIT (BAIT) | `PENDING` | 0 |
 
 CLB 6 là đơn chờ duyệt để demo trang `/admin/clubs`. Mỗi CLB có `description` 1–2 câu (không để
-trống, vì card và trang chi tiết cần nội dung). `logoUrl` chỉ đặt cho 1–3 (WebDev, AI Club,
-W1) vì đó là logo chính thức tải được; OEC/UIT Media/BAIT chờ file từ người phụ trách.
+trống, vì card và trang chi tiết cần nội dung). Cả 6 CLB đều có `logoUrl`: 1–3 trỏ tới
+site chính thức của CLB, 4–6 trỏ file trong `frontend/public/` (OEC, UIT Media, BAIT).
 
 `organizers`: one `type=CLUB` organizer per club, plus one `type=DEPARTMENT`
 organizer for department 1. There is no `type=USER` organizer.

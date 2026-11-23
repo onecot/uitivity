@@ -178,9 +178,9 @@ const clubSeeds = [
   { id: 1, name: "CLB Lập trình Web – WebDev Studios", logoUrl: "https://www.webdevstudios.org/_next/static/image/public/logo-wds-1.6ee95bc10af1e06b4d034a813474d074.png", status: "APPROVED" as const, description: "Câu lạc bộ học thuật trực thuộc Hội Sinh viên UIT, thành lập cuối năm 2018: training lập trình Web, làm dự án thật và tổ chức cuộc thi WebDev Adventure." },
   { id: 2, name: "CS-UIT AI Club", logoUrl: "https://aiclub.uit.edu.vn/logo.png", status: "APPROVED" as const, description: "Câu lạc bộ Trí tuệ Nhân tạo trực thuộc Khoa Khoa học Máy tính, sinh hoạt về học máy, thị giác máy tính và NLP; từng vô địch Hội thi Trí tuệ Nhân tạo TP.HCM và NVIDIA AI Challenge." },
   { id: 3, name: "CLB An toàn thông tin UIT (W1 – UIT InSecLab)", logoUrl: "https://inseclab.uit.edu.vn/upload/2026/07/UITIS2-logo-512-512-1.png", status: "APPROVED" as const, description: "Câu lạc bộ an toàn thông tin của UIT, luyện CTF và nghiên cứu chuyên sâu Pwnable, Reverse Engineering; đội thi đấu dưới tên Wanna.W1n." },
-  { id: 4, name: "UIT Open English Club (OEC)", status: "APPROVED" as const, description: "Câu lạc bộ học thuật tiếng Anh của UIT với talkshow All Ears, chuỗi WordsByDay và các chương trình luyện nói, thi học thuật." },
-  { id: 5, name: "UIT Media", status: "APPROVED" as const, description: "Câu lạc bộ truyền thông của trường (thành lập 20/4/2024), phụ trách nhiếp ảnh, làm phim, thiết kế và truyền thông cho các sự kiện lớn của UIT." },
-  { id: 6, name: "CLB Sách và Hành động UIT (BAIT)", status: "PENDING" as const, description: "Câu lạc bộ lan toả văn hoá đọc gắn với thể thao; tổ chức Hội sách thường niên, giải chạy ảo và các buổi chia sẻ sách." },
+  { id: 4, name: "UIT Open English Club (OEC)", logoUrl: "/open_english_club.jpeg", status: "APPROVED" as const, description: "Câu lạc bộ học thuật tiếng Anh của UIT với talkshow All Ears, chuỗi WordsByDay và các chương trình luyện nói, thi học thuật." },
+  { id: 5, name: "UIT Media", logoUrl: "/uit_media.jpg", status: "APPROVED" as const, description: "Câu lạc bộ truyền thông của trường (thành lập 20/4/2024), phụ trách nhiếp ảnh, làm phim, thiết kế và truyền thông cho các sự kiện lớn của UIT." },
+  { id: 6, name: "CLB Sách và Hành động UIT (BAIT)", logoUrl: "/clb_sach_va_hanh_dong.jpg", status: "PENDING" as const, description: "Câu lạc bộ lan toả văn hoá đọc gắn với thể thao; tổ chức Hội sách thường niên, giải chạy ảo và các buổi chia sẻ sách." },
 ];
 
 /** 51 students: the demo account plus the 50 fixtures. */
