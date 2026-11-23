@@ -7,6 +7,14 @@ import { UsersIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent } from "@/components/ui/card.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -318,12 +326,32 @@ function EventsSection() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [cancelTarget, setCancelTarget] = useState<AdminEventRow | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const { toast } = useToast();
   const state = usePagedApi<AdminEventRow>(
     `/admin/events?page=${page}&limit=20${search ? `&search=${encodeURIComponent(search)}` : ""}${
       status === "all" ? "" : `&status=${status}`
     }`,
     reload,
   );
+
+  async function cancelEvent() {
+    if (!cancelTarget) {
+      return;
+    }
+    setCancelling(true);
+    try {
+      await api(`/events/${cancelTarget.id}/cancel`, { method: "POST" });
+      toast({ title: "Đã huỷ sự kiện", variant: "success" });
+      setCancelTarget(null);
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setCancelling(false);
+    }
+  }
 
   return (
     <section className="space-y-4">
@@ -388,6 +416,15 @@ function EventsSection() {
                     <Button asChild>
                       <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
                     </Button>
+                    {event.status === "CANCELLED" ? null : (
+                      <Button
+                        variant="ghost"
+                        className="text-destructive"
+                        onClick={() => setCancelTarget(event)}
+                      >
+                        Huỷ
+                      </Button>
+                    )}
                   </div>
                 </CardContent>
               </Card>
@@ -417,6 +454,26 @@ function EventsSection() {
           </Button>
         </div>
       ) : null}
+
+      <Dialog open={cancelTarget !== null} onOpenChange={(open) => (open ? null : setCancelTarget(null))}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Huỷ sự kiện?</DialogTitle>
+            <DialogDescription>
+              {cancelTarget?.name} — sự kiện sẽ biến mất khỏi danh sách công khai và không nhận đăng ký
+              nữa. Không hoàn tác được.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setCancelTarget(null)} disabled={cancelling}>
+              Giữ lại
+            </Button>
+            <Button variant="destructive" onClick={cancelEvent} disabled={cancelling}>
+              {cancelling ? "Đang huỷ…" : "Huỷ sự kiện"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
