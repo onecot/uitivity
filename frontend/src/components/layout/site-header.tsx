@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
+import { ThemeToggle } from "@/components/layout/theme-toggle.tsx";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { cn } from "@/lib/utils.ts";
 
@@ -146,6 +147,7 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           {authenticated ? (
             <Button variant="ghost" onClick={() => setAccountOpen(true)} className="px-3">
               <UserIcon />

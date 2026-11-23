@@ -34,6 +34,10 @@ How to change things:
   `bg-<name>` / `text-<name>` / `border-<name>`.
 - **New size** – add `--text-<name>` and use `text-<name>`. Do not write
   `text-[13px]` in a component.
+- **Theme** – `.dark` in `index.css` overrides the same tokens; no component
+  knows about dark mode. The preference (light default, dark, system) is stored
+  per browser in `localStorage["uitivity.theme"]` and applied by an inline script
+  in `index.html` before the first paint; `ThemeToggle` in the header cycles it.
 - **Fallback cover palette** – `coverTint()` in
   `frontend/src/lib/cover-tint.ts` picks `cover-1..4` from a hash of the
   organizer or club name, so the same name always gets the same colour.

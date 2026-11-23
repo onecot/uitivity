@@ -47,6 +47,46 @@
   /* The QR ticket must stay pure black on white to scan reliably. */
   --color-qr-ink: #101828;
   --color-qr-paper: #ffffff;
+
+  /* Backdrop behind dialogs; it must darken in both themes. */
+  --color-overlay: rgb(16 24 40 / 0.4);
+}
+
+/*
+ * Dark theme. Same tokens, other values, so every screen follows without a
+ * single component change. `color-scheme` also fixes native controls.
+ */
+.dark {
+  color-scheme: dark;
+  --color-background: #0b0f17;
+  --color-foreground: #e6e9ef;
+  --color-card: #121826;
+  --color-muted: #1a2030;
+  --color-muted-foreground: #9aa4b2;
+  --color-border: #232a3a;
+  --color-input: #2c3446;
+  --color-primary: #6f9bff;
+  --color-primary-foreground: #0b0f17;
+  --color-primary-soft: #1b2a4a;
+  --color-destructive: #f97066;
+  --color-destructive-soft: #3b1c1c;
+  --color-success: #47cd89;
+  --color-success-soft: #10301f;
+  --color-warning: #fdb022;
+  --color-warning-soft: #33260f;
+  --color-cover-1: #1b2a4a;
+  --color-cover-1-foreground: #9db4ff;
+  --color-cover-2: #10301f;
+  --color-cover-2-foreground: #7bdba5;
+  --color-cover-3: #33260f;
+  --color-cover-3-foreground: #f7c95c;
+  --color-cover-4: #112c2a;
+  --color-cover-4-foreground: #5fd6c8;
+  --color-overlay: rgb(0 0 0 / 0.6);
+}
+
+:root {
+  color-scheme: light;
 }
 
 @layer base {
