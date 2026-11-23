@@ -148,8 +148,8 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-2">
-          {authenticated ? <NotificationBell /> : null}
           <ThemeToggle />
+          {authenticated ? <NotificationBell /> : null}
           {authenticated ? (
             <Button variant="ghost" onClick={() => setAccountOpen(true)} className="px-3">
               <UserIcon />
