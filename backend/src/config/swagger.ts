@@ -1305,7 +1305,7 @@ export const openApiSpec: Record<string, unknown> = {
                       capacity: 40,
                       registrationDeadline: "2026-12-29T11:00:00.000Z",
                       createdAt: "2026-11-21T11:00:00.000Z",
-                      organizer: { type: "CLUB", id: 1, name: "CLB Lập trình UIT" },
+                      organizer: { type: "CLUB", id: 1, name: "CLB Lập trình Web – WebDev Studios" },
                       registeredCount: 0,
                       waitlistCount: 0,
                       seatsLeft: 40,
@@ -1340,7 +1340,7 @@ export const openApiSpec: Record<string, unknown> = {
                 schema: { $ref: "#/components/schemas/MyOrganizersResponse" },
                 example: {
                   data: [
-                    { type: "CLUB", id: 1, name: "CLB Lập trình UIT" },
+                    { type: "CLUB", id: 1, name: "CLB Lập trình Web – WebDev Studios" },
                     { type: "DEPARTMENT", id: 1, name: "Khoa Khoa học Máy tính" },
                   ],
                 },
@@ -1444,7 +1444,7 @@ export const openApiSpec: Record<string, unknown> = {
                 example: {
                   data: {
                     tags: [{ id: 1, name: "AI & Dữ liệu", slug: "ai-data" }],
-                    clubs: [{ id: 1, name: "CLB Lập trình UIT" }],
+                    clubs: [{ id: 1, name: "CLB Lập trình Web – WebDev Studios" }],
                     departments: [{ id: 1, name: "Khoa Khoa học Máy tính" }],
                   },
                 },
@@ -2361,7 +2361,7 @@ export const openApiSpec: Record<string, unknown> = {
         properties: {
           type: { type: "string", enum: ["CLUB", "DEPARTMENT"] },
           id: { type: "integer", example: 1 },
-          name: { type: "string", example: "CLB Lập trình UIT" },
+          name: { type: "string", example: "CLB Lập trình Web – WebDev Studios" },
         },
       },
       MyEventsResponse: {

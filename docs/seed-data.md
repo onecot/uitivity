@@ -49,11 +49,16 @@ deterministic từ `mssvFor()` trong seed, nên reseed không đổi số.
 
 ## 3. Khoa
 
+Tên theo danh mục "Khoa - Bộ môn" trên uit.edu.vn (kiểm 2026-11-24).
+
 | id | Tên |
 |---|---|
 | 1 | Khoa Khoa học Máy tính |
 | 2 | Khoa Hệ thống Thông tin |
-| 3 | Khoa Mạng máy tính & Truyền thông |
+| 3 | Khoa Mạng máy tính và Truyền thông |
+| 4 | Khoa Công nghệ Phần mềm |
+| 5 | Khoa Kỹ thuật Máy tính |
+| 6 | Khoa Khoa học và Kỹ thuật Thông tin |
 
 `department_staff`: id 2 (STAFF) thuộc khoa 1.
 
@@ -61,14 +66,16 @@ deterministic từ `mssvFor()` trong seed, nên reseed không đổi số.
 
 ## 4. CLB (6)
 
+Tên và mô tả lấy từ danh mục CLB - Đội - Nhóm chính thức của UIT.
+
 | id | Tên | Status | Thành viên |
 |---|---|---|---|
-| 1 | CLB Lập trình UIT | `APPROVED` | 11 |
-| 2 | CLB AI & Data Science | `APPROVED` | 8 |
-| 3 | CLB An toàn thông tin | `APPROVED` | 6 |
-| 4 | CLB Tiếng Anh UIT | `APPROVED` | 5 |
-| 5 | CLB Truyền thông & Sự kiện | `APPROVED` | 7 |
-| 6 | CLB Robotics | `PENDING` | 0 |
+| 1 | CLB Lập trình Web – WebDev Studios | `APPROVED` | 11 |
+| 2 | CLB Trí tuệ Nhân tạo UIT | `APPROVED` | 8 |
+| 3 | CLB W1 – UIT InSecLab | `APPROVED` | 6 |
+| 4 | UIT Open English Club (OEC) | `APPROVED` | 5 |
+| 5 | UIT Media | `APPROVED` | 7 |
+| 6 | CLB Sách và Hành động UIT (BAIT) | `PENDING` | 0 |
 
 CLB 6 là đơn chờ duyệt để demo trang `/admin/clubs`. Mỗi CLB có `description` 1–2 câu (không để
 trống, vì card và trang chi tiết cần nội dung).
@@ -97,7 +104,7 @@ organizer for department 1. There is no `type=USER` organizer.
 | 11 | Workshop UI/UX cơ bản | CLB 5 | `PUBLISHED` | +18 | 50 | 4 | |
 | 12 | Workshop Xây dựng mô hình AI | CLB 2 | `PUBLISHED` | +26 | 40 | 8 | |
 | 13 | Workshop Kỹ năng thuyết trình | CLB 1 | `CANCELLED` | +7 | 100 | 5 | Để test badge "Đã huỷ" |
-| 14 | Workshop Robotics nhập môn | CLB 6 | `DRAFT` | +30 | 70 | 5 | CLB chưa duyệt |
+| 14 | Workshop: Kỹ năng đọc sách hiệu quả | CLB 6 | `DRAFT` | +30 | 70 | 5 | CLB chưa duyệt |
 
 **Đăng ký cần có sẵn:**
 

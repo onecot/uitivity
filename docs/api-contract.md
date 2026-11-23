@@ -202,7 +202,7 @@ No `passwordHash` or `password_hash` ever appears in an API response.
 `GET /api/clubs?search=&status=APPROVED&page=1&limit=20`
 
 ```jsonc
-{ "data": [ { "id": 3, "name": "CLB Lập trình UIT", "logoUrl": "…",
+{ "data": [ { "id": 3, "name": "CLB Lập trình Web – WebDev Studios", "logoUrl": "…",
               "description": "…", "memberCount": 42, "status": "APPROVED" } ],
   "meta": { "page": 1, "limit": 20, "total": 6, "totalPages": 1 } }
 ```
@@ -257,7 +257,7 @@ gọi CLB B trả `403 FORBIDDEN`.
 ```jsonc
 { "data": [ { "id": 10, "name": "Workshop Git", "status": "PUBLISHED",
               "listingType": "MANAGED", "phase": "UPCOMING",
-              "organizer": { "type": "CLUB", "id": 3, "name": "CLB Lập trình UIT" },
+              "organizer": { "type": "CLUB", "id": 3, "name": "CLB Lập trình Web – WebDev Studios" },
               "startTime": "…", "endTime": "…", "location": "…",
               "trainingPoints": 5, "capacity": 100,
               "registeredCount": 87, "seatsLeft": 13, "isFull": false,
@@ -333,7 +333,7 @@ Both endpoints require a Bearer token. Authority is the same `canManageEvent` ru
 
 ```jsonc
 { "data": [ { "id": 6, "name": "Lớp học Python cơ bản", "status": "DRAFT",
-              "organizer": { "type": "CLUB", "id": 1, "name": "CLB Lập trình UIT" },
+              "organizer": { "type": "CLUB", "id": 1, "name": "CLB Lập trình Web – WebDev Studios" },
               "startTime": "…", "endTime": "…", "location": "Phòng B2.04",
               "trainingPoints": 2, "capacity": 40,
               "registeredCount": 0, "waitlistCount": 0, "seatsLeft": 40,
@@ -346,7 +346,7 @@ Errors: `400 VALIDATION_ERROR` for an unknown status; `401 UNAUTHENTICATED`.
 `GET /api/v1/me/organizers`
 
 ```jsonc
-{ "data": [ { "type": "CLUB", "id": 1, "name": "CLB Lập trình UIT" },
+{ "data": [ { "type": "CLUB", "id": 1, "name": "CLB Lập trình Web – WebDev Studios" },
             { "type": "DEPARTMENT", "id": 1, "name": "Khoa Khoa học Máy tính" } ] }
 ```
 

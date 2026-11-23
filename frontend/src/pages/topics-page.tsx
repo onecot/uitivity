@@ -179,7 +179,7 @@ export default function TopicsPage() {
 
           <section aria-labelledby="topics-departments" className="space-y-2">
             <h2 id="topics-departments" className="text-sm font-semibold text-foreground">
-              Khoa
+              Khoa &amp; đơn vị
             </h2>
             <UnitList
               units={state.departments}

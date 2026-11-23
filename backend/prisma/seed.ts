@@ -48,10 +48,14 @@ function describeTarget(rawUrl: string | undefined): string {
 // Static demo data
 // ---------------------------------------------------------------------------
 
+// Official names from uit.edu.vn (Khoa - Bộ môn menu, checked 2026-11-24).
 const departments = [
   { id: 1, name: "Khoa Khoa học Máy tính" },
   { id: 2, name: "Khoa Hệ thống Thông tin" },
-  { id: 3, name: "Khoa Mạng máy tính & Truyền thông" },
+  { id: 3, name: "Khoa Mạng máy tính và Truyền thông" },
+  { id: 4, name: "Khoa Công nghệ Phần mềm" },
+  { id: 5, name: "Khoa Kỹ thuật Máy tính" },
+  { id: 6, name: "Khoa Khoa học và Kỹ thuật Thông tin" },
 ];
 
 const demoUsers = [
@@ -145,13 +149,15 @@ const studentProfiles = [
 const studentIdByUserId = new Map(studentProfiles.map((profile) => [profile.userId, profile.studentId]));
 const userIdByStudentId = new Map(studentProfiles.map((profile) => [profile.studentId, profile.userId]));
 
+// Real clubs from the UIT directory (uit.edu.vn/bai-viet/gioi-thieu-cac-cau-lac-bo-doi-nhom-cua-uit)
+// plus the W1 security club announcement; descriptions are shortened official copy.
 const clubSeeds = [
-  { id: 1, name: "CLB Lập trình UIT", status: "APPROVED" as const, description: "Sân chơi học thuật về lập trình và phát triển phần mềm." },
-  { id: 2, name: "CLB AI & Data Science", status: "APPROVED" as const, description: "Nghiên cứu trí tuệ nhân tạo, học máy và phân tích dữ liệu." },
-  { id: 3, name: "CLB An toàn thông tin", status: "APPROVED" as const, description: "Bảo mật ứng dụng và an ninh mạng." },
-  { id: 4, name: "CLB Tiếng Anh UIT", status: "APPROVED" as const, description: "Rèn luyện tiếng Anh học thuật và giao tiếp." },
-  { id: 5, name: "CLB Truyền thông & Sự kiện", status: "APPROVED" as const, description: "Tổ chức sự kiện và truyền thông cho các hoạt động UIT." },
-  { id: 6, name: "CLB Robotics", status: "PENDING" as const, description: "Chế tạo robot và tham gia các cuộc thi kỹ thuật." },
+  { id: 1, name: "CLB Lập trình Web – WebDev Studios", status: "APPROVED" as const, description: "Câu lạc bộ học thuật trực thuộc Hội Sinh viên UIT, thành lập cuối năm 2018: training lập trình Web, làm dự án thật và tổ chức cuộc thi WebDev Adventure." },
+  { id: 2, name: "CLB Trí tuệ Nhân tạo UIT", status: "APPROVED" as const, description: "Câu lạc bộ trực thuộc Khoa Khoa học Máy tính, sinh hoạt về học máy, thị giác máy tính và NLP; từng vô địch Hội thi Trí tuệ Nhân tạo TP.HCM và NVIDIA AI Challenge." },
+  { id: 3, name: "CLB W1 – UIT InSecLab", status: "APPROVED" as const, description: "Câu lạc bộ an toàn thông tin của UIT, luyện CTF và nghiên cứu chuyên sâu Pwnable, Reverse Engineering; đội thi đấu dưới tên Wanna.W1n." },
+  { id: 4, name: "UIT Open English Club (OEC)", status: "APPROVED" as const, description: "Câu lạc bộ học thuật tiếng Anh của UIT với talkshow All Ears, chuỗi WordsByDay và các chương trình luyện nói, thi học thuật." },
+  { id: 5, name: "UIT Media", status: "APPROVED" as const, description: "Câu lạc bộ truyền thông của trường (thành lập 20/4/2024), phụ trách nhiếp ảnh, làm phim, thiết kế và truyền thông cho các sự kiện lớn của UIT." },
+  { id: 6, name: "CLB Sách và Hành động UIT (BAIT)", status: "PENDING" as const, description: "Câu lạc bộ lan toả văn hoá đọc gắn với thể thao; tổ chức Hội sách thường niên, giải chạy ảo và các buổi chia sẻ sách." },
 ];
 
 /** 51 students: the demo account plus the 50 fixtures. */
@@ -224,20 +230,20 @@ type EventSeed = {
 };
 
 const eventSeeds: EventSeed[] = [
-  { id: 1, name: "Workshop Git & GitHub", organizerId: 1, status: "PUBLISHED", offset: 5, capacity: 100, points: 5, location: "Phòng B1.02" },
-  { id: 2, name: "Talkshow: AI trong học tập", organizerId: 2, status: "PUBLISHED", offset: 12, capacity: 200, points: 4, location: "Hội trường A" },
-  { id: 3, name: "Workshop Kiểm thử phần mềm", organizerId: 1, status: "PUBLISHED", offset: 20, capacity: 30, points: 8, location: "Phòng máy 3" },
-  { id: 4, name: "Ngày hội CLB UIT", organizerId: 7, status: "ENDED", offset: -2, capacity: 500, points: 6, location: "Sân trường" },
-  { id: 5, name: "Seminar: An toàn thông tin", organizerId: 3, status: "PUBLISHED", offset: 34, capacity: 1, points: 4, location: "Phòng C2.01" },
-  { id: 6, name: "Lớp học Python cơ bản", organizerId: 1, status: "DRAFT", offset: 40, capacity: 40, points: 2, location: "Phòng B2.04" },
-  { id: 7, name: "Gala Kết nối UIT", organizerId: 5, status: "PUBLISHED", offset: 50, capacity: 300, points: 10, location: "Hội trường B" },
+  { id: 1, name: "Workshop Git & GitHub", organizerId: 1, status: "PUBLISHED", offset: 5, capacity: 100, points: 5, location: "Phòng B116" },
+  { id: 2, name: "Talkshow: AI trong học tập", organizerId: 2, status: "PUBLISHED", offset: 12, capacity: 200, points: 4, location: "Hội trường E" },
+  { id: 3, name: "Workshop Kiểm thử phần mềm", organizerId: 1, status: "PUBLISHED", offset: 20, capacity: 30, points: 8, location: "Phòng E8.3" },
+  { id: 4, name: "Ngày hội CLB UIT", organizerId: 7, status: "ENDED", offset: -2, capacity: 500, points: 6, location: "Sảnh tầng 1 tòa nhà A" },
+  { id: 5, name: "Seminar: An toàn thông tin", organizerId: 3, status: "PUBLISHED", offset: 34, capacity: 1, points: 4, location: "Phòng C106" },
+  { id: 6, name: "Lớp học Python cơ bản", organizerId: 1, status: "DRAFT", offset: 40, capacity: 40, points: 2, location: "Phòng A104" },
+  { id: 7, name: "Gala Kết nối UIT", organizerId: 5, status: "PUBLISHED", offset: 50, capacity: 300, points: 10, location: "Hội trường E12" },
   { id: 8, name: "Hội thảo Khoa học sinh viên", organizerId: 7, status: "ENDED", offset: -19, capacity: 150, points: 6, location: "Hội trường A" },
-  { id: 9, name: "Seminar: Bảo mật ứng dụng web", organizerId: 3, status: "PUBLISHED", offset: 8, capacity: 60, points: 7, location: "Phòng máy 1" },
-  { id: 10, name: "Chia sẻ du học & thực tập", organizerId: 4, status: "PUBLISHED", offset: 15, capacity: 80, points: 3, location: "Phòng B1.05" },
-  { id: 11, name: "Workshop UI/UX cơ bản", organizerId: 5, status: "PUBLISHED", offset: 18, capacity: 50, points: 4, location: "Phòng C1.03" },
-  { id: 12, name: "Workshop Xây dựng mô hình AI", organizerId: 2, status: "PUBLISHED", offset: 26, capacity: 40, points: 8, location: "Phòng máy 2" },
-  { id: 13, name: "Workshop Kỹ năng thuyết trình", organizerId: 1, status: "CANCELLED", offset: 7, capacity: 100, points: 5, location: "Phòng B1.02" },
-  { id: 14, name: "Workshop Robotics nhập môn", organizerId: 6, status: "DRAFT", offset: 30, capacity: 70, points: 5, location: "Xưởng cơ khí" },
+  { id: 9, name: "Seminar: Bảo mật ứng dụng web", organizerId: 3, status: "PUBLISHED", offset: 8, capacity: 60, points: 7, location: "Phòng B508" },
+  { id: 10, name: "Chia sẻ du học & thực tập", organizerId: 4, status: "PUBLISHED", offset: 15, capacity: 80, points: 3, location: "Phòng A106" },
+  { id: 11, name: "Workshop UI/UX cơ bản", organizerId: 5, status: "PUBLISHED", offset: 18, capacity: 50, points: 4, location: "Phòng D105" },
+  { id: 12, name: "Workshop Xây dựng mô hình AI", organizerId: 2, status: "PUBLISHED", offset: 26, capacity: 40, points: 8, location: "Phòng E4.1" },
+  { id: 13, name: "Workshop Kỹ năng thuyết trình", organizerId: 1, status: "CANCELLED", offset: 7, capacity: 100, points: 5, location: "Phòng E1.1" },
+  { id: 14, name: "Workshop: Kỹ năng đọc sách hiệu quả", organizerId: 6, status: "DRAFT", offset: 30, capacity: 70, points: 5, location: "Phòng A104" },
 ];
 
 /**
