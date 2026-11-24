@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { TextField } from "@/components/common/text-field.tsx";
-import { Button } from "@/components/ui/button.tsx";
-import { Card, CardContent } from "@/components/ui/card.tsx";
+import GradientASCII from "@/components/reactbits/GradientASCII/GradientASCII.tsx";
+import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
+import { useDarkMode } from "@/lib/use-landing-data.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import {
@@ -26,6 +27,7 @@ type Errors = {
 
 export default function RegisterPage() {
   useDocumentTitle("Tạo tài khoản");
+  const dark = useDarkMode();
   const { register } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -74,31 +76,64 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col justify-center py-6 sm:py-12">
-      <div className="mb-7 text-center">
-        <span className="mx-auto flex size-11 items-center justify-center rounded-control bg-primary text-lg font-semibold text-primary-foreground">
-          {school.appName.charAt(0)}
-        </span>
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">
-          Tạo tài khoản
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Dùng {school.labels.studentId} của bạn để nhận điểm rèn luyện sau mỗi sự kiện.
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-5xl">
+      <div className="grid overflow-hidden rounded-card border border-border bg-card md:min-h-[34rem] md:grid-cols-[1.05fr_.95fr]">
+        <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-primary-soft p-10 md:flex">
+          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+            <GradientASCII
+              key={dark ? "dark" : "light"}
+              lightMode={!dark}
+              colors={dark ? ["#6f9bff", "#a78bfa", "#47cd89"] : ["#155eef", "#7c3aed", "#47cd89"]}
+              shape="horizon"
+              cellSize={14}
+              glyphOpacity={dark ? 0.3 : 0.26}
+              glow={dark ? 0.4 : 0.25}
+              gradientOpacity={dark ? 0.3 : 0.26}
+              speed={0.3}
+              mouseInteraction
+              intro
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-background/75 via-background/50 to-background/85" />
+          </div>
 
-      <Card>
-        <CardContent className="space-y-5 p-6">
+          <p className="relative text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+            Gia nhập {school.appName}
+          </p>
+
+          <div className="relative">
+            <p className="text-3xl font-semibold leading-[1.15] tracking-tight text-foreground lg:text-4xl">
+              Một tài khoản, mọi hoạt động UIT.
+            </p>
+            <p className="mt-4 max-w-sm text-body text-muted-foreground">
+              {school.labels.studentId} gắn với vé QR và điểm rèn luyện của bạn ngay từ lần đăng
+              ký đầu tiên.
+            </p>
+          </div>
+
+          <p className="relative text-meta text-muted-foreground">{school.name}</p>
+        </aside>
+
+        <section className="flex flex-col justify-center p-6 sm:p-8 lg:p-12">
+          <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+            Tạo tài khoản
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Bắt đầu với {school.shortName}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Dùng {school.labels.studentId} của bạn để nhận điểm rèn luyện sau mỗi sự kiện.
+          </p>
+
           {formError ? (
             <p
               role="alert"
-              className="rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
+              className="mt-5 rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
             >
               {formError}
             </p>
           ) : null}
 
-          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+          <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
             <TextField
               label="Họ và tên"
               name="name"
@@ -154,12 +189,27 @@ export default function RegisterPage() {
               onChange={(event) => setPhone(event.target.value)}
             />
 
-            <Button type="submit" className="w-full" disabled={submitting}>
+            <StarBorder
+              type="submit"
+              disabled={submitting}
+              theme={dark ? "dark" : "light"}
+              color={dark ? "#6f9bff" : "#155eef"}
+              trailColor={dark ? "#a78bfa" : "#7c3aed"}
+              backgroundColor={dark ? "#6f9bff" : "#155eef"}
+              textColor={dark ? "#0b0f17" : "#ffffff"}
+              borderColor={dark ? "#6f9bff" : "#155eef"}
+              radius={8}
+              thickness={1}
+              duration={7}
+              glow={0.5}
+              hover="brighten"
+              className="min-h-12 w-full text-sm"
+            >
               {submitting ? "Đang tạo tài khoản…" : "Đăng ký"}
-            </Button>
+            </StarBorder>
           </form>
 
-          <p className="flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+          <p className="mt-5 flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
             Đã có tài khoản?
             <Link
               to="/login"
@@ -168,8 +218,8 @@ export default function RegisterPage() {
               Đăng nhập
             </Link>
           </p>
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     </div>
   );
 }
