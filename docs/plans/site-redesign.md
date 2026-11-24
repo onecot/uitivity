@@ -156,3 +156,28 @@ The app font is now the OS UI face (`-apple-system` / `SF Pro Display` /
 self-hosted, so Apple devices render it and other platforms use their own UI
 font. The Google Fonts link and the Be Vietnam Pro request are gone, which also
 removes the external font fetch. `/events` opens in card view.
+
+## Consistent surfaces across the app (2026-11-24, fifth pass)
+
+Rules now shared by every page and component:
+
+- **One surface per screen.** Sections separate with a hairline (`border-t` /
+  `border-b`) or whitespace. A card is only for an object you click (event,
+  club, ticket) or a surface that floats (dialog, toast, dropdown, camera
+  viewport, mobile action bar). No nested boxes, no dashed placeholders.
+- **Nav**: no dividers, no pill background. Only the current page is
+  semibold in the accent colour; everything else is muted.
+- **Tabs**: `ui/text-tabs` underline control on `/events`, `/clubs`, `/admin`
+  and `/manage`; `Segment` and `RadioChips` stay only where the control is a
+  value picker inside a form.
+- **Search**: `common/search-toggle`, one icon that grows into its own input,
+  used on `/events` and `/clubs`, with Enter to commit on server-paged lists.
+- **States**: `EmptyState` and `ErrorState` are open blocks with a top rule, a
+  soft icon tile, plain text and at most one action.
+- **Cards**: `Card` has no frame; `event-card`, `club-card` and `ticket-card`
+  lost their shadows and hover lift, keeping a hairline border only.
+- **Auth**: login/register are two open columns; the art panel keeps its soft
+  tint, the form has no outer card.
+- **Club page**: the header keeps the tinted panel; "Tham gia" is an open
+  section with a rule, not a glow box.
+- **Admin**: rail + open content; status filters use the underline tabs.

@@ -178,7 +178,7 @@ function FilterStrip({ children, label }: { children: ReactNode; label: string }
     <div
       role="group"
       aria-label={label}
-      className="flex gap-1 overflow-x-auto border-b border-border pb-3"
+      className="flex gap-5 overflow-x-auto border-b border-border"
     >
       {children}
     </div>
@@ -200,10 +200,10 @@ function FilterButton({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "inline-flex min-h-10 shrink-0 items-center rounded-control border px-3 text-sm font-medium transition-colors",
+        "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm font-medium transition-colors",
         active
-          ? "border-primary bg-primary-soft text-primary"
-          : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+          ? "border-primary text-foreground"
+          : "border-transparent text-muted-foreground hover:text-foreground",
       )}
     >
       {children}
