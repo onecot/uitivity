@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ClubCard } from "@/components/clubs/club-card.tsx";
 import { EmptyState } from "@/components/common/empty-state.tsx";
@@ -7,12 +7,12 @@ import { Logo } from "@/components/common/logo.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { Pagination } from "@/components/common/pagination.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
-import { BellIcon, SearchIcon, UsersIcon } from "@/components/icons.tsx";
+import { BellIcon, UsersIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { Segment } from "@/components/ui/segment.tsx";
+import { SearchToggle } from "@/components/common/search-toggle.tsx";
+import { TextTabs } from "@/components/ui/text-tabs.tsx";
 import { api } from "@/lib/api.ts";
 import { coverTint } from "@/lib/cover-tint.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
@@ -58,7 +58,7 @@ function ClubGridSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="space-y-3 rounded-card border border-border bg-card p-5">
+        <div key={index} className="space-y-3 rounded-card bg-card p-5">
           <Skeleton className="size-11 rounded-control" />
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-4 w-full" />
@@ -184,13 +184,6 @@ export default function ClubsPage() {
     return () => controller.abort();
   }, [authStatus, mineReload]);
 
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
-    setReloadToken((token) => token + 1);
-  }
-
   function clearSearch() {
     setSearchInput("");
     setSearch("");
@@ -212,37 +205,29 @@ export default function ClubsPage() {
       />
 
       <div>
-        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3 sm:flex-row-reverse sm:items-center sm:justify-between sm:p-4">
-          <Segment
-            aria-label="Phạm vi câu lạc bộ"
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <TextTabs
+            ariaLabel="Phạm vi câu lạc bộ"
+            value={tab}
+            onChange={(value) => setTab(value as "all" | "mine")}
             items={[
               { value: "all", label: "Tất cả" },
               { value: "mine", label: "CLB của tôi" },
             ]}
-            value={tab}
-            onChange={(value) => setTab(value as "all" | "mine")}
           />
 
           {tab === "all" ? (
-            <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
-              <Input
-                type="search"
-                name="search"
-                aria-label="Tìm câu lạc bộ theo tên"
-                placeholder="Tìm theo tên câu lạc bộ"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-              />
-              <Button
-                type="submit"
-                variant="secondary"
-                className="shrink-0 px-4"
-                aria-label="Tìm câu lạc bộ"
-              >
-                <SearchIcon />
-                <span className="hidden sm:inline">Tìm</span>
-              </Button>
-            </form>
+            <SearchToggle
+              label="Tìm câu lạc bộ"
+              placeholder="Tìm câu lạc bộ…"
+              value={searchInput}
+              onChange={setSearchInput}
+              onSubmit={() => {
+                setPage(1);
+                setSearch(searchInput.trim());
+                setReloadToken((token) => token + 1);
+              }}
+            />
           ) : (
             <p className="text-meta text-muted-foreground">
               Các CLB bạn đang tham gia và đơn đang chờ duyệt.
@@ -390,7 +375,7 @@ export default function ClubsPage() {
                   {mine.memberships.length} câu lạc bộ
                 </p>
               </div>
-              <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
+              <ul className="divide-y divide-border border-y border-border">
                 {mine.memberships.map((membership) => (
                   <MyClubRow key={membership.id} membership={membership} />
                 ))}

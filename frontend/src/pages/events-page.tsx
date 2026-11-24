@@ -11,11 +11,12 @@ import {
   GridIcon,
   ListIcon,
   MapPinIcon,
-  SearchIcon,
   UsersIcon,
   XIcon,
 } from "@/components/icons.tsx";
+import { SearchToggle } from "@/components/common/search-toggle.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { TextTabs } from "@/components/ui/text-tabs.tsx";
 import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
@@ -90,17 +91,9 @@ export default function EventsPage() {
   const [selectedTags, setSelectedTags] = useState<string[]>(() => searchParams.getAll("tag"));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [mode, setMode] = useState<ViewMode>("card");
   const [visibleDays, setVisibleDays] = useState(DAYS_PER_BATCH);
-  const searchRef = useRef<HTMLInputElement>(null);
   const sentinelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (searchOpen) {
-      searchRef.current?.focus();
-    }
-  }, [searchOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -199,11 +192,6 @@ export default function EventsPage() {
     );
   }
 
-  function closeSearch() {
-    setSearchOpen(false);
-    setQuery("");
-  }
-
   const emptyAction = selectedDate ? (
     <Button variant="secondary" onClick={() => setSelectedDate(null)}>
       Bỏ lọc ngày
@@ -213,7 +201,7 @@ export default function EventsPage() {
       Bỏ chọn chủ đề
     </Button>
   ) : needle ? (
-    <Button variant="secondary" onClick={closeSearch}>
+    <Button variant="secondary" onClick={() => setQuery("")}>
       Xoá tìm kiếm
     </Button>
   ) : null;
@@ -231,29 +219,15 @@ export default function EventsPage() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-            <div role="group" aria-label="Khoảng thời gian" className="flex gap-5">
-              {(
-                [
-                  ["upcoming", "Sắp diễn ra"],
-                  ["past", "Đã diễn ra"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={timeframe === value}
-                  onClick={() => setTimeframe(value)}
-                  className={cn(
-                    "-mb-px min-h-11 border-b-2 px-0.5 text-sm font-medium transition-colors",
-                    timeframe === value
-                      ? "border-primary text-foreground"
-                      : "border-transparent text-muted-foreground hover:text-foreground",
-                  )}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
+            <TextTabs
+              ariaLabel="Khoảng thời gian"
+              value={timeframe}
+              onChange={setTimeframe}
+              items={[
+                { value: "upcoming", label: "Sắp diễn ra" },
+                { value: "past", label: "Đã diễn ra" },
+              ]}
+            />
 
             <div className="flex items-center gap-1.5">
               <div className="flex items-center gap-0.5 rounded-full bg-muted/70 p-1">
@@ -279,44 +253,12 @@ export default function EventsPage() {
                 </Button>
               </div>
 
-              {/* The icon box itself stretches into the input; the icon stays inside. */}
-              <div
-                role="search"
-                className={cn(
-                  "flex h-9 items-center rounded-full bg-muted/70 transition-all duration-200",
-                  searchOpen ? "w-44 pr-2.5 sm:w-56" : "w-9",
-                )}
-              >
-                <button
-                  type="button"
-                  aria-label={searchOpen ? "Đóng tìm kiếm" : "Tìm sự kiện"}
-                  aria-expanded={searchOpen}
-                  onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <SearchIcon className="size-4" />
-                </button>
-                <input
-                  ref={searchRef}
-                  type="search"
-                  name="search"
-                  aria-label="Tìm sự kiện theo tên"
-                  aria-hidden={!searchOpen}
-                  placeholder="Tìm sự kiện…"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      closeSearch();
-                    }
-                  }}
-                  tabIndex={searchOpen ? 0 : -1}
-                  className={cn(
-                    "min-w-0 flex-1 bg-transparent py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden",
-                    !searchOpen && "hidden",
-                  )}
-                />
-              </div>
+              <SearchToggle
+                label="Tìm sự kiện"
+                placeholder="Tìm sự kiện…"
+                value={query}
+                onChange={setQuery}
+              />
             </div>
           </div>
 

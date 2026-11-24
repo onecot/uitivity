@@ -687,7 +687,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
         </div>
 
         <aside className="lg:sticky lg:top-24">
-          <div className="rounded-card border border-border bg-card p-5">
+          <div className="border-t border-border pt-5">
             <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
               Tóm tắt
             </p>

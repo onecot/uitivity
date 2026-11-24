@@ -109,9 +109,9 @@ export default function NotificationSettingsPage() {
       {state.status === "ready" && settings ? (
         <form
           onSubmit={handleSubmit}
-          className="rounded-card border border-border bg-card shadow-sm"
+          className="border-t border-border"
         >
-          <div className="border-b border-border px-5 py-4">
+          <div className="border-b border-border py-4">
             <h2 className="text-base font-semibold tracking-tight text-foreground">
               Nhắc lịch sự kiện
             </h2>
@@ -120,7 +120,7 @@ export default function NotificationSettingsPage() {
             </p>
           </div>
 
-          <div className="space-y-8 px-5 py-5">
+          <div className="space-y-8 py-5">
             <fieldset className="min-w-0 space-y-4">
               <legend className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                 Thời điểm nhắc
@@ -209,7 +209,7 @@ export default function NotificationSettingsPage() {
             </fieldset>
           </div>
 
-          <div className="sticky bottom-20 z-20 mx-3 mb-3 flex flex-wrap items-center gap-2 rounded-card border border-border bg-card/95 p-3 shadow-lg backdrop-blur md:static md:m-0 md:rounded-none md:border-x-0 md:border-b-0 md:border-t md:border-border md:bg-transparent md:px-5 md:py-4 md:shadow-none md:backdrop-blur-none">
+          <div className="sticky bottom-20 z-20 -mx-4 mb-3 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 p-3 backdrop-blur md:static md:mx-0 md:mb-0 md:border-x-0 md:border-b-0 md:bg-transparent md:py-4 md:backdrop-blur-none">
             <StarBorder
               type="submit"
               disabled={saving}

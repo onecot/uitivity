@@ -331,15 +331,15 @@ export default function AdminPage() {
         </div>
 
         <div className="min-w-0 pt-6 lg:pt-0">
-          <div className="overflow-hidden rounded-card border border-border bg-card">
-            <div className="border-b border-border px-4 py-4 sm:px-5">
+          <div className="border-t border-border">
+            <div className="border-b border-border py-4">
               <h2 className="text-xl font-semibold tracking-tight text-foreground">
                 {section.label}
               </h2>
               <p className="mt-1 text-meta text-muted-foreground">{section.description}</p>
             </div>
 
-            <div className="px-4 py-4 sm:px-5 sm:py-5">
+            <div className="py-5">
               {active === "/admin/clubs" ? <ClubsSection /> : null}
               {active === "/admin/departments" ? <DepartmentsSection /> : null}
               {active === "/admin/events" ? <EventsSection /> : null}

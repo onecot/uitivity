@@ -15,7 +15,7 @@ export function EventListSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="overflow-hidden rounded-card border border-border bg-card">
+        <div key={index} className="overflow-hidden rounded-card bg-card">
           <Skeleton className="aspect-[16/9] rounded-none" />
           <div className="space-y-3 p-5">
             <Skeleton className="h-3.5 w-2/5" />

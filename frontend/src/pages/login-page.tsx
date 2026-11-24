@@ -55,8 +55,8 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <div className="grid overflow-hidden rounded-card border border-border bg-card md:min-h-[32rem] md:grid-cols-[1.05fr_.95fr]">
-        <aside className="relative hidden flex-col justify-between overflow-hidden border-r border-border bg-primary-soft p-10 md:flex">
+      <div className="grid gap-10 md:min-h-[32rem] md:grid-cols-[1.05fr_.95fr] md:gap-16">
+        <aside className="relative hidden flex-col justify-between overflow-hidden rounded-card bg-primary-soft p-10 md:flex">
           <div className="pointer-events-none absolute inset-0" aria-hidden="true">
             <GradientASCII
               key={dark ? "dark" : "light"}

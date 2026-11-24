@@ -411,7 +411,7 @@ export default function ScanPage() {
 
           <section
             aria-labelledby="manual-entry-title"
-            className="rounded-card border border-border bg-card p-4 sm:p-5"
+            className="border-t border-border pt-5"
           >
             <h2
               id="manual-entry-title"

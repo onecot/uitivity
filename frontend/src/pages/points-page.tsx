@@ -102,7 +102,7 @@ export default function PointsPage() {
         <>
           <section
             aria-labelledby="points-summary"
-            className="rounded-card border border-border bg-card p-5 sm:p-6"
+            className="border-t border-border pt-6"
           >
             <h2 id="points-summary" className="sr-only">
               Tổng điểm {semesterLabel(data.semester)}

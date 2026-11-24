@@ -136,7 +136,7 @@ export default function TopicsPage() {
         description="Theo dõi chủ đề, câu lạc bộ hoặc khoa để không bỏ lỡ sự kiện phù hợp."
       />
 
-      <div className="flex items-start gap-2.5 rounded-card border border-border bg-card px-4 py-3 text-meta text-muted-foreground">
+      <div className="flex items-start gap-2.5 border-l-2 border-primary/30 pl-3 text-meta text-muted-foreground">
         <BellIcon className="mt-0.5 size-4 shrink-0 text-primary" />
         <p>
           Thông báo về mục bạn theo dõi hiện trong chuông ở góc phải header. Chọn nhắc trước bao lâu
@@ -154,7 +154,7 @@ export default function TopicsPage() {
       {state.status === "loading" ? (
         <div className="space-y-5" aria-hidden="true">
           {[0, 1, 2].map((panel) => (
-            <div key={panel} className="overflow-hidden rounded-card border border-border bg-card">
+            <div key={panel} className="overflow-hidden rounded-card bg-card">
               <div className="space-y-2 border-b border-border px-4 py-3">
                 <Skeleton className="h-3 w-10" />
                 <Skeleton className="h-5 w-32" />
@@ -286,11 +286,8 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-labelledby={id}
-      className="overflow-hidden rounded-card border border-border bg-card"
-    >
-      <header className="flex items-end justify-between gap-3 border-b border-border px-4 py-3">
+    <section aria-labelledby={id} className="border-t border-border">
+      <header className="flex items-end justify-between gap-3 py-3">
         <div className="min-w-0">
           <p className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {index}

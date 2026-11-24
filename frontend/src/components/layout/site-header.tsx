@@ -125,16 +125,17 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
             aria-label="Điều hướng chính"
             className="order-3 flex w-full flex-nowrap overflow-x-auto border-t border-border pt-2 md:hidden"
           >
-            {items.map((item, index) => (
+            {items.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-medium transition-colors",
-                    index > 0 && "border-l border-border",
-                    isActive ? "font-semibold text-foreground" : "text-muted-foreground",
+                    "flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm transition-colors",
+                    isActive
+                      ? "font-semibold text-primary"
+                      : "font-medium text-muted-foreground hover:text-foreground",
                   )
                 }
               >
@@ -144,18 +145,19 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           </nav>
         ) : null}
 
-        {/* Divided segments, no pill background: the current page is simply bold. */}
-        <nav aria-label="Điều hướng chính" className="hidden items-center md:flex">
-          {items.map((item, index) => (
+        {/* No dividers or pill: only the current page carries the accent colour. */}
+        <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 md:flex">
+          {items.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-11 items-center px-2 text-sm font-medium transition-colors lg:px-3.5",
-                  index > 0 && "border-l border-border",
-                  isActive ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground",
+                  "flex min-h-11 items-center px-3 text-sm transition-colors",
+                  isActive
+                    ? "font-semibold text-primary"
+                    : "font-medium text-muted-foreground hover:text-foreground",
                 )
               }
             >

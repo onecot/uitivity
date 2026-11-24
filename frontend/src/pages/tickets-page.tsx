@@ -305,7 +305,7 @@ function TicketListSkeleton() {
   return (
     <div className="space-y-3" aria-hidden="true">
       {Array.from({ length: 3 }).map((_, index) => (
-        <div key={index} className="flex rounded-card border border-border bg-card">
+        <div key={index} className="flex rounded-card bg-card">
           <div className="flex-1 space-y-3 p-5">
             <Skeleton className="h-4 w-24 rounded-chip" />
             <Skeleton className="h-5 w-4/5" />

@@ -5,7 +5,6 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { Logo } from "@/components/common/logo.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
 import { ArrowLeftIcon, CalendarIcon, UsersIcon } from "@/components/icons.tsx";
-import BorderGlow from "@/components/reactbits/BorderGlow/BorderGlow.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -527,14 +526,14 @@ export default function ClubDetailPage() {
         Danh sách câu lạc bộ
       </Link>
 
-      <section className={cn("overflow-hidden rounded-card border border-border", tint.bg)}>
+      <section className={cn("overflow-hidden rounded-card", tint.bg)}>
         <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-8">
           {detail.logoUrl ? (
             <Logo src={detail.logoUrl} tile className="size-16 rounded-card sm:size-20" />
           ) : (
             <span
               aria-hidden="true"
-              className="flex size-16 shrink-0 items-center justify-center rounded-card border border-border bg-card text-2xl font-semibold text-foreground sm:size-20 sm:text-3xl"
+              className="flex size-16 shrink-0 items-center justify-center rounded-card bg-card text-2xl font-semibold text-foreground sm:size-20 sm:text-3xl"
             >
               {initial}
             </span>
@@ -563,16 +562,7 @@ export default function ClubDetailPage() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
         <aside className="lg:order-2">
-          <div className="lg:sticky lg:top-24">
-            <BorderGlow
-              backgroundColor={dark ? "#121826" : "#ffffff"}
-              borderRadius={12}
-              glowColor={dark ? "221 83 70" : "221 83 58"}
-              glowIntensity={0.9}
-              colors={dark ? ["#6f9bff", "#a78bfa", "#47cd89"] : ["#155eef", "#7c3aed", "#47cd89"]}
-              className="w-full shadow-sm"
-            >
-              <div className="w-full space-y-4 p-5">
+          <div className="space-y-4 border-t border-border pt-5 lg:sticky lg:top-24">
                 <div>
                   <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
                     Tham gia
@@ -608,8 +598,6 @@ export default function ClubDetailPage() {
                   Xem lịch sự kiện
                   <span aria-hidden="true">→</span>
                 </Link>
-              </div>
-            </BorderGlow>
           </div>
         </aside>
 
