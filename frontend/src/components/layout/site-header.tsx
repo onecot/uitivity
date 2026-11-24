@@ -101,7 +101,8 @@ type SiteHeaderProps = {
 export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
   const { status, user, canManage } = useAuth();
   const authenticated = status === "authenticated";
-  const items = visibleItems(authenticated, canManage);
+  const isAdmin = user?.role === "ADMIN";
+  const items = visibleItems(authenticated, canManage, isAdmin);
   const [accountOpen, setAccountOpen] = useState(false);
 
   return (
