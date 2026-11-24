@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
@@ -8,8 +8,8 @@ import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { AlertIcon, ArrowLeftIcon, CalendarIcon } from "@/components/icons.tsx";
+import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Card, CardContent } from "@/components/ui/card.tsx";
 import {
   Select,
   SelectContent,
@@ -21,7 +21,8 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
-import { fromVietnamInput, toVietnamInputValue } from "@/lib/format.ts";
+import { formatDateTime, fromVietnamInput, toVietnamInputValue } from "@/lib/format.ts";
+import { useDarkMode } from "@/lib/use-landing-data.ts";
 import { cn } from "@/lib/utils.ts";
 import type {
   ApiEvent,
@@ -120,8 +121,42 @@ function formFromEvent(event: ApiEvent): FormState {
   };
 }
 
+/** A datetime-local value read back as Vietnamese time, for the summary card. */
+function inputLabel(value: string): string {
+  const iso = fromVietnamInput(value);
+  return iso ? formatDateTime(iso) : "Chưa chọn";
+}
+
+function FormSection({
+  step,
+  title,
+  description,
+  children,
+}: {
+  step: string;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="border-t border-border pt-6 first:border-t-0 first:pt-0">
+      <div className="flex items-baseline gap-3">
+        <span className="text-caption tabular-nums text-muted-foreground">{step}</span>
+        <div className="min-w-0">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">{title}</h2>
+          {description ? (
+            <p className="mt-0.5 text-meta text-muted-foreground">{description}</p>
+          ) : null}
+        </div>
+      </div>
+      <div className="mt-4 space-y-4">{children}</div>
+    </section>
+  );
+}
+
 export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
   useDocumentTitle(mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện");
+  const dark = useDarkMode();
   const { id } = useParams();
   const eventId = Number(id);
   const navigate = useNavigate();
@@ -339,17 +374,20 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
 
   if (state.status === "loading") {
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-4" aria-hidden="true">
+      <div className="mx-auto w-full max-w-5xl space-y-6" aria-hidden="true">
         <Skeleton className="h-5 w-44" />
         <Skeleton className="h-9 w-2/3" />
-        <Skeleton className="h-96 w-full rounded-card" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <Skeleton className="h-[32rem] w-full rounded-card" />
+          <Skeleton className="h-80 w-full rounded-card" />
+        </div>
       </div>
     );
   }
 
   if (state.status === "error") {
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
+      <div className="mx-auto w-full max-w-3xl space-y-4 py-6">
         {backLink}
         <ErrorState message={state.message} onRetry={() => setReloadToken((n) => n + 1)} />
       </div>
@@ -358,7 +396,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
 
   if (state.status === "not-draft" && event) {
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
+      <div className="mx-auto w-full max-w-3xl space-y-4 py-6">
         {backLink}
         <EmptyState
           icon={<AlertIcon className="size-5" />}
@@ -376,7 +414,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
 
   if (mode === "create" && organizers.length === 0) {
     return (
-      <div className="mx-auto w-full max-w-2xl space-y-4 py-6">
+      <div className="mx-auto w-full max-w-3xl space-y-4 py-6">
         {backLink}
         <EmptyState
           icon={<CalendarIcon className="size-5" />}
@@ -392,29 +430,65 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
     );
   }
 
+  const organizerName =
+    mode === "create"
+      ? (organizers.find((item) => `${item.type}:${item.id}` === form.organizer)?.name ??
+        "Chưa chọn")
+      : (event?.organizer.name ?? "—");
+  const selectedTags = tags.filter((tag) => tagIds.includes(tag.id));
+  const summary: { label: string; value: string }[] = [
+    { label: "Đơn vị", value: organizerName },
+    { label: "Bắt đầu", value: inputLabel(form.startTime) },
+    { label: "Kết thúc", value: inputLabel(form.endTime) },
+    { label: "Hạn đăng ký", value: inputLabel(form.registrationDeadline) },
+    {
+      label: "Sức chứa",
+      value: form.capacity.trim() ? `${form.capacity} chỗ` : "Không giới hạn",
+    },
+    {
+      label: school.labels.trainingPoints,
+      value: `${form.trainingPoints.trim() || "0"} điểm`,
+    },
+    {
+      label: "Chủ đề",
+      value: selectedTags.length ? selectedTags.map((tag) => tag.name).join(", ") : "Chưa chọn",
+    },
+  ];
+
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 pb-12">
+    <div className="mx-auto w-full max-w-5xl pb-16">
       {backLink}
 
-      <PageHeader
-        title={mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện"}
-        description="Sự kiện mới được lưu ở trạng thái nháp; công bố khi đã sẵn sàng."
+      <div className="mt-2 border-b border-border pb-5">
+        <PageHeader
+          eyebrow="Ban tổ chức"
+          title={mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện"}
+          description="Sự kiện mới được lưu ở trạng thái nháp; công bố khi đã sẵn sàng."
+        >
+          {mode === "edit" && event ? <EventStatusBadge status={event.status} /> : null}
+        </PageHeader>
+      </div>
+
+      {formError ? (
+        <p
+          role="alert"
+          className="mt-5 rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
+        >
+          {formError}
+        </p>
+      ) : null}
+
+      <form
+        className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start"
+        onSubmit={handleSubmit}
+        noValidate
       >
-        {mode === "edit" && event ? <EventStatusBadge status={event.status} /> : null}
-      </PageHeader>
-
-      <Card>
-        <CardContent className="space-y-5 p-5 sm:p-6">
-          {formError ? (
-            <p
-              role="alert"
-              className="rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
-            >
-              {formError}
-            </p>
-          ) : null}
-
-          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+        <div className="space-y-6">
+          <FormSection
+            step="01"
+            title="Thông tin sự kiện"
+            description="Tên, đơn vị tổ chức và nội dung sinh viên sẽ đọc."
+          >
             {mode === "create" ? (
               <div className="space-y-1.5">
                 <label
@@ -473,7 +547,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
               <textarea
                 id="description"
                 name="description"
-                rows={4}
+                rows={5}
                 value={form.description}
                 onChange={(input) => update("description", input.target.value)}
                 className={cn(
@@ -510,40 +584,49 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
               value={form.location}
               error={errors.location}
               onChange={(input) => update("location", input.target.value)}
-              placeholder="Phòng B1.02"
+              placeholder="Phòng B116"
             />
+          </FormSection>
 
-            <div>
-              <p className="mb-2 text-xs text-muted-foreground">Giờ Việt Nam (GMT+7)</p>
-              <div className="grid gap-4 sm:grid-cols-3">
-                <TextField
-                  label="Bắt đầu"
-                  name="startTime"
-                  type="datetime-local"
-                  value={form.startTime}
-                  error={errors.startTime}
-                  onChange={(input) => update("startTime", input.target.value)}
-                />
-                <TextField
-                  label="Kết thúc"
-                  name="endTime"
-                  type="datetime-local"
-                  hint="Để trống nếu chưa biết giờ kết thúc."
-                  value={form.endTime}
-                  error={errors.endTime}
-                  onChange={(input) => update("endTime", input.target.value)}
-                />
-                <TextField
-                  label="Hạn đăng ký"
-                  name="registrationDeadline"
-                  type="datetime-local"
-                  value={form.registrationDeadline}
-                  error={errors.registrationDeadline}
-                  onChange={(input) => update("registrationDeadline", input.target.value)}
-                />
-              </div>
+          <FormSection
+            step="02"
+            title="Thời gian"
+            description="Giờ Việt Nam (GMT+7)."
+          >
+            <div className="grid gap-4 sm:grid-cols-3">
+              <TextField
+                label="Bắt đầu"
+                name="startTime"
+                type="datetime-local"
+                value={form.startTime}
+                error={errors.startTime}
+                onChange={(input) => update("startTime", input.target.value)}
+              />
+              <TextField
+                label="Kết thúc"
+                name="endTime"
+                type="datetime-local"
+                hint="Để trống nếu chưa biết giờ kết thúc."
+                value={form.endTime}
+                error={errors.endTime}
+                onChange={(input) => update("endTime", input.target.value)}
+              />
+              <TextField
+                label="Hạn đăng ký"
+                name="registrationDeadline"
+                type="datetime-local"
+                value={form.registrationDeadline}
+                error={errors.registrationDeadline}
+                onChange={(input) => update("registrationDeadline", input.target.value)}
+              />
             </div>
+          </FormSection>
 
+          <FormSection
+            step="03"
+            title="Chỗ ngồi & điểm"
+            description="Sức chứa quyết định ai vào danh sách chờ; điểm cộng sau khi điểm danh."
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <TextField
                 label="Sức chứa"
@@ -567,14 +650,17 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 onChange={(input) => update("trainingPoints", input.target.value)}
               />
             </div>
+          </FormSection>
 
+          <FormSection
+            step="04"
+            title="Chủ đề"
+            description="Sinh viên theo dõi chủ đề sẽ nhận thông báo khi sự kiện được công bố."
+          >
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium text-foreground">
-                Chủ đề (tối đa 3)
+                Chủ đề (tối đa 3) · đã chọn {tagIds.length}/3
               </legend>
-              <p className="text-meta text-muted-foreground">
-                Sinh viên theo dõi chủ đề sẽ nhận thông báo khi sự kiện được công bố.
-              </p>
               <div className="flex flex-wrap gap-2">
                 {tags.map((tag) => {
                   const checked = tagIds.includes(tag.id);
@@ -609,22 +695,62 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 })}
               </div>
             </fieldset>
+          </FormSection>
+        </div>
 
-            <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
-              <Button asChild variant="secondary">
-                <Link to="/manage/events">Huỷ</Link>
-              </Button>
-              <Button type="submit" disabled={submitting}>
-                {submitting
-                  ? "Đang lưu…"
-                  : mode === "create"
-                    ? "Tạo sự kiện nháp"
-                    : "Lưu thay đổi"}
-              </Button>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
+        <aside className="lg:sticky lg:top-24">
+          <div className="rounded-card border border-border bg-card p-5">
+            <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+              Tóm tắt
+            </p>
+            <h2 className="mt-1.5 text-lg font-semibold leading-snug tracking-tight text-foreground">
+              {form.name.trim() || "Sự kiện chưa đặt tên"}
+            </h2>
+
+            <dl className="mt-4 divide-y divide-border border-y border-border text-meta">
+              {summary.map((row) => (
+                <div key={row.label} className="flex items-start justify-between gap-3 py-2">
+                  <dt className="shrink-0 text-muted-foreground">{row.label}</dt>
+                  <dd className="max-w-[62%] text-right font-medium text-foreground">
+                    {row.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+
+            <p className="mt-3 text-meta text-muted-foreground">
+              {mode === "create"
+                ? "Sự kiện được lưu ở trạng thái nháp. Công bố khi đã sẵn sàng."
+                : "Chỉ sự kiện nháp mới sửa được; bản đã công bố giữ nguyên vé và đăng ký."}
+            </p>
+
+            <StarBorder
+              type="submit"
+              disabled={submitting}
+              color={dark ? "#6f9bff" : "#155eef"}
+              trailColor={dark ? "#a78bfa" : "#7c3aed"}
+              backgroundColor="#155eef"
+              textColor="#ffffff"
+              borderColor={dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.28)"}
+              radius={8}
+              thickness={1}
+              duration={7}
+              hover="brighten"
+              className="mt-4 min-h-11 w-full px-4 text-sm"
+            >
+              {submitting
+                ? "Đang lưu…"
+                : mode === "create"
+                  ? "Tạo sự kiện nháp"
+                  : "Lưu thay đổi"}
+            </StarBorder>
+
+            <Button asChild variant="secondary" className="mt-2 w-full">
+              <Link to="/manage/events">Huỷ</Link>
+            </Button>
+          </div>
+        </aside>
+      </form>
     </div>
   );
 }
