@@ -276,7 +276,7 @@ function DepartmentsSection() {
             <CardContent className="space-y-3 p-4">
               <p className="flex items-center gap-2 text-sm font-semibold text-foreground">
                 {department.logoUrl ? (
-                  <Logo src={department.logoUrl} className="h-7 w-auto max-w-20" />
+                  <Logo tile src={department.logoUrl} className="size-7" />
                 ) : null}
                 {department.name}
               </p>

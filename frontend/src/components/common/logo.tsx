@@ -5,7 +5,16 @@ import { cn } from "@/lib/utils.ts";
  * it stays readable in both themes; an opaque image (jpg) keeps its own
  * background and fills the tile, so no white frame shows around it.
  */
-export function Logo({ src, className }: { src: string; className?: string }) {
+export function Logo({
+  src,
+  className,
+  tile = false,
+}: {
+  src: string;
+  className?: string;
+  /** Force the white square used in unit lists so every cell is identical. */
+  tile?: boolean;
+}) {
   const transparent = /\.(png|svg|webp)(\?|#|$)/i.test(src);
 
   return (
@@ -15,7 +24,7 @@ export function Logo({ src, className }: { src: string; className?: string }) {
       loading="lazy"
       className={cn(
         "shrink-0 rounded-control object-contain",
-        transparent ? "bg-white p-0.5" : "",
+        tile || transparent ? "bg-white p-0.5" : "",
         className,
       )}
     />
