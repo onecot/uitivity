@@ -186,9 +186,9 @@ export function CalendarView({ month, onMonthChange }: CalendarViewProps) {
       {/* Month navigation and filters share one frame with the grid below. */}
       <section
         aria-label="Lịch sự kiện theo tháng"
-        className="overflow-hidden rounded-card border border-border bg-card"
+        className="border-b border-border"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 py-3">
           <p
             aria-live="polite"
             className="order-first w-full text-center text-base font-semibold text-foreground sm:order-none sm:w-auto"
@@ -224,7 +224,7 @@ export function CalendarView({ month, onMonthChange }: CalendarViewProps) {
           </Button>
         </div>
 
-        <div className="space-y-3 p-3 sm:p-4">
+        <div className="space-y-3 pb-4">
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <Input
               type="search"
@@ -310,7 +310,7 @@ export function CalendarView({ month, onMonthChange }: CalendarViewProps) {
 
       {state.status === "ready" && monthEvents.length > 0 ? (
         <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="hidden rounded-card border border-border bg-card p-2 md:block sm:p-3">
+          <div className="hidden md:block">
             <MonthGrid
               weeks={weeks}
               days={days}
@@ -320,7 +320,7 @@ export function CalendarView({ month, onMonthChange }: CalendarViewProps) {
           </div>
 
           <aside className="hidden lg:block">
-            <div className="sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-card border border-border bg-card">
+            <div className="sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto">
               <MonthAgenda days={days} total={monthEvents.length} />
             </div>
           </aside>

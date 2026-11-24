@@ -341,6 +341,9 @@ export default function EventDetailPage() {
           {listed
             ? formatDateTime(event.startTime)
             : formatEventTime(event.startTime, event.endTime)}
+          <span className="mt-0.5 block text-meta text-muted-foreground">
+            Giờ Việt Nam (GMT+7)
+          </span>
           {listed && event.phase === "ENDED" ? (
             <span className="mt-1 block text-meta text-muted-foreground">Sự kiện đã diễn ra</span>
           ) : null}
@@ -458,7 +461,7 @@ export default function EventDetailPage() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <article className="min-w-0 space-y-6">
-          <div className="relative overflow-hidden rounded-card border border-border">
+          <div className="relative overflow-hidden rounded-card">
             {!listed ? (
               <div className="aspect-[16/9] sm:aspect-[21/9]">
                 <EventCover
@@ -534,7 +537,7 @@ export default function EventDetailPage() {
                   <Link
                     key={tag.id}
                     to={`/events?tag=${encodeURIComponent(tag.slug)}`}
-                    className="inline-flex min-h-9 items-center rounded-chip border border-border bg-card px-3 text-meta font-medium text-foreground transition-colors hover:bg-muted"
+                    className="inline-flex min-h-9 items-center rounded-full bg-muted px-3 text-meta font-medium text-foreground transition-colors hover:bg-border"
                   >
                     {tag.name}
                   </Link>
@@ -556,9 +559,12 @@ export default function EventDetailPage() {
             )}
           </header>
 
-          <dl className="grid gap-px overflow-hidden rounded-card border border-border bg-border sm:grid-cols-2">
+          <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
             {facts.map((fact) => (
-              <div key={fact.label} className={cn("bg-card p-4", fact.wide && "sm:col-span-2")}>
+              <div
+                key={fact.label}
+                className={cn("min-w-0 border-t border-border pt-3", fact.wide && "sm:col-span-2")}
+              >
                 <dt className="flex items-start gap-2 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                   <span className="mt-0.5 shrink-0" aria-hidden="true">
                     {fact.icon}
@@ -568,7 +574,6 @@ export default function EventDetailPage() {
                 <dd className="mt-1.5 min-w-0 pl-6 text-body text-foreground">{fact.value}</dd>
               </div>
             ))}
-            {facts.length % 2 === 1 ? <div className="bg-card" aria-hidden="true" /> : null}
           </dl>
 
           {listed ? (
@@ -601,7 +606,7 @@ export default function EventDetailPage() {
         </article>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-4">
+          <div className="sticky top-24 space-y-8">
             {listed ? (
               <ListedPanel event={event} />
             ) : (
@@ -692,10 +697,7 @@ function OrganiserCard({
         : "Cá nhân";
 
   return (
-    <section
-      aria-labelledby="organizer-heading"
-      className="rounded-card border border-border bg-card p-5"
-    >
+    <section aria-labelledby="organizer-heading" className="space-y-3 border-t border-border pt-5">
       <h2
         id="organizer-heading"
         className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground"
@@ -744,7 +746,7 @@ function ListedPanel({ event }: { event: ApiEvent }) {
   const canRegister = event.phase !== "ENDED" && Boolean(event.registrationUrl);
 
   return (
-    <section aria-label="Đăng ký sự kiện" className="rounded-card border border-border bg-card p-5">
+    <section aria-label="Đăng ký sự kiện" className="space-y-4">
       <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         Đăng ký
       </h2>

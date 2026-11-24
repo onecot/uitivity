@@ -88,3 +88,17 @@ Agents may compose them but **do not edit** them; ask the lead for additions.
   file. Do not edit shared components or another agent's files.
 - Gate: `npx tsc -b --noEmit`; screenshots at 375 and 1280 in both themes;
   keyboard focus visible; no horizontal overflow.
+
+## Events refresh after Luma research (2026-11-24)
+
+`/events` drops the boxed filter toolbar and card grid: timeframe and view are
+underline tabs, search and page size share one open row, topic filters are text
+chips, and the list is a Luma-style timeline (sticky day heading, time gutter,
+one row per event) with a 260px mini-month sidebar. The mini-month marks days
+with events and opens the full month view. The calendar view keeps its grid but
+loses card borders and tinted event blocks.
+
+`/events/:id` loses the boxed facts grid and sidebar cards: facts are a hairline
+two-column list with a GMT+7 line, the registration block is a heading, one line
+and one full-width action, and calendar/organiser sections are separated by
+rules instead of cards.

@@ -229,15 +229,9 @@ export function RegistrationPanel({
   }
 
   return (
-    <section
-      aria-labelledby="registration-heading"
-      className="overflow-hidden rounded-card border border-border bg-card shadow-sm"
-    >
-      <div className="flex items-center justify-between gap-2 border-b border-border px-5 py-3">
-        <h2
-          id="registration-heading"
-          className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground"
-        >
+    <section aria-labelledby="registration-heading" className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="registration-heading" className="text-lg font-semibold tracking-tight">
           Đăng ký tham gia
         </h2>
         {action.kind === "registered" ? (
@@ -256,7 +250,7 @@ export function RegistrationPanel({
         )}
       </div>
 
-      <div className="space-y-3 p-5">
+      <div className="space-y-3">
         <p className="text-meta text-muted-foreground">{line}</p>
 
         <div className="space-y-2">

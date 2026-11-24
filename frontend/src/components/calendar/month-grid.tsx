@@ -31,7 +31,7 @@ export function MonthGrid({ weeks, days, todayKey, caption }: MonthGridProps) {
 
   return (
     <>
-      <table className="w-full table-fixed border-separate border-spacing-1">
+      <table className="w-full table-fixed border-separate border-spacing-0">
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
@@ -60,11 +60,11 @@ export function MonthGrid({ weeks, days, todayKey, caption }: MonthGridProps) {
                       onClick={() => setOpenDay(cell.key)}
                       disabled={dayEvents.length === 0}
                       className={cn(
-                        "flex h-full min-h-24 w-full flex-col gap-1 rounded-control border border-border bg-card p-1.5 text-left transition-colors",
+                        "flex h-full min-h-24 w-full flex-col gap-1 border-b border-border bg-transparent p-1.5 text-left transition-colors",
                         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1",
                         cell.inMonth ? "text-foreground" : "text-muted-foreground opacity-60",
-                        isToday && "border-primary bg-primary-soft",
-                        dayEvents.length > 0 ? "hover:border-primary/50" : "cursor-default",
+                        isToday && "bg-primary-soft/40",
+                        dayEvents.length > 0 ? "hover:bg-muted/60" : "cursor-default",
                       )}
                       aria-label={`${dayHeading(cell.key)}${
                         dayEvents.length > 0 ? `, ${dayEvents.length} sự kiện` : ", không có sự kiện"
@@ -86,8 +86,7 @@ export function MonthGrid({ weeks, days, todayKey, caption }: MonthGridProps) {
                           <span
                             key={event.id}
                             className={cn(
-                              "block truncate rounded-chip px-1.5 py-0.5 text-caption",
-                              tint.bg,
+                              "block truncate px-0.5 py-0.5 text-caption",
                               tint.text,
                               hasEnded(event) && "opacity-60",
                             )}

@@ -81,12 +81,12 @@ export function AddToCalendar({
   }
 
   return (
-    <section aria-label="Lưu vào lịch" className="rounded-card border border-border bg-card p-4">
+    <section aria-label="Lưu vào lịch" className="space-y-3 border-t border-border pt-5">
       <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
         Lưu vào lịch
       </h2>
 
-      <div className="mt-3 flex flex-col gap-1 sm:gap-2">
+      <div className="flex flex-col gap-1">
         <Button asChild variant="secondary" className={cn("justify-start", buttonClass)}>
           <a
             href={googleUrl}
