@@ -28,6 +28,15 @@ Backend features that work today:
 Frontend foundation: login, registration and the public event list, in Vietnamese,
 mobile-first. Remaining screens (tickets/QR, scan, points, clubs) are next.
 
+
+## Third-party UI
+
+Interactive components (navigation pills, ticket, status marks, toasts, filter
+controls) are vendored TS-TW files from [React Bits](https://reactbits.dev) under
+`frontend/src/components/reactbits/`. The free library is MIT + Commons Clause:
+fine for this course project, not for resale. No React Bits Pro source is
+included; Pro is licence-gated and cannot be committed to a public repository.
+
 ## Stack
 
 Node LTS · Express 5 · TypeScript · Prisma 7 · MySQL 8 · Zod · JWT + bcrypt ·

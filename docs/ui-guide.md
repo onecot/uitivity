@@ -53,9 +53,14 @@ How to change things:
   `bg-<name>` / `text-<name>` / `border-<name>`.
 - **New size** – add `--text-<name>` and use `text-<name>`. Do not write
   `text-[13px]` in a component.
-- **React Bits** – vendored TS-TW copies live in `frontend/src/components/reactbits/`:
-  `GradientASCII` is the landing hero texture, `StarBorder` the primary landing CTA
-  and `BorderGlow` frames every dialog (Radix still owns focus and Escape).
+- **React Bits** – vendored TS-TW copies live in `frontend/src/components/reactbits/`.
+  `GradientASCII` is the landing hero, `StarBorder` the primary CTA, `BorderGlow`
+  frames dialogs, `PillNav`/`LineSidebar` the desktop navigation, `TearTicket` the
+  upcoming ticket, `StatusMark` event/registration states, `SwipeToast` toasts,
+  `LatticeLoader` the boot screen, `CountUp` numbers, and the Micro controls
+  (`RubberSegment`, `GlideSelect`, `SpringCheck`, `SquishSwitch`, `JellyRadio`,
+  `WarmTooltip`) sit behind wrappers in `components/ui` that own the palette and
+  sizes. Radix still owns Select/Dialog focus semantics.
 - **Theme** – `.dark` in `index.css` overrides the same tokens; no component
   knows about dark mode. The preference (light default, dark, system) is stored
   per browser in `localStorage["uitivity.theme"]` and applied by an inline script
