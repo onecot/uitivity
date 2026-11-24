@@ -79,13 +79,13 @@ export default function LandingPage() {
                 thickness={1}
                 duration={7}
                 hover="brighten"
-                className="min-h-12 px-5 text-sm"
+                className="min-h-12 px-4 text-sm"
               >
                 Xem lịch sự kiện
               </StarBorder>
               <Link
                 to="/topics"
-                className="inline-flex min-h-12 items-center rounded-control border border-input px-5 text-sm font-medium text-foreground hover:bg-muted"
+                className="inline-flex min-h-12 items-center rounded-control border border-input px-4 text-sm font-medium text-foreground hover:bg-muted"
               >
                 Chủ đề đang theo dõi
               </Link>
