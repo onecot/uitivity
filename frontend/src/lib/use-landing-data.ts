@@ -3,7 +3,6 @@ import { api } from "@/lib/api.ts";
 import type {
   ApiEvent,
   ClubListResponse,
-  ClubSummary,
   ListEventsResponse,
   TopicTag,
   TopicTagsResponse,
@@ -12,11 +11,10 @@ import type {
 
 export type Faculty = { id: number; name: string; logoUrl: string | null };
 
-export type LabData = {
+export type LandingData = {
   events: ApiEvent[];
   topics: TopicTag[];
   faculties: Faculty[];
-  clubs: ClubSummary[];
   eventTotal: number;
   clubTotal: number;
   loading: boolean;
@@ -24,15 +22,14 @@ export type LabData = {
 };
 
 /**
- * One fetch for the three landing prototypes. Real data only: no hard-coded
- * events, so whichever direction wins can be rebuilt on the same source.
+ * The landing page reads four public endpoints, sorted soonest first. Real data
+ * only: no hard-coded events.
  */
-export function useLabData(): LabData {
-  const [data, setData] = useState<LabData>({
+export function useLandingData(): LandingData {
+  const [data, setData] = useState<LandingData>({
     events: [],
     topics: [],
     faculties: [],
-    clubs: [],
     eventTotal: 0,
     clubTotal: 0,
     loading: true,
@@ -47,7 +44,7 @@ export function useLabData(): LabData {
       api<ListEventsResponse>("/events?timeframe=upcoming&limit=8", { signal }),
       api<TopicTagsResponse>("/tags", { signal }),
       api<UnitListResponse>("/departments", { signal }),
-      api<ClubListResponse>("/clubs?limit=8", { signal }),
+      api<ClubListResponse>("/clubs?limit=1", { signal }),
     ])
       .then(([events, topics, departments, clubs]) => {
         setData({
@@ -58,7 +55,6 @@ export function useLabData(): LabData {
           faculties: departments.data
             .filter((unit) => unit.name.startsWith("Khoa "))
             .map((unit) => ({ id: unit.id, name: unit.name, logoUrl: unit.logoUrl ?? null })),
-          clubs: clubs.data,
           eventTotal: events.meta.total,
           clubTotal: clubs.meta.total,
           loading: false,
@@ -78,7 +74,7 @@ export function useLabData(): LabData {
   return data;
 }
 
-/** "05/12" for the editorial date blocks. */
+/** "03/12" for the editorial date blocks. */
 export function dayMonth(iso: string): string {
   const parts = new Intl.DateTimeFormat("vi-VN", {
     timeZone: "Asia/Ho_Chi_Minh",
@@ -96,4 +92,21 @@ export function monthLabel(iso: string): string {
     month: "long",
     year: "numeric",
   }).format(new Date(iso));
+}
+
+/** Follows the theme class that ThemeToggle writes on <html>. */
+export function useDarkMode(): boolean {
+  const [dark, setDark] = useState(
+    () => typeof document !== "undefined" && document.documentElement.classList.contains("dark"),
+  );
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      setDark(document.documentElement.classList.contains("dark"));
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => observer.disconnect();
+  }, []);
+
+  return dark;
 }

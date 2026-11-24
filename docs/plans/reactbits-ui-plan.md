@@ -1,6 +1,11 @@
 # React Bits UI plan (branch `feat/reactbits`)
 
-Research date 2026-11-24. Registry live: **420 components × 4 variants** (JS/TS ×
+Research date 2026-11-24.
+
+> **Decision (2026-11-24): direction A chosen.** The B (dark bento/FluxLines) and
+> C (Aurora glass) prototypes were deleted after review. A is now the real
+> landing page, using the standard header and a theme-aware DotField. Next
+> phase is the ticket (`TearTicket` + `StatusMark`). Registry live: **420 components × 4 variants** (JS/TS ×
 CSS/TW). The bundled offline catalog covers 172; the rest is newer.
 
 ## 1. What the library actually is now

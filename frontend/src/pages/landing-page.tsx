@@ -1,617 +1,298 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { EmptyState } from "@/components/common/empty-state.tsx";
-import { ErrorState } from "@/components/common/error-state.tsx";
 import { Logo } from "@/components/common/logo.tsx";
-import { EventCard } from "@/components/events/event-card.tsx";
 import { SiteHeader } from "@/components/layout/site-header.tsx";
-import {
-  CalendarIcon,
-  MapPinIcon,
-  SparkIcon,
-  TicketIcon,
-} from "@/components/icons.tsx";
+import DotField from "@/components/reactbits/DotField/DotField.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
-import { Button } from "@/components/ui/button.tsx";
-import { Card, CardContent } from "@/components/ui/card.tsx";
-import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { school } from "@/config/school.ts";
-import { api, getStoredToken } from "@/lib/api.ts";
-import { apiDocsUrl } from "@/lib/api-docs.ts";
-import { messageForError } from "@/lib/error-messages.ts";
-import { formatEventTime } from "@/lib/format.ts";
+import { formatEventTime, formatSeats } from "@/lib/format.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import type {
-  ApiEvent,
-  ClubListResponse,
-  ClubSummary,
-  ListEventsResponse,
-  MyRegistrationsResponse,
-  TopicTagsResponse,
-  UnitListResponse,
-} from "@/types/api.ts";
-
-type Load<T> =
-  | { status: "loading" }
-  | { status: "ready"; data: T }
-  | { status: "error"; message: string };
+import { dayMonth, monthLabel, useDarkMode, useLandingData } from "@/lib/use-landing-data.ts";
+import type { ApiEvent } from "@/types/api.ts";
 
 /**
- * Landing as a campus board: the next real seminar, what is coming up, which
- * units exist and what to follow. Every block loads on its own, so a sleeping
- * API never blanks the whole page.
+ * Landing as a campus bulletin: the next real seminar, the programme list, the
+ * faculties and the topics people follow. One quiet dot field behind the hero,
+ * aware of both themes.
  */
 export default function LandingPage() {
   useDocumentTitle();
-  const signedIn = getStoredToken() !== null;
-
-  const [events, setEvents] = useState<Load<ListEventsResponse>>({ status: "loading" });
-  const [clubs, setClubs] = useState<Load<ClubListResponse>>({ status: "loading" });
-  const [tags, setTags] = useState<Load<TopicTagsResponse>>({ status: "loading" });
-  const [departments, setDepartments] = useState<Load<UnitListResponse>>({ status: "loading" });
-  const [myTicket, setMyTicket] = useState<{ name: string; time: string } | null>(null);
-  const [reloadToken, setReloadToken] = useState(0);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-
-    setEvents({ status: "loading" });
-    setClubs({ status: "loading" });
-    setTags({ status: "loading" });
-    setDepartments({ status: "loading" });
-
-    api<ListEventsResponse>("/events?timeframe=upcoming&limit=12", { signal })
-      .then((response) => setEvents({ status: "ready", data: response }))
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-        setEvents({ status: "error", message: messageForError(error) });
-      });
-
-    api<ClubListResponse>("/clubs?limit=12", { signal })
-      .then((response) => setClubs({ status: "ready", data: response }))
-      .catch(() => setClubs({ status: "error", message: "" }));
-
-    api<TopicTagsResponse>("/tags", { signal })
-      .then((response) => setTags({ status: "ready", data: response }))
-      .catch(() => setTags({ status: "error", message: "" }));
-
-    api<UnitListResponse>("/departments", { signal })
-      .then((response) => setDepartments({ status: "ready", data: response }))
-      .catch(() => setDepartments({ status: "error", message: "" }));
-
-    if (signedIn) {
-      api<MyRegistrationsResponse>("/me/registrations", { signal })
-        .then((response) => {
-          const next = response.data
-            .filter(
-              (row) =>
-                row.status === "REGISTERED" &&
-                new Date(row.event.startTime).getTime() > Date.now(),
-            )
-            .sort(
-              (a, b) =>
-                new Date(a.event.startTime).getTime() - new Date(b.event.startTime).getTime(),
-            )[0];
-          setMyTicket(
-            next
-              ? {
-                  name: next.event.name,
-                  time: formatEventTime(next.event.startTime, next.event.endTime),
-                }
-              : null,
-          );
-        })
-        .catch(() => setMyTicket(null));
-    }
-
-    return () => controller.abort();
-  }, [reloadToken, signedIn]);
+  const data = useLandingData();
+  const dark = useDarkMode();
+  const next = data.events[0] ?? null;
+  const rest = data.events.slice(1, 6);
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
+    <div className="min-h-dvh bg-background text-foreground">
       <SiteHeader showMobileNav />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 sm:px-6">
-        <Hero
-          signedIn={signedIn}
-          events={events}
-          clubs={clubs}
-          tags={tags}
-          myTicket={myTicket}
-        />
-        <Upcoming
-          events={events}
-          tags={tags}
-          onRetry={() => setReloadToken((token) => token + 1)}
-        />
-        <Units clubs={clubs} departments={departments} />
-        <Topics tags={tags} signedIn={signedIn} />
-        <OrganizerBand signedIn={signedIn} />
+
+      <div className="relative overflow-hidden border-b border-border">
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-[520px] opacity-70"
+          style={{
+            maskImage: "linear-gradient(to bottom, black 35%, transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to bottom, black 35%, transparent 100%)",
+          }}
+          aria-hidden="true"
+        >
+          <DotField
+            key={dark ? "dark" : "light"}
+            lightMode={!dark}
+            dotRadius={1.5}
+            dotSpacing={24}
+            gradientFrom={dark ? "#6f9bff" : "#155eef"}
+            gradientTo={dark ? "#a78bfa" : "#7c3aed"}
+            baseOpacity={dark ? 0.5 : 0.35}
+            speed={0.4}
+            maxDevicePixelRatio={1.25}
+          />
+        </div>
+
+        <section className="relative mx-auto grid w-full max-w-5xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.35fr_.65fr] lg:gap-14">
+          <div>
+            <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+              Bản tin {school.shortName} · {monthLabel(new Date().toISOString())}
+            </p>
+            <h1 className="mt-3 text-[2.6rem] font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+              Tuần này ở {school.shortName}
+              <br />
+              <span className="text-primary">có gì?</span>
+            </h1>
+            <p className="mt-4 max-w-xl text-body text-muted-foreground">
+              Seminar, workshop và hoạt động câu lạc bộ đang mở đăng ký. Chọn một buổi, giữ chỗ,
+              nhận vé QR — điểm rèn luyện cập nhật sau khi điểm danh.
+            </p>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                to="/events"
+                className="inline-flex min-h-12 items-center rounded-control bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+              >
+                Xem lịch sự kiện
+              </Link>
+              <Link
+                to="/topics"
+                className="inline-flex min-h-12 items-center rounded-control border border-input px-5 text-sm font-medium text-foreground hover:bg-muted"
+              >
+                Chủ đề đang theo dõi
+              </Link>
+            </div>
+
+            <dl className="mt-8 grid max-w-lg grid-cols-3 divide-x divide-border border-y border-border">
+              {[
+                { value: data.eventTotal ? String(data.eventTotal) : "—", label: "sự kiện sắp tới" },
+                { value: data.clubTotal ? String(data.clubTotal) : "—", label: "câu lạc bộ" },
+                {
+                  value: data.topics.length ? String(data.topics.length) : "—",
+                  label: "chủ đề",
+                },
+              ].map((stat) => (
+                <div key={stat.label} className="px-4 py-3 first:pl-0">
+                  <dt className="text-caption uppercase tracking-wide text-muted-foreground">
+                    {stat.label}
+                  </dt>
+                  <dd className="mt-1 text-2xl font-semibold tabular-nums">{stat.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <aside className="lg:border-l lg:border-border lg:pl-8">
+            <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Gần nhất
+            </h2>
+            {data.loading ? (
+              <div className="mt-4 space-y-4" aria-hidden="true">
+                {[0, 1, 2].map((index) => (
+                  <div key={index} className="h-16 animate-pulse rounded-control bg-muted" />
+                ))}
+              </div>
+            ) : next ? (
+              <div className="mt-4 space-y-4">
+                <Link to={`/events/${next.id}`} className="group block">
+                  <p className="text-3xl font-semibold tabular-nums text-primary">
+                    {dayMonth(next.startTime)}
+                  </p>
+                  <p className="mt-1 text-base font-semibold leading-snug group-hover:text-primary">
+                    {next.name}
+                  </p>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {formatEventTime(next.startTime, next.endTime)} · {next.location}
+                  </p>
+                </Link>
+                <ul className="space-y-3 border-t border-border pt-4">
+                  {rest.slice(0, 3).map((event) => (
+                    <li key={event.id}>
+                      <Link
+                        to={`/events/${event.id}`}
+                        className="flex gap-3 text-sm hover:text-primary"
+                      >
+                        <span className="w-10 shrink-0 tabular-nums text-muted-foreground">
+                          {dayMonth(event.startTime)}
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{event.name}</span>
+                          <span className="block truncate text-meta text-muted-foreground">
+                            {event.organizer.name}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="mt-4 text-sm text-muted-foreground">
+                {data.failed ? "Chưa tải được sự kiện." : "Chưa có sự kiện sắp diễn ra."}
+              </p>
+            )}
+          </aside>
+        </section>
+      </div>
+
+      <main className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+        <section aria-labelledby="landing-programme" className="py-10">
+          <div className="flex items-end justify-between gap-3">
+            <h2 id="landing-programme" className="text-2xl font-semibold tracking-tight">
+              Chương trình đang mở
+            </h2>
+            <Link to="/events" className="text-sm font-medium text-primary hover:underline">
+              Tất cả
+            </Link>
+          </div>
+
+          {data.loading ? (
+            <div className="mt-6 space-y-3" aria-hidden="true">
+              {[0, 1, 2, 3].map((index) => (
+                <div key={index} className="h-16 animate-pulse border-b border-border bg-muted/60" />
+              ))}
+            </div>
+          ) : (
+            <ol className="mt-4 divide-y divide-border border-y border-border">
+              {rest.map((event, index) => (
+                <EventRow key={event.id} event={event} index={index + 1} />
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <div className="grid gap-10 border-t border-border py-10 lg:grid-cols-[1.1fr_.9fr]">
+          <section aria-labelledby="landing-faculties">
+            <h2
+              id="landing-faculties"
+              className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground"
+            >
+              Khoa tổ chức
+            </h2>
+            <ul className="mt-3 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+              {data.faculties.map((faculty) => (
+                <li key={faculty.id} className="flex items-center gap-2 text-sm">
+                  {faculty.logoUrl ? (
+                    <Logo tile src={faculty.logoUrl} className="size-7" />
+                  ) : null}
+                  <span className="min-w-0 truncate">{faculty.name}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <section aria-labelledby="landing-topics">
+            <h2
+              id="landing-topics"
+              className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground"
+            >
+              Chủ đề
+            </h2>
+            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+              {data.topics.map((topic) => (
+                <li key={topic.id}>
+                  <Link
+                    to={`/events?tag=${encodeURIComponent(topic.slug)}`}
+                    className="underline decoration-border underline-offset-4 hover:decoration-primary"
+                  >
+                    {topic.name}
+                    <span className="ml-1 text-meta text-muted-foreground">{topic.eventCount}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 max-w-md text-meta text-muted-foreground">
+              Theo dõi chủ đề để nhận thông báo khi có sự kiện mới. Mọi nhắc lịch nằm trong chuông
+              ở header.
+            </p>
+          </section>
+        </div>
+
+        <section className="border-t border-border py-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm">
+              <span className="font-medium">Bạn tổ chức sự kiện?</span>{" "}
+              <span className="text-muted-foreground">
+                Tạo, công bố, quét QR và cộng điểm trong cùng một chỗ.
+              </span>
+            </p>
+            <Link
+              to="/manage/events"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
+            >
+              Vào trang quản lý →
+            </Link>
+          </div>
+        </section>
       </main>
-      <LandingFooter />
+
+      <footer className="border-t border-border py-6">
+        <p className="mx-auto w-full max-w-5xl px-4 text-meta text-muted-foreground sm:px-6">
+          {school.footer}
+        </p>
+      </footer>
     </div>
   );
 }
 
-/** Earliest upcoming event, sorted by start time rather than by newest. */
-function sortBySoonest(events: ApiEvent[]): ApiEvent[] {
-  return [...events].sort(
-    (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
-  );
-}
-
-function Hero({
-  signedIn,
-  events,
-  clubs,
-  tags,
-  myTicket,
-}: {
-  signedIn: boolean;
-  events: Load<ListEventsResponse>;
-  clubs: Load<ClubListResponse>;
-  tags: Load<TopicTagsResponse>;
-  myTicket: { name: string; time: string } | null;
-}) {
-  const upcoming = events.status === "ready" ? sortBySoonest(events.data.data) : [];
-  const next = upcoming[0] ?? null;
-
-  const stats = [
-    events.status === "ready" ? `${events.data.meta.total} sự kiện sắp diễn ra` : null,
-    clubs.status === "ready" ? `${clubs.data.meta.total} câu lạc bộ` : null,
-    tags.status === "ready" ? `${tags.data.data.length} chủ đề` : null,
-  ].filter(Boolean);
-
+function EventRow({ event, index }: { event: ApiEvent; index: number }) {
   return (
-    <section className="grid gap-8 py-8 sm:py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-center lg:gap-12">
-      <div className="min-w-0 space-y-4">
-        <p className="text-meta font-medium tracking-wide text-primary uppercase">
-          Bảng tin {school.shortName}
-        </p>
-        <h1 className="text-3xl leading-tight font-semibold tracking-tight text-foreground sm:text-4xl">
-          Tuần này ở {school.shortName} có gì?
-        </h1>
-        <p className="max-w-xl text-body text-muted-foreground">
-          {stats.length > 0
-            ? `${stats.join(" · ")}. Đăng ký một lần, nhận vé QR và điểm rèn luyện ngay trong ứng dụng.`
-            : "Seminar, workshop, câu lạc bộ và điểm rèn luyện của UIT trong một chỗ."}
-        </p>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Button asChild size="lg">
-            <Link to="/events">Xem tất cả sự kiện</Link>
-          </Button>
-          <Button asChild size="lg" variant="secondary">
-            <Link to={signedIn ? "/topics" : "/login"}>
-              {signedIn ? "Chủ đề đang theo dõi" : "Đăng nhập để theo dõi"}
-            </Link>
-          </Button>
-        </div>
-
-        {myTicket ? (
-          <Link
-            to="/tickets"
-            className="flex max-w-md items-center gap-2 rounded-control border border-border bg-card px-3 py-2 text-sm transition-colors hover:border-primary/40"
-          >
-            <TicketIcon className="size-4 shrink-0 text-primary" />
-            <span className="min-w-0 flex-1 truncate text-foreground">{myTicket.name}</span>
-            <span className="shrink-0 text-meta text-muted-foreground">{myTicket.time}</span>
-          </Link>
-        ) : null}
-      </div>
-
-      <NextEventCard event={next} loading={events.status === "loading"} failed={events.status === "error"} />
-    </section>
-  );
-}
-
-/** The one event a visitor should see first, with a direct way in. */
-function NextEventCard({
-  event,
-  loading,
-  failed,
-}: {
-  event: ApiEvent | null;
-  loading: boolean;
-  failed: boolean;
-}) {
-  if (loading) {
-    return (
-      <Card className="space-y-3" aria-hidden="true">
-        <CardContent className="space-y-3">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-7 w-4/5" />
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-11 w-full" />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (failed) {
-    return (
-      <Card>
-        <CardContent className="space-y-2">
-          <p className="text-sm font-medium text-foreground">Chưa tải được sự kiện</p>
-          <p className="text-sm text-muted-foreground">
-            Máy chủ có thể đang khởi động. Danh sách đầy đủ vẫn mở được.
-          </p>
-          <Button asChild variant="secondary">
-            <Link to="/events">Mở trang sự kiện</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (!event) {
-    return (
-      <Card>
-        <CardContent className="space-y-2">
-          <p className="text-sm font-medium text-foreground">Chưa có sự kiện sắp diễn ra</p>
-          <p className="text-sm text-muted-foreground">
-            Khi câu lạc bộ mở đăng ký, sự kiện mới sẽ xuất hiện ở đây.
-          </p>
-          <Button asChild variant="secondary">
-            <Link to="/topics">Theo dõi chủ đề để nhận tin</Link>
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  return (
-    <Card>
-      <CardContent className="space-y-3">
-        <p className="text-caption font-semibold uppercase tracking-wide text-primary">
-          Gần nhất
-        </p>
-        <div>
-          <p className="text-2xl font-semibold tracking-tight text-foreground">
-            {formatEventTime(event.startTime, event.endTime)}
-          </p>
-          <h2 className="mt-1 line-clamp-2 text-base font-semibold text-foreground">
+    <li>
+      <Link
+        to={`/events/${event.id}`}
+        className="group grid grid-cols-[auto_1fr_auto] items-center gap-4 py-4 sm:gap-6"
+      >
+        <span className="flex w-12 flex-col items-center">
+          <span className="text-caption tabular-nums text-muted-foreground">
+            {String(index).padStart(2, "0")}
+          </span>
+          <span className="text-sm font-semibold tabular-nums">{dayMonth(event.startTime)}</span>
+        </span>
+        <span className="min-w-0">
+          <span className="block truncate text-base font-medium group-hover:text-primary">
             {event.name}
-          </h2>
-        </div>
-        <div className="space-y-1.5 text-sm text-muted-foreground">
-          <p className="flex items-center gap-2">
-            <MapPinIcon className="size-4 shrink-0" />
-            <span className="truncate">{event.location}</span>
-          </p>
-          <p className="flex items-center gap-2">
-            <SparkIcon className="size-4 shrink-0" />
-            <span className="truncate">{event.organizer.name}</span>
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+          </span>
+          <span className="mt-0.5 block truncate text-meta text-muted-foreground">
+            {formatEventTime(event.startTime, event.endTime)} · {event.location} ·{" "}
+            {event.organizer.name}
+          </span>
+        </span>
+        <span className="flex items-center gap-3">
           {event.listingType === "LISTED" ? (
-            <Badge variant="outline">Bài đăng gốc</Badge>
-          ) : event.isFull ? (
-            <Badge variant="warning">Đã đủ chỗ</Badge>
-          ) : (
-            <Badge variant="success">
-              {event.seatsLeft === null ? "Không giới hạn chỗ" : `Còn ${event.seatsLeft} chỗ`}
+            <Badge variant="outline" className="hidden sm:inline-flex">
+              Bài đăng gốc
             </Badge>
-          )}
-          <Badge variant="neutral">{event.listingType === "LISTED" ? "Tham khảo" : "Có vé QR"}</Badge>
-        </div>
-        <Button asChild className="w-full">
-          <Link to={`/events/${event.id}`}>
-            {event.listingType === "LISTED" ? "Xem thông tin" : "Xem và đăng ký"}
-          </Link>
-        </Button>
-      </CardContent>
-    </Card>
-  );
-}
-
-function Upcoming({
-  events,
-  tags,
-  onRetry,
-}: {
-  events: Load<ListEventsResponse>;
-  tags: Load<TopicTagsResponse>;
-  onRetry: () => void;
-}) {
-  const [activeTag, setActiveTag] = useState<string | null>(null);
-
-  const sorted = events.status === "ready" ? sortBySoonest(events.data.data) : [];
-  const visible = activeTag
-    ? sorted.filter((event) => event.tags.some((tag) => tag.slug === activeTag))
-    : sorted;
-
-  return (
-    <section aria-labelledby="landing-upcoming" className="space-y-4 border-t border-border py-8 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2
-            id="landing-upcoming"
-            className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
+          ) : event.isFull ? (
+            <Badge variant="warning" className="hidden sm:inline-flex">
+              Đã đủ chỗ
+            </Badge>
+          ) : event.seatsLeft !== null ? (
+            <span className="hidden text-meta text-muted-foreground sm:inline">
+              {formatSeats(event.seatsLeft, false)}
+            </span>
+          ) : null}
+          <span
+            aria-hidden="true"
+            className="text-muted-foreground transition-transform group-hover:translate-x-1"
           >
-            Sắp diễn ra
-          </h2>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Lọc theo chủ đề, rồi mở sự kiện để đăng ký.
-          </p>
-        </div>
-        <Link
-          to="/events"
-          className="flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-        >
-          Xem tất cả
-        </Link>
-      </div>
-
-      {tags.status === "ready" ? (
-        <div role="group" aria-label="Lọc theo chủ đề" className="flex flex-wrap gap-2">
-          <Button
-            variant={activeTag === null ? "default" : "secondary"}
-            size="sm"
-            className="h-11 px-3"
-            aria-pressed={activeTag === null}
-            onClick={() => setActiveTag(null)}
-          >
-            Tất cả
-          </Button>
-          {tags.data.data.map((tag) => (
-            <Button
-              key={tag.id}
-              variant={activeTag === tag.slug ? "default" : "secondary"}
-              size="sm"
-              className="h-11 px-3"
-              aria-pressed={activeTag === tag.slug}
-              onClick={() => setActiveTag(tag.slug)}
-            >
-              {tag.name}
-            </Button>
-          ))}
-        </div>
-      ) : null}
-
-      {events.status === "loading" ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
-          {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="h-72 w-full rounded-card" />
-          ))}
-        </div>
-      ) : null}
-
-      {events.status === "error" ? <ErrorState message={events.message} onRetry={onRetry} /> : null}
-
-      {events.status === "ready" && visible.length === 0 ? (
-        <EmptyState
-          icon={<CalendarIcon className="size-5" />}
-          title={activeTag ? "Chưa có sự kiện cho chủ đề này" : "Chưa có sự kiện sắp diễn ra"}
-          description={
-            activeTag
-              ? "Thử chủ đề khác, hoặc xem toàn bộ danh sách sự kiện."
-              : "Khi câu lạc bộ mở đăng ký, sự kiện sẽ xuất hiện ở đây."
-          }
-          action={
-            activeTag ? (
-              <Button variant="secondary" onClick={() => setActiveTag(null)}>
-                Bỏ lọc chủ đề
-              </Button>
-            ) : (
-              <Button asChild variant="secondary">
-                <Link to="/events">Mở trang sự kiện</Link>
-              </Button>
-            )
-          }
-        />
-      ) : null}
-
-      {events.status === "ready" && visible.length > 0 ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {visible.slice(0, 6).map((event) => (
-            <EventCard key={event.id} event={event} />
-          ))}
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
-function Units({
-  clubs,
-  departments,
-}: {
-  clubs: Load<ClubListResponse>;
-  departments: Load<UnitListResponse>;
-}) {
-  // Departments also hold offices and partner units; the faculty block shows
-  // only the real faculties, whose names start with "Khoa".
-  const faculties =
-    departments.status === "ready"
-      ? departments.data.data.filter((unit) => unit.name.startsWith("Khoa "))
-      : [];
-
-  return (
-    <section aria-labelledby="landing-units" className="space-y-4 border-t border-border py-8 sm:py-10">
-      <div>
-        <h2
-          id="landing-units"
-          className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
-        >
-          Đơn vị của trường
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Sự kiện ở UIT do các khoa và câu lạc bộ này tổ chức.
-        </p>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-foreground">Khoa</h3>
-          {departments.status === "loading" ? (
-            <Skeleton className="h-40 w-full rounded-card" />
-          ) : faculties.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Chưa tải được danh sách khoa.</p>
-          ) : (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {faculties.map((unit) => (
-                <li
-                  key={unit.id}
-                  className="flex min-h-14 items-center gap-2 rounded-card border border-border bg-card px-3"
-                >
-                  {unit.logoUrl ? <Logo tile src={unit.logoUrl} className="size-8" /> : null}
-                  <span className="min-w-0 text-sm font-medium text-foreground">{unit.name}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <h3 className="text-sm font-semibold text-foreground">Câu lạc bộ</h3>
-            <Link to="/clubs" className="text-sm font-medium text-primary hover:underline">
-              Tất cả CLB
-            </Link>
-          </div>
-          {clubs.status === "loading" ? (
-            <Skeleton className="h-40 w-full rounded-card" />
-          ) : clubs.status === "ready" && clubs.data.data.length > 0 ? (
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {clubs.data.data.slice(0, 6).map((club) => (
-                <li key={club.id}>
-                  <ClubRow club={club} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-sm text-muted-foreground">Chưa tải được danh sách câu lạc bộ.</p>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function ClubRow({ club }: { club: ClubSummary }) {
-  return (
-    <Link
-      to={`/clubs/${club.id}`}
-      className="flex min-h-14 items-center gap-2 rounded-card border border-border bg-card px-3 transition-colors hover:border-primary/40"
-    >
-      {club.logoUrl ? (
-        <Logo src={club.logoUrl} className="size-8" />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="flex size-8 shrink-0 items-center justify-center rounded-control bg-muted text-sm font-semibold text-muted-foreground"
-        >
-          {club.name.trim().charAt(0).toUpperCase()}
+            →
+          </span>
         </span>
-      )}
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-foreground">{club.name}</span>
-        <span className="block text-caption text-muted-foreground">
-          {club.memberCount} thành viên
-        </span>
-      </span>
-    </Link>
-  );
-}
-
-function Topics({ tags, signedIn }: { tags: Load<TopicTagsResponse>; signedIn: boolean }) {
-  return (
-    <section aria-labelledby="landing-topics" className="space-y-4 border-t border-border py-8 sm:py-10">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2
-            id="landing-topics"
-            className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl"
-          >
-            Chủ đề đang được quan tâm
-          </h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-            Theo dõi chủ đề để nhận thông báo khi có sự kiện mới; nhắc lịch nằm trong chuông ở
-            góc phải header.
-          </p>
-        </div>
-        <Link
-          to={signedIn ? "/topics" : "/login"}
-          className="flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-        >
-          {signedIn ? "Quản lý theo dõi" : "Đăng nhập để theo dõi"}
-        </Link>
-      </div>
-
-      {tags.status === "loading" ? <Skeleton className="h-10 w-2/3" /> : null}
-      {tags.status === "ready" ? (
-        <ul className="flex flex-wrap gap-2">
-          {tags.data.data.map((tag) => (
-            <li key={tag.id}>
-              <Link
-                to={`/events?tag=${encodeURIComponent(tag.slug)}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-chip border border-border bg-card px-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40"
-              >
-                {tag.name}
-                <span className="text-caption text-muted-foreground">{tag.eventCount}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </section>
-  );
-}
-
-const ORGANIZER_STEPS = [
-  "Tạo và công bố sự kiện",
-  "Quét QR điểm danh tại cửa",
-  "Điểm rèn luyện tự động",
-] as const;
-
-function OrganizerBand({ signedIn }: { signedIn: boolean }) {
-  return (
-    <section aria-labelledby="landing-organizers" className="py-8 sm:py-10">
-      <Card>
-        <CardContent className="flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0">
-            <h2
-              id="landing-organizers"
-              className="text-lg font-semibold tracking-tight text-foreground"
-            >
-              Bạn tổ chức sự kiện?
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {ORGANIZER_STEPS.join(" → ")} — dành cho CLB và khoa.
-            </p>
-          </div>
-          <Button asChild variant="secondary" className="shrink-0">
-            <Link to={signedIn ? "/manage/events" : "/login"}>
-              {signedIn ? "Vào trang quản lý" : "Đăng nhập để quản lý"}
-            </Link>
-          </Button>
-        </CardContent>
-      </Card>
-    </section>
-  );
-}
-
-function LandingFooter() {
-  return (
-    <footer className="border-t border-border bg-card">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
-        <div>
-          <p className="font-medium text-foreground">{school.footer}</p>
-          <p className="mt-1 text-meta">Đồ án môn học {school.course}</p>
-        </div>
-        <a
-          href={apiDocsUrl()}
-          target="_blank"
-          rel="noreferrer"
-          className="flex min-h-11 items-center font-medium text-primary hover:underline"
-        >
-          Tài liệu API
-        </a>
-      </div>
-    </footer>
+      </Link>
+    </li>
   );
 }
