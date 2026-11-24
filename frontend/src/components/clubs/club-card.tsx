@@ -42,9 +42,14 @@ export function ClubCard({ club }: { club: ClubSummary }) {
         <p className="line-clamp-3 flex-1 text-sm text-muted-foreground">
           {club.description ?? "CLB này chưa có mô tả."}
         </p>
-        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <UsersIcon className="size-4" />
-          {club.memberCount} thành viên
+        <p className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+          <span className="flex items-center gap-1.5">
+            <UsersIcon className="size-4" />
+            {club.memberCount} thành viên
+          </span>
+          <span aria-hidden="true" className="text-primary transition-transform group-hover:translate-x-1">
+            →
+          </span>
         </p>
       </Card>
     </Link>

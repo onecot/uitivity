@@ -1,0 +1,90 @@
+# Site-wide UI redesign (branch `feat/reactbits`)
+
+Direction chosen: **A — campus editorial**. The landing already follows it. This
+plan brings every screen to the same language and redesigns layouts, not just
+component styles.
+
+## Language
+
+- **Type**: Be Vietnam Pro. Eyebrow (11px uppercase, primary), large title
+  (2xl/3xl, tight), body 15px, meta 13px.
+- **Surface**: page `bg-background`; panels `bg-card` + `border-border` +
+  `rounded-card`; one accent (primary), gradient only on the landing/auth hero.
+- **Rhythm**: page shell `mx-auto w-full max-w-6xl px-4 sm:px-6`; sections
+  separated by `border-t border-border py-8`; lists as **index rows** (number or
+  date on the left, content in the middle, action on the right) rather than
+  boxed cards everywhere.
+- **Motion**: `StarBorder` for the one primary CTA per screen, `BorderGlow` for
+  floating panels (dialogs, ticket, sticky registration), `GradientASCII` only
+  behind landing/auth hero. Everything else is instant.
+- **States**: every fetch has skeleton, empty (with action) and error (retry);
+  mobile 375 first, light and dark.
+
+## Shared components (owner: lead, frozen before agents start)
+
+`Button`, `Dialog` (BorderGlow), `PageHeader` (+eyebrow), `EventCard`
+(date chip + editorial body), `ClubCard` (logo + description + footer),
+`Badge`, `Tabs`, `Input`, `EmptyState`, `ErrorState`, loaders, `SiteHeader`.
+
+Agents may compose them but **do not edit** them; ask the lead for additions.
+
+## Screens
+
+### Discovery (agent A)
+- **/events**: toolbar = view tabs + timeframe tabs + search + page size in one
+  panel; topic chips below; grid 1/2/3; result count and pagination centred;
+  calendar view keeps data logic, restyled as a framed month with agenda column.
+- **/events/:id**: two-column editorial page. Left: cover, title, organiser,
+  fact grid (time, place, deadline, points, seats), description. Right: sticky
+  registration panel (BorderGlow) with primary `StarBorder` CTA, calendar links,
+  organiser card; change banner stays above the grid. Mobile: CTA bar at bottom.
+
+### Community (agent B)
+- **/clubs**: short hero strip, search + "CLB của tôi" segmented control, grid of
+  `ClubCard`; my pending request shown as a notice.
+- **/clubs/:id**: banner with logo/name/status; two columns: about + upcoming
+  events (index rows) + members; sticky join/manage panel.
+- **/topics**: three panels (chủ đề / câu lạc bộ / khoa) as check rows with
+  logos, count and follow toggle; header explains the notification bell.
+- **/settings/notifications**: single settings panel with two grouped fieldsets,
+  inline help text and sticky save bar on mobile.
+
+### Student (agent C)
+- **/tickets**: up to three groups (sắp diễn ra, danh sách chờ, đã huỷ/đã dùng).
+  Upcoming ticket is a ticket stub: left event info, perforation line, right QR
+  button; QR opens the dialog. No fake data.
+- **/points**: summary panel (semester total, progress to next milestone),
+  semester pills, ledger rows with date/event/points; empty state explains
+  check-in.
+- **/scan**: camera stage (dark, rounded), status chip, outcome panel with large
+  success/error icon and attendee details, recent scans list. Camera logic
+  untouched.
+
+### Organizer (agent D)
+- **/manage/events**: status tabs with counts, actions in a header row; rows
+  grouped by stage (nháp, đã công bố, đã huỷ) as index rows with event date,
+  registrations/waitlist/check-in numbers and compact actions; reschedule/cancel
+  dialogs unchanged.
+- **/manage/events/new|edit**: two-column form: left sections (thông tin, thời
+  gian, chỗ ngồi, chủ đề), right sticky summary card (organiser, dates, capacity)
+  + submit; validation and payload untouched.
+- **/admin**: desktop two-column with a left section rail (sticky) and content
+  panels; mobile segmented tabs. Clubs, departments, events, tags, users keep
+  their actions; tables become rows with logos/avatars and clear status badges.
+
+### Auth & misc (agent E)
+- **/login**, **/register**: split layout — left panel with GradientASCII /
+  editorial copy (hidden below 768), right form in a clean panel; links between
+  the two; field errors inline.
+- **404**, **/access-denied**: centred editorial page with one clear action.
+
+## Rules for agents
+
+- No backend, schema, API, Swagger or dependency changes.
+- No git commits; the lead reviews and commits.
+- Keep every fetch, handler, validation and route guard; this is a layout and
+  presentation change. Text stays Vietnamese, files/comments English.
+- Reuse tokens and shared components; add local subcomponents inside the page
+  file. Do not edit shared components or another agent's files.
+- Gate: `npx tsc -b --noEmit`; screenshots at 375 and 1280 in both themes;
+  keyboard focus visible; no horizontal overflow.
