@@ -2,16 +2,15 @@ import { Link } from "react-router-dom";
 import { CalendarIcon, MapPinIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
-import { formatDateTime, formatEventTime, formatPoints, formatSeats } from "@/lib/format.ts";
+import { formatDayMonth, formatEventTime, formatPoints, formatSeats } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent } from "@/types/api.ts";
 
 /**
- * One card in the events grid. MANAGED events take registrations in UITivity;
- * LISTED events are curated public announcements, so they show no seat count.
+ * One card in the events grid. Every event takes registrations in UITivity, so
+ * the card always shows the seat state.
  */
 export function EventCard({ event }: { event: ApiEvent }) {
-  const listed = event.listingType === "LISTED";
   const ended = event.phase === "ENDED";
 
   return (
@@ -29,7 +28,12 @@ export function EventCard({ event }: { event: ApiEvent }) {
           name={event.name}
           organizerName={event.organizer.name}
         />
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
+          <span className="flex flex-col items-center rounded-control bg-card/95 px-2 py-1 text-center shadow-sm backdrop-blur">
+            <span className="text-sm font-semibold tabular-nums leading-none text-foreground">
+              {formatDayMonth(event.startTime)}
+            </span>
+          </span>
           {ended ? <Badge variant="neutral">Đã diễn ra</Badge> : null}
           {event.status === "ONGOING" && !ended ? (
             <Badge variant="success">Đang diễn ra</Badge>
@@ -37,34 +41,40 @@ export function EventCard({ event }: { event: ApiEvent }) {
         </div>
       </div>
 
-      <div className="space-y-3 p-5">
-        <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <CalendarIcon className="size-4 shrink-0" />
-          {listed ? formatDateTime(event.startTime) : formatEventTime(event.startTime, event.endTime)}
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <p className="truncate text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          {event.organizer.name}
         </p>
 
-        <div>
-          <h2 className="line-clamp-2 text-body font-semibold leading-snug tracking-tight text-foreground">
-            {event.name}
-          </h2>
-          <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+        <h2 className="line-clamp-2 text-body font-semibold leading-snug tracking-tight text-foreground group-hover:text-primary">
+          {event.name}
+        </h2>
+
+        <div className="space-y-1 text-meta text-muted-foreground">
+          <p className="flex items-center gap-1.5">
+            <CalendarIcon className="size-4 shrink-0" />
+            {formatEventTime(event.startTime, event.endTime)}
+          </p>
+          <p className="flex items-center gap-1.5">
             <MapPinIcon className="size-4 shrink-0" />
             <span className="truncate">{event.location}</span>
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <Badge variant="outline" className="max-w-48 truncate">
-            {event.organizer.name}
-          </Badge>
-          {event.trainingPoints !== null && event.trainingPoints > 0 ? (
-            <Badge variant="primary">{formatPoints(event.trainingPoints)}</Badge>
-          ) : null}
-          {event.isFull !== null && event.seatsLeft !== null ? (
-            <Badge variant={event.isFull ? "warning" : "success"}>
-              {formatSeats(event.seatsLeft, event.isFull)}
-            </Badge>
-          ) : null}
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {event.trainingPoints !== null && event.trainingPoints > 0 ? (
+              <Badge variant="primary">{formatPoints(event.trainingPoints)}</Badge>
+            ) : null}
+            {event.phase !== "ENDED" && event.isFull !== null && event.seatsLeft !== null ? (
+              <Badge variant={event.isFull ? "warning" : "success"}>
+                {formatSeats(event.seatsLeft, event.isFull)}
+              </Badge>
+            ) : null}
+          </div>
+          <span aria-hidden="true" className="text-muted-foreground transition-transform group-hover:translate-x-1">
+            →
+          </span>
         </div>
       </div>
     </Link>

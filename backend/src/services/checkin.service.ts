@@ -34,23 +34,9 @@ export async function checkIn(
       throw new ApiError(404, "INVALID_QR_TOKEN", "No ticket matches this QR token");
     }
 
-    // A LISTED row can never own a real ticket; refuse before the permission
-    // check so the caller gets the specific code and no point is written.
-    if (registration.event.listingType === "LISTED") {
-      // Listed events never had tickets; refuse before any point is awarded.
-      throw new ApiError(
-        409,
-        "EVENT_NOT_CHECKABLE",
-        "This event is listed from a public announcement and has no tickets",
-      );
-    }
-
     // Authority belongs to the event behind the token, never to a role claim.
     if (
-      !(await canManageEvent(
-        { organizer: registration.event.organizer, listingType: registration.event.listingType },
-        actor,
-      ))
+      !(await canManageEvent({ organizer: registration.event.organizer }, actor))
     ) {
       throw new ApiError(403, "FORBIDDEN", "Only the event organizer manager can check in tickets");
     }

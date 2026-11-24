@@ -106,13 +106,11 @@ Settled decisions. Reuse them; do not redesign them.
    `department_staff` row, or an **ADMIN** (full authority through the admin
    console) may manage an event. The admin console also creates accounts and
    assigns department rights; it never bypasses the API.
-6. **`events.listing_type` splits two kinds of event.** `MANAGED` events run the
-   full flow inside UITivity (registration, QR ticket, check-in, points).
-   `LISTED` events are curated links to public announcements: **no registration,
-   no check-in, no training points**, and no one manages them through the API
-   (`EVENT_NOT_REGISTRABLE`, `EVENT_NOT_CHECKABLE`, `EVENT_NOT_MANAGED`). The
-   import upsert key is `(source_url, start_time)`, so one post with several
-   sessions stays several rows. See `docs/adr/002-listed-events.md`.
+6. **Every event is managed.** Each row runs the full flow inside UITivity
+   (registration, QR ticket, check-in, training points). The old LISTED kind was
+   removed from the schema and the API on 2026-11-24: registration only links
+   out when an organizer adds a source URL as "Thông tin chi tiết". See
+   `docs/adr/002-listed-events.md` for the history.
 
 ## Working process
 
@@ -158,15 +156,14 @@ The presentation walks this one path:
 
 ## Known TODOs
 
-Auth is complete: register/login/me, JWT middleware, Swagger, and tests. Remaining:
+Feature work is complete for the release candidate; see
+`docs/release-notes.md` for the remaining decisions and limitations. In short:
 
-- `backend/prisma/seed.ts` and its STAFF/ADMIN demo accounts
-- Clubs and club members, including organizer validation
-- Events and their organizer-facing flows
-- Registration, QR tickets, and waitlist promotion
-- Check-in and training points
-- Minimal product frontend (about six screens)
-- Final README, Swagger audit, PPT, Word brief, and interview practice
+- The demo dataset (accounts, registrations, tags) is not reproducible by a
+  script; only the password reset is. `db:seed` is a destructive mock reset, not
+  the live data.
+- `/events` loads up to 100 events and filters in the browser.
+- `feat/reactbits` is not pushed; the PR into `dev` is still to open.
 - `docs/api-contract.md` still contains `/api` examples for future endpoints;
-  implemented auth uses `/api/v1`
-- Login rate limiting is deferred; add no dependency without approval
+  implemented auth uses `/api/v1`.
+- Login rate limiting is deferred; add no dependency without approval.

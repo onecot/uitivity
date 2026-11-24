@@ -16,6 +16,7 @@ export function EventCover({ coverUrl, name, organizerName, className }: EventCo
         src={coverUrl}
         alt={`Ảnh bìa ${name}`}
         loading="lazy"
+        decoding="async"
         className={cn("size-full object-cover", className)}
       />
     );
@@ -28,13 +29,20 @@ export function EventCover({ coverUrl, name, organizerName, className }: EventCo
     <div
       aria-hidden="true"
       className={cn(
-        "flex size-full flex-col items-center justify-center gap-2 px-4 text-center",
+        "flex size-full flex-col items-center justify-center gap-3 px-4 text-center",
         tint.bg,
         className,
       )}
     >
       <span className={cn("text-4xl font-semibold leading-none", tint.text)}>{initial}</span>
-      <span className={cn("line-clamp-2 text-xs font-medium", tint.text)}>{organizerName}</span>
+      <span
+        className={cn(
+          "line-clamp-2 text-caption font-medium uppercase tracking-[0.14em]",
+          tint.text,
+        )}
+      >
+        {organizerName}
+      </span>
     </div>
   );
 }

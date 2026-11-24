@@ -2,6 +2,7 @@ import { Prisma } from "../../generated/prisma/client.ts";
 import type { EventStatus } from "../../generated/prisma/client.ts";
 import { prisma } from "../config/prisma.ts";
 import { organizerSelect } from "./organizer.model.ts";
+import { tagSelect } from "./topic.model.ts";
 
 /**
  * Statuses the public list may show. ENDED is included on purpose: time decides
@@ -32,13 +33,11 @@ export const eventSelect = {
   capacity: true,
   registrationDeadline: true,
   createdAt: true,
-  listingType: true,
   sourceUrl: true,
-  registrationUrl: true,
   partnerName: true,
-  sourceChannel: true,
   sourceCheckedAt: true,
   organizer: { select: organizerSelect },
+  tags: { select: { tag: { select: tagSelect } } },
 } satisfies Prisma.EventSelect;
 
 export type EventRecord = Prisma.EventGetPayload<{ select: typeof eventSelect }>;
@@ -73,11 +72,19 @@ export type EventTimeframe = "upcoming" | "past" | "all";
 export function listPublicEvents(
   {
     search,
+    tagId,
     timeframe = "all",
     now = new Date(),
     skip,
     take,
-  }: { search?: string; timeframe?: EventTimeframe; now?: Date; skip: number; take: number },
+  }: {
+    search?: string;
+    tagId?: number;
+    timeframe?: EventTimeframe;
+    now?: Date;
+    skip: number;
+    take: number;
+  },
   db: Prisma.TransactionClient = prisma,
 ) {
   // An event without an end time is judged by the same estimate as `phase`.
@@ -85,6 +92,7 @@ export function listPublicEvents(
   const where: Prisma.EventWhereInput = {
     status: { in: [...PUBLIC_EVENT_STATUSES] },
     ...(search ? { name: { contains: search } } : {}),
+    ...(tagId ? { tags: { some: { tagId } } } : {}),
     ...(timeframe === "upcoming"
       ? {
           OR: [
@@ -140,8 +148,6 @@ export function listEventsByOrganizers(
 ) {
   const where: Prisma.EventWhereInput = {
     organizerId: { in: organizerIds },
-    // LISTED rows are curated links, not events anyone manages here.
-    listingType: "MANAGED",
     ...(status ? { status } : {}),
   };
 
@@ -163,7 +169,6 @@ export type LockedEventRow = {
   status: EventStatus;
   capacity: number;
   registrationDeadline: Date;
-  listingType: "MANAGED" | "LISTED";
 };
 
 /**
@@ -178,8 +183,7 @@ export function lockEventRow(
   db: Prisma.TransactionClient,
 ): Promise<LockedEventRow[]> {
   return db.$queryRaw<LockedEventRow[]>`
-    SELECT id, status, capacity, registration_deadline AS registrationDeadline,
-           listing_type AS listingType
+    SELECT id, status, capacity, registration_deadline AS registrationDeadline
     FROM events
     WHERE id = ${id}
     FOR UPDATE
@@ -305,4 +309,79 @@ export async function getEventCountsWithCheckIns(
   }
 
   return result;
+}
+
+/** Cancel and record the change in one transaction. */
+export async function cancelEventWithChange(
+  id: number,
+  actorId: number,
+  before: { startTime: Date; endTime: Date | null; location: string },
+) {
+  return prisma.$transaction(async (tx) => {
+    const event = await tx.event.update({
+      where: { id },
+      data: { status: "CANCELLED" },
+      select: eventSelect,
+    });
+    await tx.eventChange.create({
+      data: {
+        eventId: id,
+        type: "CANCELLED",
+        oldStart: before.startTime,
+        oldEnd: before.endTime,
+        oldLocation: before.location,
+        createdBy: actorId,
+      },
+    });
+    return event;
+  });
+}
+
+/** Move and record the change in one transaction. */
+export async function rescheduleEventWithChange(
+  id: number,
+  actorId: number,
+  before: { startTime: Date; endTime: Date | null; location: string },
+  after: { startTime: Date; endTime: Date | null; location: string },
+) {
+  return prisma.$transaction(async (tx) => {
+    const event = await tx.event.update({
+      where: { id },
+      data: after,
+      select: eventSelect,
+    });
+    await tx.eventChange.create({
+      data: {
+        eventId: id,
+        type: "RESCHEDULED",
+        oldStart: before.startTime,
+        newStart: after.startTime,
+        oldEnd: before.endTime,
+        newEnd: after.endTime,
+        oldLocation: before.location,
+        newLocation: after.location,
+        createdBy: actorId,
+      },
+    });
+    return event;
+  });
+}
+
+/** Newest host actions, for the detail banner. */
+export function listEventChanges(eventId: number, take: number) {
+  return prisma.eventChange.findMany({
+    where: { eventId },
+    orderBy: { createdAt: "desc" },
+    take,
+    select: {
+      type: true,
+      oldStart: true,
+      newStart: true,
+      oldEnd: true,
+      newEnd: true,
+      oldLocation: true,
+      newLocation: true,
+      createdAt: true,
+    },
+  });
 }

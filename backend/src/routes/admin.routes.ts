@@ -10,6 +10,11 @@ import {
   setClubStatusHandler,
   setUserRoleHandler,
 } from "../controllers/admin.controller.ts";
+import {
+  adminCreateTagHandler,
+  adminDeleteTagHandler,
+  adminUpdateTagHandler,
+} from "../controllers/topic.controller.ts";
 import { authenticate, requireRole } from "../middlewares/auth.ts";
 import { validate } from "../middlewares/validate.ts";
 import {
@@ -25,6 +30,11 @@ import {
   adminUserQuerySchema,
   adminUserRoleSchema,
 } from "../validators/admin.ts";
+import {
+  adminTagCreateSchema,
+  adminTagParamsSchema,
+  adminTagUpdateSchema,
+} from "../validators/topic.ts";
 
 /** Admin console. Every route requires an ADMIN token. */
 export const adminRouter = Router();
@@ -59,3 +69,11 @@ adminRouter.patch(
   validate({ params: adminUserParamsSchema, body: adminUserRoleSchema }),
   setUserRoleHandler,
 );
+
+adminRouter.post("/tags", validate({ body: adminTagCreateSchema }), adminCreateTagHandler);
+adminRouter.patch(
+  "/tags/:id",
+  validate({ params: adminTagParamsSchema, body: adminTagUpdateSchema }),
+  adminUpdateTagHandler,
+);
+adminRouter.delete("/tags/:id", validate({ params: adminTagParamsSchema }), adminDeleteTagHandler);

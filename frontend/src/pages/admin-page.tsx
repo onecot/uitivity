@@ -1,20 +1,39 @@
-import { useEffect, useState } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
+import { Logo } from "@/components/common/logo.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
-import { UsersIcon } from "@/components/icons.tsx";
+import { CalendarIcon, TagIcon, UsersIcon } from "@/components/icons.tsx";
+import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
+import LineSidebar from "@/components/reactbits/LineSidebar/LineSidebar.tsx";
+import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Card, CardContent } from "@/components/ui/card.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { api } from "@/lib/api.ts";
 import { school } from "@/config/school.ts";
+import { useControlTheme } from "@/lib/use-control-theme.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
+import { formatDate, formatDayMonth, formatTime } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type {
   AdminClub,
@@ -22,14 +41,57 @@ import type {
   AdminEventRow,
   AdminListResponse,
   AdminUser,
+  TopicTag,
 } from "@/types/api.ts";
 
 const SECTIONS = [
-  { path: "/admin/clubs", label: "CLB chờ duyệt" },
-  { path: "/admin/departments", label: "Khoa & quyền" },
-  { path: "/admin/events", label: "Sự kiện" },
-  { path: "/admin/users", label: "Tài khoản" },
+  {
+    path: "/admin/clubs",
+    label: "CLB chờ duyệt",
+    description: "Câu lạc bộ mới gửi hồ sơ; duyệt hoặc từ chối kèm lý do.",
+  },
+  {
+    path: "/admin/departments",
+    label: "Khoa & quyền",
+    description: "Gán cán bộ phụ trách để họ tạo và quản lý sự kiện của khoa.",
+  },
+  {
+    path: "/admin/events",
+    label: "Sự kiện",
+    description: "Toàn bộ sự kiện trên hệ thống, kể cả bản nháp của đơn vị khác.",
+  },
+  {
+    path: "/admin/tags",
+    label: "Chủ đề",
+    description: "Chủ đề dùng cho bộ lọc và thông báo của sinh viên.",
+  },
+  {
+    path: "/admin/users",
+    label: "Tài khoản",
+    description: "Tạo tài khoản và đổi vai trò khi cần.",
+  },
 ] as const;
+
+const CLUB_STATUS_LABEL: Record<AdminClub["status"], string> = {
+  PENDING: "Chờ duyệt",
+  APPROVED: "Đã duyệt",
+  REJECTED: "Đã từ chối",
+};
+
+const CLUB_STATUS_VARIANT: Record<
+  AdminClub["status"],
+  "warning" | "success" | "neutral"
+> = {
+  PENDING: "warning",
+  APPROVED: "success",
+  REJECTED: "neutral",
+};
+
+const ROLE_LABEL: Record<AdminUser["role"], string> = {
+  STUDENT: "Sinh viên",
+  STAFF: "Cán bộ",
+  ADMIN: "Quản trị",
+};
 
 type LoadState<T> =
   | { status: "loading" }
@@ -80,50 +142,220 @@ function usePagedApi<T>(path: string, reload: number): LoadState<AdminListRespon
   return state;
 }
 
+/** A letter tile for units and people without a logo or photo. */
+function InitialTile({ name, small = false }: { name: string; small?: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-control bg-primary-soft font-semibold uppercase text-primary",
+        small ? "size-8 text-meta" : "size-10 text-sm",
+      )}
+    >
+      {name.trim().charAt(0) || "?"}
+    </span>
+  );
+}
+
+function RowsSkeleton() {
+  return (
+    <div className="divide-y divide-border border-y border-border" aria-hidden="true">
+      {Array.from({ length: 3 }).map((_, index) => (
+        <div key={index} className="flex items-center gap-4 py-5">
+          <Skeleton className="size-10 shrink-0" />
+          <div className="flex-1 space-y-2">
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function FilterStrip({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <div
+      role="group"
+      aria-label={label}
+      className="flex gap-5 overflow-x-auto border-b border-border"
+    >
+      {children}
+    </div>
+  );
+}
+
+function FilterButton({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={cn(
+        "-mb-px inline-flex min-h-11 shrink-0 items-center border-b-2 px-0.5 text-sm font-medium transition-colors",
+        active
+          ? "border-primary text-foreground"
+          : "border-transparent text-muted-foreground hover:text-foreground",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function AdminPage() {
   useDocumentTitle("Quản trị");
   const location = useLocation();
+  const navigate = useNavigate();
+  const theme = useControlTheme();
   const section = SECTIONS.find((item) => location.pathname.startsWith(item.path));
 
   if (!section) {
     return <Navigate to={SECTIONS[0].path} replace />;
   }
 
+  const active = section.path;
+  const activeIndex = SECTIONS.findIndex((item) => item.path === active);
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
+        eyebrow="Quản trị hệ thống"
         title="Quản trị"
-        description={`Quản lý câu lạc bộ, quyền theo khoa, sự kiện và tài khoản của ${school.shortName}.`}
+        description={`Câu lạc bộ, quyền theo khoa, sự kiện và tài khoản của ${school.shortName}.`}
       />
 
-      <nav aria-label="Mục quản trị" className="flex flex-wrap gap-2">
-        {SECTIONS.map((item) => (
-          <Link
-            key={item.path}
-            to={item.path}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-control px-4 text-sm font-medium",
-              location.pathname.startsWith(item.path)
-                ? "bg-primary-soft text-primary"
-                : "border border-border bg-card text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="lg:grid lg:grid-cols-[13rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="lg:sticky lg:top-24">
+          <p className="mb-2 hidden text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground lg:block">
+            Mục quản trị
+          </p>
 
-      {location.pathname.startsWith("/admin/clubs") ? <ClubsSection /> : null}
-      {location.pathname.startsWith("/admin/departments") ? <DepartmentsSection /> : null}
-      {location.pathname.startsWith("/admin/events") ? <EventsSection /> : null}
-      {location.pathname.startsWith("/admin/users") ? <UsersSection /> : null}
+          <nav aria-label="Mục quản trị" className="-mx-4 overflow-x-auto px-4 lg:hidden">
+            <ul className="flex min-w-max gap-1">
+              {SECTIONS.map((item, index) => {
+                const current = active === item.path;
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      aria-current={current ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm font-medium transition-colors",
+                        current
+                          ? "border-primary bg-primary-soft text-primary"
+                          : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
+                      )}
+                    >
+                      <span className="text-caption tabular-nums text-muted-foreground">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
+          {/*
+            LineSidebar items are pointer-only <li>s. The real link list stays in
+            the DOM for keyboard and screen readers and shows itself on focus.
+          */}
+          <nav aria-label="Mục quản trị" className="hidden lg:block">
+            <ul className="sr-only focus-within:not-sr-only focus-within:mb-2">
+              {SECTIONS.map((item) => (
+                <li key={item.path}>
+                  <Link
+                    to={item.path}
+                    aria-current={active === item.path ? "page" : undefined}
+                    className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="group relative">
+              <div aria-hidden="true" className="overflow-hidden group-focus-within:invisible">
+              <LineSidebar
+                key={active}
+                items={SECTIONS.map((item) => item.label)}
+                defaultActive={activeIndex}
+                onItemClick={(index) => navigate(SECTIONS[index].path)}
+                accentColor={theme.primary}
+                textColor={theme.muted}
+                markerColor={theme.border}
+                markerLength={20}
+                itemGap={18}
+                maxShift={6}
+                proximityRadius={70}
+                fontSize={0.9375}
+                className="w-full"
+              />
+              </div>
+
+              {/* LineSidebar is pointer-only; this focusable list gives keyboard
+                  and screen-reader users a real link for every section. */}
+              <ul className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:inset-x-0 focus-within:top-0 focus-within:z-20 focus-within:space-y-1 focus-within:rounded-card focus-within:border focus-within:border-border focus-within:bg-card focus-within:p-3">
+                {SECTIONS.map((item, index) => (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      aria-current={active === item.path ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-medium",
+                        active === item.path
+                          ? "bg-primary-soft text-primary"
+                          : "text-foreground hover:bg-muted",
+                      )}
+                    >
+                      <span className="text-caption tabular-nums text-muted-foreground">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </nav>
+        </div>
+
+        <div className="min-w-0 pt-6 lg:pt-0">
+          <div className="border-t border-border">
+            <div className="border-b border-border py-4">
+              <h2 className="text-xl font-semibold tracking-tight text-foreground">
+                {section.label}
+              </h2>
+              <p className="mt-1 text-meta text-muted-foreground">{section.description}</p>
+            </div>
+
+            <div className="py-5">
+              {active === "/admin/clubs" ? <ClubsSection /> : null}
+              {active === "/admin/departments" ? <DepartmentsSection /> : null}
+              {active === "/admin/events" ? <EventsSection /> : null}
+              {active === "/admin/tags" ? <TagsSection /> : null}
+              {active === "/admin/users" ? <UsersSection /> : null}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
 
 function ClubsSection() {
   const { toast } = useToast();
-  const [status, setStatus] = useState<"PENDING" | "APPROVED" | "REJECTED">("PENDING");
+  const [status, setStatus] = useState<AdminClub["status"]>("PENDING");
   const [reload, setReload] = useState(0);
   const state = useApi<AdminClub[]>(`/admin/clubs?status=${status}`, reload);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -146,19 +378,15 @@ function ClubsSection() {
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <FilterStrip label="Lọc theo trạng thái câu lạc bộ">
         {(["PENDING", "APPROVED", "REJECTED"] as const).map((value) => (
-          <Button
-            key={value}
-            variant={status === value ? "default" : "secondary"}
-            onClick={() => setStatus(value)}
-          >
-            {value === "PENDING" ? "Chờ duyệt" : value === "APPROVED" ? "Đã duyệt" : "Đã từ chối"}
-          </Button>
+          <FilterButton key={value} active={status === value} onClick={() => setStatus(value)}>
+            {CLUB_STATUS_LABEL[value]}
+          </FilterButton>
         ))}
-      </div>
+      </FilterStrip>
 
-      {state.status === "loading" ? <Skeleton className="h-24 rounded-card" /> : null}
+      {state.status === "loading" ? <RowsSkeleton /> : null}
       {state.status === "error" ? (
         <ErrorState message={state.message} onRetry={() => setReload((value) => value + 1)} />
       ) : null}
@@ -170,38 +398,53 @@ function ClubsSection() {
         />
       ) : null}
       {state.status === "ready" && state.data.length > 0 ? (
-        <ul className="space-y-3">
+        <ul className="divide-y divide-border border-y border-border">
           {state.data.map((club) => (
             <li key={club.id}>
-              <Card>
-                <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-foreground">{club.name}</p>
-                    <p className="mt-0.5 text-meta text-muted-foreground">
-                      {club.memberCount} thành viên đang hoạt động · tạo{" "}
-                      {new Date(club.createdAt).toLocaleDateString("vi-VN")}
-                    </p>
-                  </div>
-                  {club.status === "PENDING" ? (
-                    <div className="flex gap-2">
-                      <Button disabled={busyId === club.id} onClick={() => decide(club, "APPROVED")}>
-                        Duyệt
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        disabled={busyId === club.id}
-                        onClick={() => decide(club, "REJECTED")}
-                      >
-                        Từ chối
-                      </Button>
-                    </div>
-                  ) : (
-                    <Badge variant={club.status === "APPROVED" ? "success" : "neutral"}>
-                      {club.status === "APPROVED" ? "Đã duyệt" : "Đã từ chối"}
+              <div className="grid gap-3 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+                {club.logoUrl ? (
+                  <Logo tile src={club.logoUrl} className="size-10" />
+                ) : (
+                  <InitialTile name={club.name} />
+                )}
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate font-medium text-foreground">{club.name}</p>
+                    <Badge variant={CLUB_STATUS_VARIANT[club.status]}>
+                      {CLUB_STATUS_LABEL[club.status]}
                     </Badge>
-                  )}
-                </CardContent>
-              </Card>
+                  </div>
+                  {club.description ? (
+                    <p className="mt-1 line-clamp-2 text-meta text-muted-foreground">
+                      {club.description}
+                    </p>
+                  ) : null}
+                  <p className="mt-1 text-meta text-muted-foreground">
+                    {club.memberCount} thành viên đang hoạt động · tạo {formatDate(club.createdAt)}
+                  </p>
+                </div>
+
+                {club.status === "PENDING" ? (
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <Button
+                      size="sm"
+                      disabled={busyId === club.id}
+                      onClick={() => decide(club, "APPROVED")}
+                    >
+                      Duyệt
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={busyId === club.id}
+                      onClick={() => decide(club, "REJECTED")}
+                    >
+                      Từ chối
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
             </li>
           ))}
         </ul>
@@ -249,66 +492,289 @@ function DepartmentsSection() {
   }
 
   if (state.status === "loading") {
-    return <Skeleton className="h-24 rounded-card" />;
+    return <RowsSkeleton />;
   }
   if (state.status === "error") {
     return <ErrorState message={state.message} onRetry={() => setReload((value) => value + 1)} />;
   }
+  if (state.data.length === 0) {
+    return (
+      <EmptyState
+        icon={<UsersIcon className="size-5" />}
+        title="Chưa có khoa nào"
+        description="Khoa được tạo từ dữ liệu nhà trường; liên hệ kỹ thuật nếu thiếu."
+      />
+    );
+  }
 
   return (
-    <ul className="space-y-3">
+    <ul className="divide-y divide-border border-y border-border">
       {state.data.map((department) => (
-        <li key={department.id}>
-          <Card>
-            <CardContent className="space-y-3 p-4">
-              <p className="text-sm font-semibold text-foreground">{department.name}</p>
+        <li key={department.id} className="py-5">
+          <div className="flex flex-wrap items-center gap-3">
+            {department.logoUrl ? (
+              <Logo tile src={department.logoUrl} className="size-10" />
+            ) : (
+              <InitialTile name={department.name} />
+            )}
+            <div className="min-w-0">
+              <p className="truncate font-medium text-foreground">{department.name}</p>
+              <p className="text-meta text-muted-foreground">
+                {department.staff.length} cán bộ quản lý
+              </p>
+            </div>
+          </div>
 
-              {department.staff.length === 0 ? (
-                <p className="text-meta text-muted-foreground">Chưa có cán bộ nào được gán.</p>
-              ) : (
-                <ul className="space-y-1.5">
-                  {department.staff.map(({ user }) => (
-                    <li key={user.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                      <span className="font-medium text-foreground">{user.name}</span>
-                      <span className="text-meta text-muted-foreground">{user.email}</span>
-                      <Badge variant="neutral">{user.role}</Badge>
-                      <Button
-                        variant="ghost"
-                        className="ml-auto text-destructive"
-                        disabled={busy}
-                        onClick={() => removeStaff(department.id, user.id)}
-                      >
-                        Gỡ
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Input
-                  type="email"
-                  aria-label={`Email cán bộ cho ${department.name}`}
-                  placeholder="Email tài khoản"
-                  value={emails[department.id] ?? ""}
-                  onChange={(event) =>
-                    setEmails((value) => ({ ...value, [department.id]: event.target.value }))
-                  }
-                />
-                <Button
-                  variant="secondary"
-                  className="shrink-0"
-                  disabled={busy}
-                  onClick={() => addStaff(department.id)}
+          {department.staff.length === 0 ? (
+            <p className="mt-3 text-meta text-muted-foreground">
+              Chưa có cán bộ nào được gán.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-border border-t border-border">
+              {department.staff.map(({ user }) => (
+                <li
+                  key={user.id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5"
                 >
-                  Gán cán bộ
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+                  <InitialTile name={user.name} small />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                    <p className="truncate text-meta text-muted-foreground">{user.email}</p>
+                  </div>
+                  <Badge variant="primary" className="ml-auto">
+                    {ROLE_LABEL[user.role]}
+                  </Badge>
+                  <Button
+                    variant="destructive-ghost"
+                    size="sm"
+                    disabled={busy}
+                    onClick={() => removeStaff(department.id, user.id)}
+                  >
+                    Gỡ
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <Input
+              type="email"
+              aria-label={`Email cán bộ cho ${department.name}`}
+              placeholder="Email tài khoản"
+              value={emails[department.id] ?? ""}
+              onChange={(event) =>
+                setEmails((value) => ({ ...value, [department.id]: event.target.value }))
+              }
+            />
+            <Button
+              variant="secondary"
+              className="shrink-0"
+              disabled={busy}
+              onClick={() => addStaff(department.id)}
+            >
+              Gán cán bộ
+            </Button>
+          </div>
         </li>
       ))}
     </ul>
+  );
+}
+
+function TagsSection() {
+  const [reload, setReload] = useState(0);
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [names, setNames] = useState<Record<number, string>>({});
+  const [editing, setEditing] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TopicTag | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { toast } = useToast();
+  const state = useApi<TopicTag[]>("/tags", reload);
+
+  const slugLooksValid = /^[a-z0-9-]{2,60}$/.test(slug);
+
+  async function create() {
+    if (busy) {
+      return;
+    }
+    if (!name.trim() || !slugLooksValid) {
+      toast({ title: "Nhập tên và mã chủ đề hợp lệ.", variant: "destructive" });
+      return;
+    }
+    setBusy(true);
+    try {
+      await api("/admin/tags", { method: "POST", body: { name: name.trim(), slug } });
+      toast({ title: "Đã tạo chủ đề", variant: "success" });
+      setName("");
+      setSlug("");
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function rename(tag: TopicTag) {
+    const next = (names[tag.id] ?? tag.name).trim();
+    if (!next || next === tag.name || busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await api(`/admin/tags/${tag.id}`, { method: "PATCH", body: { name: next } });
+      toast({ title: "Đã đổi tên chủ đề", variant: "success" });
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove() {
+    if (!deleteTarget || busy) {
+      return;
+    }
+    setBusy(true);
+    try {
+      await api(`/admin/tags/${deleteTarget.id}`, { method: "DELETE" });
+      toast({ title: "Đã xoá chủ đề", variant: "success" });
+      setDeleteTarget(null);
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="space-y-5">
+      <div className="border-t border-border pt-4">
+        <h3 className="text-sm font-semibold text-foreground">Thêm chủ đề</h3>
+        <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+          <Input
+            aria-label="Tên chủ đề"
+            placeholder="Tên hiển thị, vd: Trí tuệ nhân tạo"
+            value={name}
+            maxLength={60}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <Input
+            aria-label="Mã chủ đề"
+            placeholder="Mã, vd: ai-data"
+            value={slug}
+            maxLength={60}
+            onChange={(event) => setSlug(event.target.value.toLowerCase())}
+          />
+          <Button onClick={create} disabled={busy || !name.trim() || !slugLooksValid}>
+            Tạo
+          </Button>
+        </div>
+        <p className="mt-2 text-meta text-muted-foreground">
+          Mã chủ đề dùng cho bộ lọc trên URL: chữ thường, số và gạch nối.
+        </p>
+      </div>
+
+      {state.status === "loading" ? <RowsSkeleton /> : null}
+      {state.status === "error" ? (
+        <ErrorState message={state.message} onRetry={() => setReload((value) => value + 1)} />
+      ) : null}
+      {state.status === "ready" && state.data.length === 0 ? (
+        <EmptyState
+          icon={<TagIcon className="size-5" />}
+          title="Chưa có chủ đề"
+          description="Tạo chủ đề đầu tiên ở khung phía trên."
+        />
+      ) : null}
+      {state.status === "ready" && state.data.length > 0 ? (
+        <ul className="divide-y divide-border border-y border-border">
+          {state.data.map((tag) => (
+            <li
+              key={tag.id}
+              className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+            >
+              <div className="min-w-0 flex-1">
+                {editing === tag.id ? (
+                  <Input
+                    aria-label={`Tên chủ đề ${tag.name}`}
+                    value={names[tag.id] ?? tag.name}
+                    maxLength={60}
+                    autoFocus
+                    onChange={(event) =>
+                      setNames((value) => ({ ...value, [tag.id]: event.target.value }))
+                    }
+                  />
+                ) : (
+                  <p className="truncate font-medium text-foreground">{tag.name}</p>
+                )}
+                <p className="mt-1 text-meta text-muted-foreground">
+                  /{tag.slug} · {tag.eventCount} sự kiện
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {editing === tag.id ? (
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={() => {
+                        void rename(tag);
+                        setEditing(null);
+                      }}
+                      disabled={busy || (names[tag.id] ?? tag.name).trim() === tag.name}
+                    >
+                      Lưu
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
+                      Huỷ
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button variant="ghost" size="sm" onClick={() => setEditing(tag.id)}>
+                      Sửa
+                    </Button>
+                    <Button
+                      variant="destructive-ghost"
+                      size="sm"
+                      onClick={() => setDeleteTarget(tag)}
+                    >
+                      Xoá
+                    </Button>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => (open ? null : setDeleteTarget(null))}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xoá chủ đề?</DialogTitle>
+            <DialogDescription>
+              {deleteTarget?.name} — chỉ xoá được khi chủ đề không còn sự kiện và không còn ai theo
+              dõi.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={busy}>
+              Giữ lại
+            </Button>
+            <Button variant="destructive" onClick={remove} disabled={busy}>
+              {busy ? "Đang xoá…" : "Xoá"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 }
 
@@ -318,6 +784,10 @@ function EventsSection() {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
+  const [cancelTarget, setCancelTarget] = useState<AdminEventRow | null>(null);
+  const [rescheduleTarget, setRescheduleTarget] = useState<AdminEventRow | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const { toast } = useToast();
   const state = usePagedApi<AdminEventRow>(
     `/admin/events?page=${page}&limit=20${search ? `&search=${encodeURIComponent(search)}` : ""}${
       status === "all" ? "" : `&status=${status}`
@@ -325,91 +795,152 @@ function EventsSection() {
     reload,
   );
 
+  async function cancelEvent() {
+    if (!cancelTarget) {
+      return;
+    }
+    setCancelling(true);
+    try {
+      await api(`/events/${cancelTarget.id}/cancel`, { method: "POST" });
+      toast({ title: "Đã huỷ sự kiện", variant: "success" });
+      setCancelTarget(null);
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   return (
     <section className="space-y-4">
-      <form
-        className="flex flex-col gap-2 sm:flex-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setPage(1);
-          setSearch(query.trim());
-        }}
-      >
-        <Input
-          type="search"
-          aria-label="Tìm sự kiện"
-          placeholder="Tìm theo tên sự kiện"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Select value={status} onValueChange={(value) => { setStatus(value); setPage(1); }}>
-          <SelectTrigger aria-label="Lọc theo trạng thái" className="sm:w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tất cả trạng thái</SelectItem>
-            <SelectItem value="DRAFT">Nháp</SelectItem>
-            <SelectItem value="PUBLISHED">Đã công bố</SelectItem>
-            <SelectItem value="CANCELLED">Đã huỷ</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button type="submit" variant="secondary" className="shrink-0">
-          Tìm
-        </Button>
-      </form>
+      <div className="border-t border-border pt-3">
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setPage(1);
+            setSearch(query.trim());
+          }}
+        >
+          <Input
+            type="search"
+            aria-label="Tìm sự kiện"
+            placeholder="Tìm theo tên sự kiện"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Select
+            value={status}
+            onValueChange={(value) => {
+              setStatus(value);
+              setPage(1);
+            }}
+          >
+            <SelectTrigger aria-label="Lọc theo trạng thái" className="sm:w-48">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả trạng thái</SelectItem>
+              <SelectItem value="DRAFT">Nháp</SelectItem>
+              <SelectItem value="PUBLISHED">Đã công bố</SelectItem>
+              <SelectItem value="CANCELLED">Đã huỷ</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button type="submit" variant="secondary" className="shrink-0">
+            Tìm
+          </Button>
+        </form>
+      </div>
 
-      {state.status === "loading" ? <Skeleton className="h-24 rounded-card" /> : null}
+      {state.status === "loading" ? <RowsSkeleton /> : null}
       {state.status === "error" ? (
         <ErrorState message={state.message} onRetry={() => setReload((value) => value + 1)} />
       ) : null}
       {state.status === "ready" && state.data.data.length === 0 ? (
-        <EmptyState title="Không có sự kiện" description="Thử từ khoá hoặc trạng thái khác." />
+        <EmptyState
+          icon={<CalendarIcon className="size-5" />}
+          title="Không có sự kiện"
+          description="Thử từ khoá hoặc trạng thái khác."
+        />
       ) : null}
       {state.status === "ready" && state.data.data.length > 0 ? (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border border-y border-border">
           {state.data.data.map((event) => (
             <li key={event.id}>
-              <Card>
-                <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{event.name}</p>
-                    <p className="mt-0.5 text-meta text-muted-foreground">
-                      {event.organizer.name} · {new Date(event.startTime).toLocaleDateString("vi-VN")} ·{" "}
-                      {event.registeredCount} đăng ký
-                    </p>
+              <div className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-3 py-4 sm:grid-cols-[4rem_minmax(0,1fr)_auto] sm:gap-x-5">
+                <div className="flex flex-col">
+                  <span className="text-lg font-semibold leading-tight tabular-nums text-foreground">
+                    {formatDayMonth(event.startTime)}
+                  </span>
+                  <span className="mt-0.5 text-meta tabular-nums text-muted-foreground">
+                    {formatTime(event.startTime)}
+                  </span>
+                </div>
+
+                <div className="min-w-0">
+                  <p className="line-clamp-2 text-sm font-medium text-foreground">
+                    <Link to={`/events/${event.id}`} className="hover:text-primary">
+                      {event.name}
+                    </Link>
+                  </p>
+                  <p className="mt-0.5 truncate text-meta text-muted-foreground">
+                    {event.organizer.name} · {event.registeredCount} đăng ký
+                  </p>
+                  <div className="mt-1.5">
+                    <EventStatusMark status={event.status} />
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant={event.status === "CANCELLED" ? "destructive" : "neutral"}>
-                      {event.status}
-                    </Badge>
-                    <Button asChild variant="secondary">
-                      <Link to={`/events/${event.id}`}>Xem</Link>
+                </div>
+
+                <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-auto sm:justify-end">
+                  <Button asChild variant="secondary" size="sm">
+                    <Link to={`/events/${event.id}`}>Xem</Link>
+                  </Button>
+                  <Button asChild variant="secondary" size="sm">
+                    <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
+                  </Button>
+                  {(event.status === "PUBLISHED" || event.status === "ONGOING") &&
+                  new Date(event.startTime).getTime() > Date.now() ? (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setRescheduleTarget(event)}
+                    >
+                      Dời lịch
                     </Button>
-                    <Button asChild>
-                      <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
+                  ) : null}
+                  {event.status === "CANCELLED" ? null : (
+                    <Button
+                      variant="destructive-ghost"
+                      size="sm"
+                      onClick={() => setCancelTarget(event)}
+                    >
+                      Huỷ
                     </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                  )}
+                </div>
+              </div>
             </li>
           ))}
         </ul>
       ) : null}
 
       {state.status === "ready" && state.data.meta.totalPages > 1 ? (
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
           <Button
             variant="secondary"
+            size="sm"
             disabled={page <= 1}
             onClick={() => setPage((value) => Math.max(1, value - 1))}
           >
             Trước
           </Button>
-          <span>
+          <span className="tabular-nums">
             Trang {state.data.meta.page}/{state.data.meta.totalPages}
           </span>
           <Button
             variant="secondary"
+            size="sm"
             disabled={page >= state.data.meta.totalPages}
             onClick={() => setPage((value) => value + 1)}
           >
@@ -417,6 +948,38 @@ function EventsSection() {
           </Button>
         </div>
       ) : null}
+
+      <RescheduleDialog
+        event={rescheduleTarget}
+        onOpenChange={(open) => !open && setRescheduleTarget(null)}
+        onDone={() => {
+          setRescheduleTarget(null);
+          setReload((value) => value + 1);
+        }}
+      />
+
+      <Dialog
+        open={cancelTarget !== null}
+        onOpenChange={(open) => (open ? null : setCancelTarget(null))}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Huỷ sự kiện?</DialogTitle>
+            <DialogDescription>
+              {cancelTarget?.name} — sự kiện sẽ biến mất khỏi danh sách công khai và không nhận đăng
+              ký nữa. Không hoàn tác được.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setCancelTarget(null)} disabled={cancelling}>
+              Giữ lại
+            </Button>
+            <Button variant="destructive" onClick={cancelEvent} disabled={cancelling}>
+              {cancelling ? "Đang huỷ…" : "Huỷ sự kiện"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -482,127 +1045,133 @@ function UsersSection() {
 
   return (
     <section className="space-y-5">
-      <Card>
-        <CardContent className="space-y-3 p-4">
-          <h2 className="text-sm font-semibold text-foreground">Tạo tài khoản</h2>
-          <div className="grid gap-2 sm:grid-cols-2">
+      <div className="border-t border-border pt-4">
+        <h3 className="text-sm font-semibold text-foreground">Tạo tài khoản</h3>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <Input
+            aria-label="Tên"
+            placeholder="Họ tên"
+            value={form.name}
+            onChange={(event) => setForm({ ...form, name: event.target.value })}
+          />
+          <Input
+            aria-label="Email"
+            type="email"
+            placeholder={school.emailPlaceholder}
+            value={form.email}
+            onChange={(event) => setForm({ ...form, email: event.target.value })}
+          />
+          <Input
+            aria-label="Mật khẩu"
+            type="password"
+            placeholder="Mật khẩu (ít nhất 8 ký tự)"
+            value={form.password}
+            onChange={(event) => setForm({ ...form, password: event.target.value })}
+          />
+          <Select value={form.role} onValueChange={(value) => setForm({ ...form, role: value })}>
+            <SelectTrigger aria-label="Vai trò">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="STUDENT">Sinh viên</SelectItem>
+              <SelectItem value="STAFF">Cán bộ</SelectItem>
+              <SelectItem value="ADMIN">Quản trị</SelectItem>
+            </SelectContent>
+          </Select>
+          {form.role === "STUDENT" ? (
             <Input
-              aria-label="Tên"
-              placeholder="Họ tên"
-              value={form.name}
-              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              aria-label={school.labels.studentId}
+              inputMode="numeric"
+              placeholder={`${school.labels.studentId} (8 số, có thể bỏ trống)`}
+              value={form.studentId}
+              onChange={(event) => setForm({ ...form, studentId: event.target.value })}
             />
-            <Input
-              aria-label="Email"
-              type="email"
-              placeholder={school.emailPlaceholder}
-              value={form.email}
-              onChange={(event) => setForm({ ...form, email: event.target.value })}
-            />
-            <Input
-              aria-label="Mật khẩu"
-              type="password"
-              placeholder="Mật khẩu (ít nhất 8 ký tự)"
-              value={form.password}
-              onChange={(event) => setForm({ ...form, password: event.target.value })}
-            />
-            <Select
-              value={form.role}
-              onValueChange={(value) => setForm({ ...form, role: value })}
-            >
-              <SelectTrigger aria-label="Vai trò">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="STUDENT">Sinh viên</SelectItem>
-                <SelectItem value="STAFF">Cán bộ</SelectItem>
-                <SelectItem value="ADMIN">Quản trị</SelectItem>
-              </SelectContent>
-            </Select>
-            {form.role === "STUDENT" ? (
-              <Input
-                aria-label={school.labels.studentId}
-                inputMode="numeric"
-                placeholder={`${school.labels.studentId} (8 số, có thể bỏ trống)`}
-                value={form.studentId}
-                onChange={(event) => setForm({ ...form, studentId: event.target.value })}
-              />
-            ) : null}
-          </div>
-          <Button onClick={createAccount} disabled={creating}>
-            {creating ? "Đang tạo…" : "Tạo tài khoản"}
-          </Button>
-        </CardContent>
-      </Card>
-
-      <form
-        className="flex flex-col gap-2 sm:flex-row"
-        onSubmit={(event) => {
-          event.preventDefault();
-          setSearch(query.trim());
-        }}
-      >
-        <Input
-          type="search"
-          aria-label="Tìm tài khoản"
-          placeholder="Tìm theo tên hoặc email"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        <Select value={role} onValueChange={setRole}>
-          <SelectTrigger aria-label="Lọc theo vai trò" className="sm:w-44">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tất cả vai trò</SelectItem>
-            <SelectItem value="STUDENT">Sinh viên</SelectItem>
-            <SelectItem value="STAFF">Cán bộ</SelectItem>
-            <SelectItem value="ADMIN">Quản trị</SelectItem>
-          </SelectContent>
-        </Select>
-        <Button type="submit" variant="secondary" className="shrink-0">
-          Tìm
+          ) : null}
+        </div>
+        <Button className="mt-3" onClick={createAccount} disabled={creating}>
+          {creating ? "Đang tạo…" : "Tạo tài khoản"}
         </Button>
-      </form>
+      </div>
 
-      {state.status === "loading" ? <Skeleton className="h-24 rounded-card" /> : null}
+      <div className="border-t border-border pt-3">
+        <form
+          className="flex flex-col gap-2 sm:flex-row"
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSearch(query.trim());
+          }}
+        >
+          <Input
+            type="search"
+            aria-label="Tìm tài khoản"
+            placeholder="Tìm theo tên hoặc email"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <Select value={role} onValueChange={setRole}>
+            <SelectTrigger aria-label="Lọc theo vai trò" className="sm:w-44">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tất cả vai trò</SelectItem>
+              <SelectItem value="STUDENT">Sinh viên</SelectItem>
+              <SelectItem value="STAFF">Cán bộ</SelectItem>
+              <SelectItem value="ADMIN">Quản trị</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button type="submit" variant="secondary" className="shrink-0">
+            Tìm
+          </Button>
+        </form>
+      </div>
+
+      {state.status === "loading" ? <RowsSkeleton /> : null}
       {state.status === "error" ? (
         <ErrorState message={state.message} onRetry={() => setReload((value) => value + 1)} />
       ) : null}
       {state.status === "ready" && state.data.data.length === 0 ? (
-        <EmptyState title="Không có tài khoản" description="Thử từ khoá khác." />
+        <EmptyState
+          icon={<UsersIcon className="size-5" />}
+          title="Không có tài khoản"
+          description="Thử từ khoá khác."
+        />
       ) : null}
       {state.status === "ready" && state.data.data.length > 0 ? (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-border border-y border-border">
           {state.data.data.map((user) => (
-            <li key={user.id}>
-              <Card>
-                <CardContent className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
-                    <p className="mt-0.5 text-meta text-muted-foreground">{user.email}</p>
-                    {user.studentProfile ? (
-                      <p className="text-meta text-muted-foreground">
-                        {school.labels.studentId} {user.studentProfile.studentId}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Select
-                    value={user.role}
-                    onValueChange={(value) => changeRole(user, value)}
-                    disabled={busyId === user.id}
-                  >
-                    <SelectTrigger aria-label={`Vai trò của ${user.name}`} className="sm:w-40">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="STUDENT">Sinh viên</SelectItem>
-                      <SelectItem value="STAFF">Cán bộ</SelectItem>
-                      <SelectItem value="ADMIN">Quản trị</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </CardContent>
-              </Card>
+            <li
+              key={user.id}
+              className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <InitialTile name={user.name} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                  <p className="truncate text-meta text-muted-foreground">{user.email}</p>
+                  {user.studentProfile ? (
+                    <p className="text-meta text-muted-foreground">
+                      {school.labels.studentId} {user.studentProfile.studentId}
+                      {user.studentProfile.className
+                        ? ` · ${user.studentProfile.className}`
+                        : ""}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+              <Select
+                value={user.role}
+                onValueChange={(value) => changeRole(user, value)}
+                disabled={busyId === user.id}
+              >
+                <SelectTrigger aria-label={`Vai trò của ${user.name}`} className="sm:w-40">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="STUDENT">Sinh viên</SelectItem>
+                  <SelectItem value="STAFF">Cán bộ</SelectItem>
+                  <SelectItem value="ADMIN">Quản trị</SelectItem>
+                </SelectContent>
+              </Select>
             </li>
           ))}
         </ul>

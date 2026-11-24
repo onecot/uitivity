@@ -6,6 +6,7 @@ import {
   getEvent,
   listEvents,
   publishEvent,
+  rescheduleEvent,
   updateEvent,
   type EventActor,
 } from "../services/event.service.ts";
@@ -13,6 +14,7 @@ import { buildPaginationMeta } from "../validators/pagination.ts";
 import type {
   EventCreateInput,
   EventIdParams,
+  EventRescheduleInput,
   EventUpdateInput,
   ListEventsQuery,
 } from "../validators/event.ts";
@@ -68,4 +70,14 @@ export const cancelEventHandler: RequestHandler = async (req, res) => {
   const { id } = req.params as unknown as EventIdParams;
   const data = await cancelEvent(id, actorFrom(req));
   res.status(200).json({ data });
+};
+
+/** POST /api/v1/events/:id/reschedule */
+export const rescheduleEventHandler: RequestHandler = async (req, res) => {
+  const event = await rescheduleEvent(
+    Number(req.params.id),
+    req.body as EventRescheduleInput,
+    actorFrom(req),
+  );
+  res.json({ data: event });
 };

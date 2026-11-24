@@ -48,10 +48,23 @@ function describeTarget(rawUrl: string | undefined): string {
 // Static demo data
 // ---------------------------------------------------------------------------
 
+// Official names from uit.edu.vn (Khoa - Bộ môn menu, checked 2026-11-24).
 const departments = [
-  { id: 1, name: "Khoa Khoa học Máy tính" },
-  { id: 2, name: "Khoa Hệ thống Thông tin" },
-  { id: 3, name: "Khoa Mạng máy tính & Truyền thông" },
+  { id: 1, name: "Khoa Khoa học Máy tính", logoUrl: "/khoa/khmt.png" },
+  { id: 2, name: "Khoa Hệ thống Thông tin", logoUrl: "/khoa/httt.png" },
+  { id: 3, name: "Khoa Mạng máy tính và Truyền thông", logoUrl: "/khoa/mmtt.png" },
+  { id: 4, name: "Khoa Công nghệ Phần mềm", logoUrl: "/khoa/cnpm.png" },
+  { id: 5, name: "Khoa Kỹ thuật Máy tính", logoUrl: "/khoa/ktmt.png" },
+  { id: 6, name: "Khoa Khoa học và Kỹ thuật Thông tin", logoUrl: "/khoa/khkttt.jpg" },
+  // Administrative offices (Phòng/Ban/Văn phòng) that also run UIT events.
+  { id: 7, name: "Phòng Đào tạo Đại học" },
+  { id: 8, name: "Phòng Công tác Sinh viên" },
+  { id: 9, name: "Phòng Kế hoạch Tài chính" },
+  { id: 10, name: "Văn phòng Các chương trình Đặc biệt (OEP)" },
+  { id: 11, name: "Phòng Khoa học Công nghệ, Đối ngoại và Sau đại học" },
+  { id: 12, name: "Phòng Truyền thông và Tư vấn tuyển sinh" },
+  { id: 13, name: "Văn phòng Đảng - Đoàn thể" },
+  { id: 14, name: "Phòng Tổ chức - Hành chính" },
 ];
 
 const demoUsers = [
@@ -124,14 +137,34 @@ const fixtures = Array.from({ length: 50 }, (_, index) => {
   };
 });
 
-const classNames = ["KTMT2022", "KTPM2022", "ATTT2022"] as const;
+// Programme code in the MSSV -> class name. 52/56 are read as KTPM/KHMT; adjust
+// this one map if UIT uses a different code for a cohort.
+const classNameByPrefix: Record<string, string> = {
+  "2552": "KTPM2025",
+  "2556": "KHMT2025",
+  "2652": "KTPM2026",
+  "2656": "KHMT2026",
+};
+
+const studentIdPrefixes = ["2552", "2556", "2652", "2656"] as const;
+
+// Deterministic MSSV: round-robin prefix + 4-digit suffix; 7919 is coprime with 10_000, so suffixes never repeat.
+const mssvFor = (index: number): string =>
+  `${studentIdPrefixes[index % studentIdPrefixes.length]}${String((index * 7919 + 1234) % 10_000).padStart(4, "0")}`;
+
+function profileFor(index: number) {
+  const studentId = mssvFor(index);
+  return {
+    studentId,
+    className: classNameByPrefix[studentId.slice(0, 4)] ?? "KTPM2025",
+  };
+}
 
 const studentProfiles = [
-  { userId: 1, studentId: "22520001", className: "KTMT2022", departmentId: 1 },
+  { userId: 1, ...profileFor(0), departmentId: 1 },
   ...fixtures.map((user, index) => ({
     userId: user.id,
-    studentId: String(22_520_002 + index),
-    className: classNames[index % classNames.length] ?? "KTMT2022",
+    ...profileFor(index + 1),
     departmentId: null,
   })),
 ];
@@ -139,13 +172,15 @@ const studentProfiles = [
 const studentIdByUserId = new Map(studentProfiles.map((profile) => [profile.userId, profile.studentId]));
 const userIdByStudentId = new Map(studentProfiles.map((profile) => [profile.studentId, profile.userId]));
 
+// Real clubs from the UIT directory (uit.edu.vn/bai-viet/gioi-thieu-cac-cau-lac-bo-doi-nhom-cua-uit)
+// plus the W1 security club announcement; descriptions are shortened official copy.
 const clubSeeds = [
-  { id: 1, name: "CLB Lập trình UIT", status: "APPROVED" as const, description: "Sân chơi học thuật về lập trình và phát triển phần mềm." },
-  { id: 2, name: "CLB AI & Data Science", status: "APPROVED" as const, description: "Nghiên cứu trí tuệ nhân tạo, học máy và phân tích dữ liệu." },
-  { id: 3, name: "CLB An toàn thông tin", status: "APPROVED" as const, description: "CTF, bảo mật ứng dụng và an ninh mạng." },
-  { id: 4, name: "CLB Tiếng Anh UIT", status: "APPROVED" as const, description: "Rèn luyện tiếng Anh học thuật và giao tiếp." },
-  { id: 5, name: "CLB Truyền thông & Sự kiện", status: "APPROVED" as const, description: "Tổ chức sự kiện và truyền thông cho các hoạt động UIT." },
-  { id: 6, name: "CLB Robotics", status: "PENDING" as const, description: "Chế tạo robot và tham gia các cuộc thi kỹ thuật." },
+  { id: 1, name: "CLB Lập trình Web – WebDev Studios", logoUrl: "/webdev.png", status: "APPROVED" as const, description: "Câu lạc bộ học thuật trực thuộc Hội Sinh viên UIT, thành lập cuối năm 2018: training lập trình Web, làm dự án thật và tổ chức cuộc thi WebDev Adventure." },
+  { id: 2, name: "CS-UIT AI Club", logoUrl: "/ai-club.png", status: "APPROVED" as const, description: "Câu lạc bộ Trí tuệ Nhân tạo trực thuộc Khoa Khoa học Máy tính, sinh hoạt về học máy, thị giác máy tính và NLP; từng vô địch Hội thi Trí tuệ Nhân tạo TP.HCM và NVIDIA AI Challenge." },
+  { id: 3, name: "CLB An toàn thông tin UIT (W1 – UIT InSecLab)", logoUrl: "https://inseclab.uit.edu.vn/upload/2026/07/UITIS2-logo-512-512-1.png", status: "APPROVED" as const, description: "Câu lạc bộ an toàn thông tin của UIT, luyện CTF và nghiên cứu chuyên sâu Pwnable, Reverse Engineering; đội thi đấu dưới tên Wanna.W1n." },
+  { id: 4, name: "UIT Open English Club (OEC)", logoUrl: "/open_english_club.jpeg", status: "APPROVED" as const, description: "Câu lạc bộ học thuật tiếng Anh của UIT với talkshow All Ears, chuỗi WordsByDay và các chương trình luyện nói, thi học thuật." },
+  { id: 5, name: "UIT Media", logoUrl: "/uit_media.jpg", status: "APPROVED" as const, description: "Câu lạc bộ truyền thông của trường (thành lập 20/4/2024), phụ trách nhiếp ảnh, làm phim, thiết kế và truyền thông cho các sự kiện lớn của UIT." },
+  { id: 6, name: "CLB Sách và Hành động UIT (BAIT)", logoUrl: "/clb_sach_va_hanh_dong.jpg", status: "PENDING" as const, description: "Câu lạc bộ lan toả văn hoá đọc gắn với thể thao; tổ chức Hội sách thường niên, giải chạy ảo và các buổi chia sẻ sách." },
 ];
 
 /** 51 students: the demo account plus the 50 fixtures. */
@@ -218,21 +253,66 @@ type EventSeed = {
 };
 
 const eventSeeds: EventSeed[] = [
-  { id: 1, name: "Workshop Git & GitHub", organizerId: 1, status: "PUBLISHED", offset: 5, capacity: 100, points: 5, location: "Phòng B1.02" },
-  { id: 2, name: "Talkshow: AI trong học tập", organizerId: 2, status: "PUBLISHED", offset: 12, capacity: 200, points: 4, location: "Hội trường A" },
-  { id: 3, name: "Cuộc thi Codeathon 2026", organizerId: 1, status: "PUBLISHED", offset: 20, capacity: 30, points: 8, location: "Phòng máy 3" },
-  { id: 4, name: "Ngày hội CLB UIT", organizerId: 7, status: "ENDED", offset: -2, capacity: 500, points: 6, location: "Sân trường" },
-  { id: 5, name: "Seminar: An toàn thông tin", organizerId: 3, status: "PUBLISHED", offset: 34, capacity: 1, points: 4, location: "Phòng C2.01" },
-  { id: 6, name: "Lớp học Python cơ bản", organizerId: 1, status: "DRAFT", offset: 40, capacity: 40, points: 2, location: "Phòng B2.04" },
-  { id: 7, name: "Gala Kết nối UIT", organizerId: 5, status: "PUBLISHED", offset: 50, capacity: 300, points: 10, location: "Hội trường B" },
+  { id: 1, name: "Workshop Git & GitHub", organizerId: 1, status: "PUBLISHED", offset: 5, capacity: 100, points: 5, location: "Phòng B116" },
+  { id: 2, name: "Talkshow: AI trong học tập", organizerId: 2, status: "PUBLISHED", offset: 12, capacity: 200, points: 4, location: "Hội trường E" },
+  { id: 3, name: "Workshop Kiểm thử phần mềm", organizerId: 1, status: "PUBLISHED", offset: 20, capacity: 30, points: 8, location: "Phòng E8.3" },
+  { id: 4, name: "Ngày hội CLB UIT", organizerId: 7, status: "ENDED", offset: -2, capacity: 500, points: 6, location: "Sảnh tầng 1 tòa nhà A" },
+  { id: 5, name: "Seminar: An toàn thông tin", organizerId: 3, status: "PUBLISHED", offset: 34, capacity: 1, points: 4, location: "Phòng C106" },
+  { id: 6, name: "Lớp học Python cơ bản", organizerId: 1, status: "DRAFT", offset: 40, capacity: 40, points: 2, location: "Phòng A104" },
+  { id: 7, name: "Gala Kết nối UIT", organizerId: 5, status: "PUBLISHED", offset: 50, capacity: 300, points: 10, location: "Hội trường E12" },
   { id: 8, name: "Hội thảo Khoa học sinh viên", organizerId: 7, status: "ENDED", offset: -19, capacity: 150, points: 6, location: "Hội trường A" },
-  { id: 9, name: "CTF Nội bộ UIT", organizerId: 3, status: "PUBLISHED", offset: 8, capacity: 60, points: 7, location: "Phòng máy 1" },
-  { id: 10, name: "Chia sẻ du học & thực tập", organizerId: 4, status: "PUBLISHED", offset: 15, capacity: 80, points: 3, location: "Phòng B1.05" },
-  { id: 11, name: "Workshop UI/UX cơ bản", organizerId: 5, status: "PUBLISHED", offset: 18, capacity: 50, points: 4, location: "Phòng C1.03" },
-  { id: 12, name: "Hackathon AI mùa 1", organizerId: 2, status: "PUBLISHED", offset: 26, capacity: 40, points: 8, location: "Phòng máy 2" },
-  { id: 13, name: "Workshop Kỹ năng thuyết trình", organizerId: 1, status: "CANCELLED", offset: 7, capacity: 100, points: 5, location: "Phòng B1.02" },
-  { id: 14, name: "Robotics Demo Day", organizerId: 6, status: "DRAFT", offset: 30, capacity: 70, points: 5, location: "Xưởng cơ khí" },
+  { id: 9, name: "Seminar: Bảo mật ứng dụng web", organizerId: 3, status: "PUBLISHED", offset: 8, capacity: 60, points: 7, location: "Phòng B508" },
+  { id: 10, name: "Chia sẻ du học & thực tập", organizerId: 4, status: "PUBLISHED", offset: 15, capacity: 80, points: 3, location: "Phòng A106" },
+  { id: 11, name: "Workshop UI/UX cơ bản", organizerId: 5, status: "PUBLISHED", offset: 18, capacity: 50, points: 4, location: "Phòng D105" },
+  { id: 12, name: "Workshop Xây dựng mô hình AI", organizerId: 2, status: "PUBLISHED", offset: 26, capacity: 40, points: 8, location: "Phòng E4.1" },
+  { id: 13, name: "Workshop Kỹ năng thuyết trình", organizerId: 1, status: "CANCELLED", offset: 7, capacity: 100, points: 5, location: "Phòng E1.1" },
+  { id: 14, name: "Workshop: Kỹ năng đọc sách hiệu quả", organizerId: 6, status: "DRAFT", offset: 30, capacity: 70, points: 5, location: "Phòng A104" },
 ];
+
+/**
+ * Curated topics. Eight is enough to filter a semester of seminars, and the
+ * admin console owns this list.
+ */
+const tagSeeds = [
+  { id: 1, name: "AI & Dữ liệu", slug: "ai-data", sortOrder: 1 },
+  { id: 2, name: "Bảo mật", slug: "security", sortOrder: 2 },
+  { id: 3, name: "Lập trình & Kỹ thuật phần mềm", slug: "software", sortOrder: 3 },
+  { id: 4, name: "Kỹ năng mềm", slug: "soft-skills", sortOrder: 4 },
+  { id: 5, name: "Khởi nghiệp", slug: "startup", sortOrder: 5 },
+  { id: 6, name: "Nghề nghiệp & Thực tập", slug: "career", sortOrder: 6 },
+  { id: 7, name: "Nghiên cứu & Học thuật", slug: "research", sortOrder: 7 },
+  { id: 8, name: "Sức khỏe tinh thần", slug: "wellbeing", sortOrder: 8 },
+];
+
+/** event id -> tag ids, at most three per event. */
+const eventTagSeeds: { eventId: number; tagIds: number[] }[] = [
+  { eventId: 1, tagIds: [3] },
+  { eventId: 2, tagIds: [1, 7] },
+  { eventId: 3, tagIds: [3] },
+  { eventId: 4, tagIds: [4] },
+  { eventId: 5, tagIds: [2] },
+  { eventId: 6, tagIds: [3] },
+  { eventId: 7, tagIds: [4] },
+  { eventId: 8, tagIds: [7] },
+  { eventId: 9, tagIds: [2, 3] },
+  { eventId: 10, tagIds: [6] },
+  { eventId: 11, tagIds: [3, 4] },
+  { eventId: 12, tagIds: [1] },
+  { eventId: 13, tagIds: [4] },
+  { eventId: 14, tagIds: [3] },
+];
+
+const eventTags = eventTagSeeds.flatMap((entry) =>
+  entry.tagIds.map((tagId) => ({ eventId: entry.eventId, tagId })),
+);
+
+/** The demo student follows two topics and one club, so the bell has content. */
+const userTagSeeds = [
+  { userId: 1, tagId: 1 },
+  { userId: 1, tagId: 6 },
+];
+
+const followedUnitSeeds = [{ userId: 1, clubId: 2 }];
 
 const events = eventSeeds.map((event) => {
   const startTime = day(event.offset);
@@ -370,6 +450,9 @@ async function main(): Promise<void> {
     async (tx) => {
       await tx.trainingPointLog.deleteMany();
       await tx.registration.deleteMany();
+      await tx.followedUnit.deleteMany();
+      await tx.userTag.deleteMany();
+      await tx.tag.deleteMany();
       await tx.event.deleteMany();
       await tx.organizer.deleteMany();
       await tx.clubMember.deleteMany();
@@ -388,7 +471,11 @@ async function main(): Promise<void> {
       await tx.club.createMany({ data: clubSeeds });
       await tx.clubMember.createMany({ data: memberships });
       await tx.organizer.createMany({ data: organizers });
+      await tx.tag.createMany({ data: tagSeeds });
       await tx.event.createMany({ data: events });
+      await tx.eventTag.createMany({ data: eventTags });
+      await tx.userTag.createMany({ data: userTagSeeds });
+      await tx.followedUnit.createMany({ data: followedUnitSeeds });
       await tx.registration.createMany({ data: registrations });
       await tx.trainingPointLog.createMany({ data: trainingPointLogs });
 
@@ -403,6 +490,8 @@ async function main(): Promise<void> {
         events: await tx.event.count(),
         registrations: await tx.registration.count(),
         training_point_logs: await tx.trainingPointLog.count(),
+        tags: await tx.tag.count(),
+        event_tags: await tx.eventTag.count(),
       };
 
       assertInvariant(summary.users === 53, `expected 53 users, got ${summary.users}`);
@@ -416,6 +505,7 @@ async function main(): Promise<void> {
       );
       assertInvariant(summary.clubs === 6, `expected 6 clubs, got ${summary.clubs}`);
       assertInvariant(summary.events === 14, `expected 14 events, got ${summary.events}`);
+      assertInvariant(summary.tags === 8, `expected 8 tags, got ${summary.tags}`);
       assertInvariant(summary.department_staff === 1, "expected exactly one department_staff row");
 
       const profiles = await tx.studentProfile.findMany({ select: { studentId: true } });
