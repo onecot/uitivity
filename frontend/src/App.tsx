@@ -30,6 +30,10 @@ const TopicsPage = lazy(() => import("@/pages/topics-page.tsx"));
 const NotificationSettingsPage = lazy(
   () => import("@/pages/notification-settings-page.tsx"),
 );
+// Prototypes are dev-only: the module is not even imported in a prod build.
+const LabRoutes = import.meta.env.DEV
+  ? lazy(() => import("@/pages/labs/lab-routes.tsx"))
+  : null;
 
 export default function App() {
   return (
@@ -37,6 +41,8 @@ export default function App() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+
+          {LabRoutes ? <Route path="lab/*" element={<LabRoutes />} /> : null}
 
           <Route element={<AppLayout />}>
             <Route path="events" element={<EventsPage />} />
