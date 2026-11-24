@@ -1,12 +1,13 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { Logo } from "@/components/common/logo.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
-import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { CalendarIcon, TagIcon, UsersIcon } from "@/components/icons.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
+import LineSidebar from "@/components/reactbits/LineSidebar/LineSidebar.tsx";
+import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -29,6 +30,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { api } from "@/lib/api.ts";
 import { school } from "@/config/school.ts";
+import { useControlTheme } from "@/lib/use-control-theme.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDate, formatDayMonth, formatTime } from "@/lib/format.ts";
@@ -212,6 +214,8 @@ function FilterButton({
 export default function AdminPage() {
   useDocumentTitle("Quản trị");
   const location = useLocation();
+  const navigate = useNavigate();
+  const theme = useControlTheme();
   const section = SECTIONS.find((item) => location.pathname.startsWith(item.path));
 
   if (!section) {
@@ -219,6 +223,7 @@ export default function AdminPage() {
   }
 
   const active = section.path;
+  const activeIndex = SECTIONS.findIndex((item) => item.path === active);
 
   return (
     <div className="space-y-6">
@@ -233,8 +238,9 @@ export default function AdminPage() {
           <p className="mb-2 hidden text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground lg:block">
             Mục quản trị
           </p>
-          <nav aria-label="Mục quản trị" className="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-            <ul className="flex min-w-max gap-1 lg:min-w-0 lg:flex-col lg:gap-0.5">
+
+          <nav aria-label="Mục quản trị" className="-mx-4 overflow-x-auto px-4 lg:hidden">
+            <ul className="flex min-w-max gap-1">
               {SECTIONS.map((item, index) => {
                 const current = active === item.path;
                 return (
@@ -243,10 +249,10 @@ export default function AdminPage() {
                       to={item.path}
                       aria-current={current ? "page" : undefined}
                       className={cn(
-                        "flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm font-medium transition-colors lg:py-2.5",
+                        "flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm font-medium transition-colors",
                         current
-                          ? "border-primary bg-primary-soft text-primary lg:border-transparent"
-                          : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground lg:border-transparent lg:bg-transparent lg:hover:bg-muted",
+                          ? "border-primary bg-primary-soft text-primary"
+                          : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
                       )}
                     >
                       <span className="text-caption tabular-nums text-muted-foreground">
@@ -258,6 +264,69 @@ export default function AdminPage() {
                 );
               })}
             </ul>
+          </nav>
+
+          {/*
+            LineSidebar items are pointer-only <li>s. The real link list stays in
+            the DOM for keyboard and screen readers and shows itself on focus.
+          */}
+          <nav aria-label="Mục quản trị" className="hidden lg:block">
+            <ul className="sr-only focus-within:not-sr-only focus-within:mb-2">
+              {SECTIONS.map((item) => (
+                <li key={item.path}>
+                  <Link
+                    to={item.path}
+                    aria-current={active === item.path ? "page" : undefined}
+                    className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="group relative">
+              <div aria-hidden="true" className="overflow-hidden group-focus-within:invisible">
+              <LineSidebar
+                key={active}
+                items={SECTIONS.map((item) => item.label)}
+                defaultActive={activeIndex}
+                onItemClick={(index) => navigate(SECTIONS[index].path)}
+                accentColor={theme.primary}
+                textColor={theme.muted}
+                markerColor={theme.border}
+                markerLength={20}
+                itemGap={18}
+                maxShift={6}
+                proximityRadius={70}
+                fontSize={0.9375}
+                className="w-full"
+              />
+              </div>
+
+              {/* LineSidebar is pointer-only; this focusable list gives keyboard
+                  and screen-reader users a real link for every section. */}
+              <ul className="sr-only focus-within:not-sr-only focus-within:absolute focus-within:inset-x-0 focus-within:top-0 focus-within:z-20 focus-within:space-y-1 focus-within:rounded-card focus-within:border focus-within:border-border focus-within:bg-card focus-within:p-3">
+                {SECTIONS.map((item, index) => (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      aria-current={active === item.path ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-medium",
+                        active === item.path
+                          ? "bg-primary-soft text-primary"
+                          : "text-foreground hover:bg-muted",
+                      )}
+                    >
+                      <span className="text-caption tabular-nums text-muted-foreground">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </nav>
         </div>
 
@@ -804,7 +873,7 @@ function EventsSection() {
                     {event.listingType === "LISTED" ? " · bài đăng gốc" : ""}
                   </p>
                   <div className="mt-1.5">
-                    <EventStatusBadge status={event.status} />
+                    <EventStatusMark status={event.status} />
                   </div>
                 </div>
 

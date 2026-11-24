@@ -3,7 +3,6 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
-import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
 import { CalendarIcon, MapPinIcon, ScanIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
@@ -18,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { api } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
@@ -106,7 +106,7 @@ function EventRow({
 
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
-          <EventStatusBadge status={event.status} />
+          <EventStatusMark status={event.status} />
           <Badge variant="outline" className="max-w-48 truncate">
             {event.organizer.name}
           </Badge>
