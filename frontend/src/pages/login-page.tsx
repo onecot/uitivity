@@ -70,7 +70,7 @@ export default function LoginPage() {
         </>
       }
     >
-      <section className="p-6 sm:p-8">
+      <section>
           <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
             Đăng nhập
           </p>

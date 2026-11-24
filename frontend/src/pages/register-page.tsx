@@ -93,7 +93,7 @@ export default function RegisterPage() {
         </>
       }
     >
-      <section className="p-6 sm:p-8">
+      <section>
           <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
             Tạo tài khoản
           </p>

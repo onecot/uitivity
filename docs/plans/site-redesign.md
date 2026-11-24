@@ -276,3 +276,11 @@ column. The shell no longer needs negative margins.
 Admin, manage, scan, event detail and forms stay plain: dense tables and inputs
 do not need movement behind them. `DotField` exists on ReactBits but is a second
 WebGL shader; it is not vendored until a screen needs that lens effect.
+
+### Auth card back to plain (2026-11-24)
+
+The glass panel was removed after review: the auth field is lighter (glyph
+opacity 0.10–0.16, glow 0.12–0.22, a 75–95% background wash), the copy and the
+form start near the top instead of being vertically centred, and the form sits
+in the standard `bg-card` + hairline card. `ui/glass-panel` and the vendored
+`GlassSurface` are deleted accordingly.

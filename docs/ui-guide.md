@@ -56,8 +56,8 @@ How to change things:
 - **React Bits** – vendored TS-TW copies live in `frontend/src/components/reactbits/`.
   `GradientASCII` is the landing hero, the auth page and the 404 backdrop,
   `DotGrid` the page texture behind the browse screens, `StarBorder` the
-  primary CTA, `GlassSurface` the auth form panel (behind `ui/glass-panel`),
-  `LineSidebar` the admin rail, `TearTicket` the upcoming ticket, `StatusMark`
+  primary CTA, `LineSidebar` the admin rail, `TearTicket` the upcoming ticket,
+  `StatusMark`
   event/registration states, `SwipeToast` toasts,
   `LatticeLoader` the boot screen, `CountUp` numbers, and the Micro controls
   (`RubberSegment`, `GlideSelect`, `SpringCheck`, `SquishSwitch`, `JellyRadio`,
