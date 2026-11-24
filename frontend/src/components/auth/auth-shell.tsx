@@ -18,15 +18,15 @@ export function AuthShell({ aside, children }: { aside: ReactNode; children: Rea
           lightMode={!dark}
           colors={dark ? ["#6f9bff", "#a78bfa", "#47cd89"] : ["#155eef", "#7c3aed", "#47cd89"]}
           shape="horizon"
-          cellSize={18}
-          glyphOpacity={dark ? 0.16 : 0.1}
-          glow={dark ? 0.22 : 0.12}
-          gradientOpacity={dark ? 0.16 : 0.1}
+          cellSize={16}
+          glyphOpacity={dark ? 0.26 : 0.22}
+          glow={dark ? 0.4 : 0.3}
+          gradientOpacity={dark ? 0.26 : 0.24}
           speed={0.2}
           mouseInteraction
           intro
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/90 via-background/75 to-background/95" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/55 to-background/85" />
       </div>
 
       <div className="relative mx-auto grid w-full max-w-5xl gap-10 pt-10 pb-16 sm:px-6 lg:grid-cols-[1fr_minmax(392px,430px)] lg:items-start lg:gap-16 lg:pt-16">
