@@ -193,3 +193,19 @@ Sizes: the six vendored files are 79.6 KB of source. `motion` is 1.1 MB
 unpacked; `@hugeicons/core-free-icons` is a 148 MB icon package on disk but the
 components import named icons only (`ArrowDown01Icon`, `Tick02Icon`), so the
 bundled cost is a few KB and will be measured when Phase 1 lands in real pages.
+
+### SpringCheck vs SquishSwitch (clarified)
+
+- **SpringCheck** is a *checkbox row*: spring-filled box, drawn tick and a
+  strike-through label. It means "this item is done", so it fits task lists and
+  multi-select where crossing out reads correctly. Set `strike="none"` when the
+  row is a preference, not a completion.
+- **SquishSwitch** is an *on/off switch*: the thumb stretches with speed and
+  squashes at the end. Use it for settings that apply immediately (turn a
+  notification type on or off). It announces as `switch`, not `checkbox`.
+
+Decision: notification and admin settings use **SquishSwitch**; SpringCheck is
+reserved for checklist-style rows, or for topic multi-select with
+`strike="none"`. The lab page previously passed the border colour as the label
+colour (invisible label) and stacked two inline-flex controls on one line; both
+are fixed.

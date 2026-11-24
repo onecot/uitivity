@@ -100,13 +100,13 @@ export default function UiLabPage() {
         <section className="rounded-card border border-border bg-card p-5">
           <h2 className="text-sm font-semibold">SpringCheck + SquishSwitch</h2>
           <p className="mt-1 text-meta text-muted-foreground">Space để đổi, focus ring hiện rõ.</p>
-          <div className="mt-4 space-y-3">
+          <div className="mt-4 flex flex-col items-start gap-3">
             <SpringCheck
               ariaLabel="Sự kiện mới"
               label="Sự kiện mới từ chủ đề, câu lạc bộ hoặc khoa tôi theo dõi"
               checked={newEvents}
               onChange={setNewEvents}
-              color={p.border}
+              color={p.ink}
               fillColor={p.primary}
               checkColor={p.surface}
               fontSize={14}
