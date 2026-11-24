@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   AwardIcon,
   CalendarIcon,
@@ -24,6 +24,7 @@ import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { NotificationBell } from "@/components/layout/notification-bell.tsx";
 import { ThemeToggle } from "@/components/layout/theme-toggle.tsx";
+import { PillNavMenu } from "@/components/ui/pill-nav.tsx";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { cn } from "@/lib/utils.ts";
 
@@ -103,6 +104,12 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
   const authenticated = status === "authenticated";
   const isAdmin = user?.role === "ADMIN";
   const items = visibleItems(authenticated, canManage, isAdmin);
+  const { pathname } = useLocation();
+  // NavLink also lit up nested routes; PillNav compares hrefs exactly.
+  const activeHref =
+    items.find((item) =>
+      item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`),
+    )?.to ?? pathname;
   const [accountOpen, setAccountOpen] = useState(false);
 
   return (
@@ -120,33 +127,38 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           </span>
         </Link>
 
-        <nav
-          aria-label="Điều hướng chính"
-          className={cn(
-            "items-center gap-1",
-            showMobileNav
-              ? "order-3 flex w-full flex-nowrap overflow-x-auto border-t border-border pt-2 md:order-none md:w-auto md:border-0 md:pt-0"
-              : "hidden md:flex",
-          )}
-        >
-          {items.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                cn(
-                  "flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-control px-3 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-primary-soft text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                )
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
-        </nav>
+        {showMobileNav ? (
+          <nav
+            aria-label="Điều hướng chính"
+            className="order-3 flex w-full flex-nowrap overflow-x-auto border-t border-border pt-2 md:hidden"
+          >
+            {items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    "flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-control px-3 text-sm font-medium transition-colors",
+                    isActive
+                      ? "bg-primary-soft text-primary"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        ) : null}
+
+        <div className="hidden md:block">
+          <PillNavMenu
+            items={items.map(({ to, label }) => ({ label, href: to }))}
+            activeHref={activeHref}
+            ariaLabel="Điều hướng chính"
+          />
+        </div>
 
         <div className="flex items-center gap-2">
           <ThemeToggle />

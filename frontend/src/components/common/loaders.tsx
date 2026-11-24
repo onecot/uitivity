@@ -1,11 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { Lattice } from "@/components/ui/lattice.tsx";
 
-/** Full-page spinner used while the session is being restored. */
+/** Full-page loader used while the session is being restored. */
 export function PageLoader({ label = "Đang tải…" }: { label?: string }) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3" role="status">
-      <span className="size-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
-      <p className="text-sm text-muted-foreground">{label}</p>
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+      <Lattice label={label} />
     </div>
   );
 }
