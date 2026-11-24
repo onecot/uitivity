@@ -54,9 +54,9 @@ How to change things:
 - **New size** – add `--text-<name>` and use `text-<name>`. Do not write
   `text-[13px]` in a component.
 - **React Bits** – vendored TS-TW copies live in `frontend/src/components/reactbits/`.
-  `GradientASCII` is the landing hero, `StarBorder` the primary CTA, `BorderGlow`
-  frames dialogs, `LineSidebar` the admin rail, `TearTicket` the
-  upcoming ticket, `StatusMark` event/registration states, `SwipeToast` toasts,
+  `GradientASCII` is the landing hero, `StarBorder` the primary CTA,
+  `LineSidebar` the admin rail, `TearTicket` the upcoming ticket, `StatusMark`
+  event/registration states, `SwipeToast` toasts,
   `LatticeLoader` the boot screen, `CountUp` numbers, and the Micro controls
   (`RubberSegment`, `GlideSelect`, `SpringCheck`, `SquishSwitch`, `JellyRadio`,
   `WarmTooltip`) sit behind wrappers in `components/ui` that own the palette and

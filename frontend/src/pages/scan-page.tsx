@@ -328,18 +328,15 @@ export default function ScanPage() {
         </div>
       ) : (
         <>
-          <section
-            aria-label="Camera quét mã QR"
-            className="overflow-hidden rounded-card border border-border bg-card"
-          >
+          <section aria-label="Camera quét mã QR" className="space-y-3">
             {!secureContext ? (
-              <div className="border-b border-border bg-warning-soft px-4 py-3 text-meta text-warning">
+              <div className="border-l-2 border-warning/50 bg-warning-soft px-3 py-2 text-meta text-warning">
                 Camera chỉ hoạt động trên <strong>HTTPS</strong> hoặc <strong>localhost</strong>.
                 Trang này đang mở bằng địa chỉ không bảo mật, hãy dùng ô nhập mã bên dưới.
               </div>
             ) : null}
 
-            <div className="relative min-h-72 overflow-hidden bg-qr-ink">
+            <div className="relative min-h-72 overflow-hidden rounded-card bg-qr-ink ring-1 ring-border">
               <span className="absolute left-3 top-3 z-20 inline-flex items-center gap-2 rounded-full bg-qr-ink/70 px-3 py-1.5 text-caption font-medium text-qr-paper ring-1 ring-qr-paper/15 backdrop-blur">
                 <span className={cn("size-1.5 rounded-full", chip.dot)} aria-hidden="true" />
                 {chip.label}
@@ -373,8 +370,24 @@ export default function ScanPage() {
                     </>
                   ) : (
                     <>
-                      <span className="flex size-20 items-center justify-center rounded-control border border-dashed border-qr-paper/25">
-                        <ScanIcon className="size-9 text-qr-paper/60" />
+                      <span className="relative flex size-20 items-center justify-center">
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-0 size-6 rounded-tl-md border-l-2 border-t-2 border-qr-paper/50"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute right-0 top-0 size-6 rounded-tr-md border-r-2 border-t-2 border-qr-paper/50"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute bottom-0 left-0 size-6 rounded-bl-md border-b-2 border-l-2 border-qr-paper/50"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute bottom-0 right-0 size-6 rounded-br-md border-b-2 border-r-2 border-qr-paper/50"
+                        />
+                        <ScanIcon className="size-8 text-qr-paper/60" />
                       </span>
                       <p className="max-w-xs text-meta text-qr-paper/80">
                         Đưa mã QR vào khung hình. Camera sau được ưu tiên.
@@ -402,7 +415,7 @@ export default function ScanPage() {
               ) : null}
             </div>
 
-            <p className="border-t border-border px-4 py-3 text-meta text-muted-foreground">
+            <p className="text-meta text-muted-foreground">
               {cameraStatus === "running"
                 ? "Giữ mã QR trong khung. Hệ thống tự gửi khi đọc được."
                 : "Camera chỉ đọc mã, không lưu hình ảnh. Bạn cũng có thể nhập mã bằng tay bên dưới."}

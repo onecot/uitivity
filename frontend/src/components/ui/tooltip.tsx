@@ -10,6 +10,12 @@ export function Tooltip(props: TooltipProps) {
   const theme = useControlTheme();
 
   return (
-    <WarmTooltip surfaceColor={theme.surface} inkColor={theme.ink} radius={8} {...props} />
+    <WarmTooltip
+      surfaceColor={theme.surface}
+      inkColor={theme.ink}
+      radius={8}
+      className="border border-border shadow-md"
+      {...props}
+    />
   );
 }

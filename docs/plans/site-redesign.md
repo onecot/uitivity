@@ -181,3 +181,24 @@ Rules now shared by every page and component:
 - **Club page**: the header keeps the tinted panel; "Tham gia" is an open
   section with a rule, not a glow box.
 - **Admin**: rail + open content; status filters use the underline tabs.
+
+## Admin tables, floating surfaces, camera, headings (2026-11-24, sixth pass)
+
+- **Admin**: every "add" form is an open block under a small label instead of a
+  tinted box. The topic table reads as text (name, `/slug · n sự kiện`, Sửa,
+  Xoá) and only becomes an input while a row is being edited, with Lưu/Huỷ.
+  Lists stay hairline-separated with the name left and the action right.
+- **Dialog**: one floating surface — `bg-card`, `border`, `rounded-card`,
+  `shadow-xl`; the rainbow `BorderGlow` frame is gone and the vendor copy with
+  it. Close target is 44px.
+- **Toast**: card surface with a hairline and the same 12px radius.
+- **Tooltip**: hairline plus a light shadow so it separates from both themes.
+- **Camera**: the scan viewport is a rounded dark surface with a hairline ring,
+  four corner brackets instead of a dashed square, and the hint text sits under
+  it rather than inside a bordered footer.
+- **Type**: headings (`h1`–`h3`) use Inter bold through `--font-heading`; body
+  copy stays SF Pro. The rule sits outside `@layer` so per-component
+  `font-semibold` cannot soften a heading. Inter is fetched from Google Fonts
+  and falls back to the system face offline.
+- **Cursor**: every enabled button, `[role="button"]`, `summary` and `label[for]`
+  shows `cursor: pointer`; disabled controls show `not-allowed`.

@@ -79,7 +79,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               color={ink}
               fuseColor={ink}
               width={356}
-              className="pointer-events-auto"
+              radius={12}
+              className="pointer-events-auto border border-border shadow-lg"
             />
           );
         })}

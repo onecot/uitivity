@@ -590,6 +590,7 @@ function TagsSection() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [names, setNames] = useState<Record<number, string>>({});
+  const [editing, setEditing] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TopicTag | null>(null);
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
@@ -655,7 +656,7 @@ function TagsSection() {
 
   return (
     <section className="space-y-5">
-      <div className="rounded-control border border-border bg-muted/40 p-4 sm:p-5">
+      <div className="border-t border-border pt-4">
         <h3 className="text-sm font-semibold text-foreground">Thêm chủ đề</h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
           <Input
@@ -697,39 +698,69 @@ function TagsSection() {
           {state.data.map((tag) => (
             <li
               key={tag.id}
-              className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+              className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
             >
               <div className="min-w-0 flex-1">
-                <Input
-                  aria-label={`Tên chủ đề ${tag.name}`}
-                  value={names[tag.id] ?? tag.name}
-                  maxLength={60}
-                  onChange={(event) =>
-                    setNames((value) => ({ ...value, [tag.id]: event.target.value }))
-                  }
-                />
+                {editing === tag.id ? (
+                  <Input
+                    aria-label={`Tên chủ đề ${tag.name}`}
+                    value={names[tag.id] ?? tag.name}
+                    maxLength={60}
+                    autoFocus
+                    onChange={(event) =>
+                      setNames((value) => ({ ...value, [tag.id]: event.target.value }))
+                    }
+                  />
+                ) : (
+                  <p className="truncate font-medium text-foreground">{tag.name}</p>
+                )}
                 <p className="mt-1 text-meta text-muted-foreground">
                   /{tag.slug} · {tag.eventCount} sự kiện
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="min-h-10 px-3"
-                  onClick={() => rename(tag)}
-                  disabled={busy || (names[tag.id] ?? tag.name).trim() === tag.name}
-                >
-                  Đổi tên
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="min-h-10 px-3 text-destructive hover:bg-destructive-soft hover:text-destructive"
-                  onClick={() => setDeleteTarget(tag)}
-                >
-                  Xoá
-                </Button>
+              <div className="flex flex-wrap items-center gap-1">
+                {editing === tag.id ? (
+                  <>
+                    <Button
+                      size="sm"
+                      className="min-h-10 px-3"
+                      onClick={() => {
+                        void rename(tag);
+                        setEditing(null);
+                      }}
+                      disabled={busy || (names[tag.id] ?? tag.name).trim() === tag.name}
+                    >
+                      Lưu
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-10 px-3"
+                      onClick={() => setEditing(null)}
+                    >
+                      Huỷ
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-10 px-3 text-muted-foreground hover:text-foreground"
+                      onClick={() => setEditing(tag.id)}
+                    >
+                      Sửa
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="min-h-10 px-3 text-destructive hover:bg-destructive-soft hover:text-destructive"
+                      onClick={() => setDeleteTarget(tag)}
+                    >
+                      Xoá
+                    </Button>
+                  </>
+                )}
               </div>
             </li>
           ))}
@@ -798,7 +829,7 @@ function EventsSection() {
 
   return (
     <section className="space-y-4">
-      <div className="rounded-control border border-border bg-muted/40 p-3">
+      <div className="border-t border-border pt-3">
         <form
           className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(event) => {
@@ -1034,7 +1065,7 @@ function UsersSection() {
 
   return (
     <section className="space-y-5">
-      <div className="rounded-control border border-border bg-muted/40 p-4 sm:p-5">
+      <div className="border-t border-border pt-4">
         <h3 className="text-sm font-semibold text-foreground">Tạo tài khoản</h3>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <Input
@@ -1082,7 +1113,7 @@ function UsersSection() {
         </Button>
       </div>
 
-      <div className="rounded-control border border-border bg-muted/40 p-3">
+      <div className="border-t border-border pt-3">
         <form
           className="flex flex-col gap-2 sm:flex-row"
           onSubmit={(event) => {

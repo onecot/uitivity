@@ -8,6 +8,9 @@
   /* SF Pro ships with macOS/iOS; other platforms fall back to their system UI face. */
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
     "Segoe UI Variable", "Segoe UI", Roboto, ui-sans-serif, system-ui, sans-serif;
+  /* Headings only; body copy stays SF Pro. Falls back to the body face offline. */
+  --font-heading: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Segoe UI Variable", "Segoe UI", Roboto, sans-serif;
 
   --color-background: #f7f8fa;
   --color-foreground: #101828;
@@ -111,4 +114,29 @@
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
   }
+}
+
+/*
+ * Headings keep one voice: Inter bold. This sits outside @layer so it wins over
+ * per-component weight utilities (font-semibold), which stay for body copy.
+ */
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Anything clickable shows the hand cursor, including native buttons. */
+button:not(:disabled),
+[role="button"]:not(:disabled),
+summary,
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
 }
