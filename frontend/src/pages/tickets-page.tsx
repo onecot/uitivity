@@ -4,8 +4,12 @@ import { QRCodeSVG } from "qrcode.react";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
-import { RefreshIcon, TicketIcon } from "@/components/icons.tsx";
-import { TicketCard } from "@/components/tickets/ticket-card.tsx";
+import { RegistrationStatusBadge } from "@/components/common/registration-status-badge.tsx";
+import { AddToCalendar } from "@/components/events/add-to-calendar.tsx";
+import { CalendarIcon, MapPinIcon, RefreshIcon, TicketIcon } from "@/components/icons.tsx";
+import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { canCancelTicket, canOpenQr } from "@/components/tickets/ticket-card.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -22,7 +26,7 @@ import { api } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
-import { formatEventTime } from "@/lib/format.ts";
+import { formatDateTime, formatDayMonth, formatEventTime, formatTime } from "@/lib/format.ts";
 import type { MyRegistration, MyRegistrationsResponse } from "@/types/api.ts";
 
 type LoadState =
@@ -73,19 +77,198 @@ function groupTickets(tickets: MyRegistration[]): TicketGroup[] {
   return [
     { key: "upcoming", title: "Sắp diễn ra", tickets: upcoming },
     { key: "waiting", title: "Danh sách chờ", tickets: waiting },
-    { key: "history", title: "Đã huỷ / đã tham dự", tickets: history },
+    { key: "history", title: "Đã huỷ / đã dùng", tickets: history },
   ].filter((group) => group.tickets.length > 0);
+}
+
+function SectionHeading({ title, count }: { title: string; count: number }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2">
+      <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        {title}
+      </h2>
+      <span className="text-meta tabular-nums text-muted-foreground">{count}</span>
+    </div>
+  );
+}
+
+/** Date on the left, event in the middle, status on the right — a ledger row. */
+function EventDate({ iso }: { iso: string }) {
+  return (
+    <span className="flex w-12 shrink-0 flex-col items-center">
+      <span className="text-sm font-semibold tabular-nums text-foreground">{formatDayMonth(iso)}</span>
+      <span className="text-caption tabular-nums text-muted-foreground">{formatTime(iso)}</span>
+    </span>
+  );
+}
+
+type TicketRowProps = {
+  ticket: MyRegistration;
+  onOpenQr: (ticket: MyRegistration) => void;
+  onCancel: (ticket: MyRegistration) => void;
+};
+
+/**
+ * Upcoming ticket as a stub: the event on the left, a perforation, and the QR
+ * action on the right where a paper ticket would be torn.
+ */
+function TicketStub({ ticket, onOpenQr, onCancel }: TicketRowProps) {
+  const openable = canOpenQr(ticket);
+  const cancellable = canCancelTicket(ticket);
+  const { event } = ticket;
+
+  return (
+    <article className="rounded-card border border-border bg-card">
+      <div className="flex flex-col sm:flex-row">
+        <div className="min-w-0 flex-1 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xl font-semibold tabular-nums tracking-tight text-foreground">
+              {formatDayMonth(event.startTime)}
+            </span>
+            <span className="text-meta tabular-nums text-muted-foreground">
+              {formatTime(event.startTime)}
+            </span>
+            {event.status === "ONGOING" ? <Badge variant="success">Đang diễn ra</Badge> : null}
+            {event.status === "CANCELLED" ? (
+              <Badge variant="destructive">Sự kiện đã huỷ</Badge>
+            ) : null}
+          </div>
+
+          <h3 className="mt-2 text-brand font-semibold leading-snug tracking-tight text-foreground">
+            <Link
+              to={`/events/${event.id}`}
+              className="rounded-chip underline-offset-4 hover:text-primary hover:underline"
+            >
+              {event.name}
+            </Link>
+          </h3>
+
+          <p className="mt-2 flex items-start gap-1.5 text-meta text-muted-foreground">
+            <CalendarIcon className="mt-0.5 size-4 shrink-0" />
+            <span>{formatEventTime(event.startTime, event.endTime)}</span>
+          </p>
+          <p className="mt-1 flex items-start gap-1.5 text-meta text-muted-foreground">
+            <MapPinIcon className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0 truncate">{event.location}</span>
+          </p>
+          <p className="mt-1 text-meta text-muted-foreground">{event.organizer.name}</p>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
+            {ticket.status === "REGISTERED" ? (
+              <AddToCalendar
+                event={{ ...event, listingType: "MANAGED", phase: "UPCOMING" }}
+                registered
+                compact
+              />
+            ) : (
+              <span />
+            )}
+            {cancellable ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:bg-destructive-soft hover:text-destructive"
+                onClick={() => onCancel(ticket)}
+              >
+                Huỷ vé
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex flex-col items-center justify-center gap-2 border-t border-dashed border-border px-4 py-4 sm:w-44 sm:border-l sm:border-t-0">
+          {openable ? (
+            <>
+              <Button className="w-full" onClick={() => onOpenQr(ticket)}>
+                <TicketIcon />
+                Xem mã QR
+              </Button>
+              <p className="text-center text-caption text-muted-foreground">Điểm danh tại cửa</p>
+            </>
+          ) : (
+            <p className="text-center text-meta text-muted-foreground">
+              Vé chưa có mã QR. Làm mới sau khi bạn được nâng từ danh sách chờ.
+            </p>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function WaitlistRow({ ticket, onCancel }: Pick<TicketRowProps, "ticket" | "onCancel">) {
+  return (
+    <li className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 sm:gap-5">
+      <EventDate iso={ticket.event.startTime} />
+      <span className="min-w-0">
+        <span className="block truncate text-body font-medium text-foreground">
+          {ticket.event.name}
+        </span>
+        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-muted-foreground">
+          <span className="truncate">{ticket.event.location}</span>
+          <RegistrationStatusBadge
+            status={ticket.status}
+            waitlistPosition={ticket.waitlistPosition}
+            checkedInAt={ticket.checkedInAt}
+          />
+        </span>
+      </span>
+      {canCancelTicket(ticket) ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="shrink-0 text-muted-foreground hover:bg-destructive-soft hover:text-destructive"
+          onClick={() => onCancel(ticket)}
+        >
+          Huỷ
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+function historyBadge(ticket: MyRegistration) {
+  if (ticket.status === "CANCELLED") {
+    return <Badge variant="neutral">Đã huỷ</Badge>;
+  }
+  if (ticket.checkedInAt) {
+    return <Badge variant="primary">Đã dùng vé</Badge>;
+  }
+  return <Badge variant="outline">Đã kết thúc</Badge>;
+}
+
+function HistoryRow({ ticket }: { ticket: MyRegistration }) {
+  return (
+    <li className="grid grid-cols-[auto_1fr_auto] items-center gap-3 py-4 sm:gap-5">
+      <EventDate iso={ticket.event.startTime} />
+      <span className="min-w-0">
+        <span className="block truncate text-body font-medium text-muted-foreground">
+          {ticket.event.name}
+        </span>
+        <span className="mt-0.5 block truncate text-meta text-muted-foreground">
+          {ticket.checkedInAt
+            ? `Điểm danh lúc ${formatDateTime(ticket.checkedInAt)}`
+            : ticket.event.location}
+        </span>
+      </span>
+      <span className="flex shrink-0 items-center">{historyBadge(ticket)}</span>
+    </li>
+  );
 }
 
 function TicketListSkeleton() {
   return (
     <div className="space-y-3" aria-hidden="true">
       {Array.from({ length: 3 }).map((_, index) => (
-        <div key={index} className="space-y-3 rounded-card border border-border bg-card p-4">
-          <Skeleton className="h-5 w-28 rounded-full" />
-          <Skeleton className="h-5 w-4/5" />
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-4 w-1/2" />
+        <div key={index} className="flex rounded-card border border-border bg-card">
+          <div className="flex-1 space-y-3 p-5">
+            <Skeleton className="h-4 w-24 rounded-chip" />
+            <Skeleton className="h-5 w-4/5" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
+          <div className="hidden w-40 border-l border-dashed border-border p-5 sm:block">
+            <Skeleton className="h-11 w-full rounded-control" />
+          </div>
         </div>
       ))}
     </div>
@@ -145,14 +328,15 @@ export default function TicketsPage() {
   const groups = groupTickets(tickets);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-3">
+    <div className="w-full space-y-8">
+      <div className="flex items-start justify-between gap-4">
         <PageHeader
+          eyebrow="Sinh viên"
           title="Vé của tôi"
-          description="Mã QR để điểm danh và các suất đang chờ."
+          description="Vé vào cửa, danh sách chờ và những suất đã qua."
         />
         <Button
-          variant="secondary"
+          variant="ghost"
           className="shrink-0 px-3"
           onClick={() => setReloadToken((token) => token + 1)}
           aria-label="Làm mới danh sách vé"
@@ -175,30 +359,61 @@ export default function TicketsPage() {
         <EmptyState
           icon={<TicketIcon className="size-5" />}
           title="Bạn chưa đăng ký sự kiện nào"
-          description="Khám phá các sự kiện đang mở đăng ký và giữ chỗ của bạn."
+          description="Chọn một sự kiện đang mở, giữ chỗ và nhận vé QR. Điểm rèn luyện được cộng sau khi điểm danh."
           action={
-            <Button asChild>
-              <Link to="/events">Xem danh sách sự kiện</Link>
-            </Button>
+            <StarBorder
+              as={Link}
+              to="/events"
+              color="#155eef"
+              trailColor="#7c3aed"
+              backgroundColor="#155eef"
+              textColor="#ffffff"
+              borderColor="rgba(255,255,255,0.28)"
+              radius={8}
+              thickness={1}
+              duration={7}
+              hover="brighten"
+              className="min-h-11 px-4 text-sm"
+            >
+              Xem danh sách sự kiện
+            </StarBorder>
           }
         />
       ) : null}
 
       {state.status === "ready" && groups.length > 0 ? (
-        <div className="space-y-7">
+        <div className="space-y-8">
           {groups.map((group) => (
             <section key={group.key} className="space-y-3">
-              <h2 className="text-sm font-semibold text-foreground">
-                {group.title}{" "}
-                <span className="font-normal text-muted-foreground">({group.tickets.length})</span>
-              </h2>
-              <ul className="space-y-3">
-                {group.tickets.map((ticket) => (
-                  <li key={ticket.id}>
-                    <TicketCard ticket={ticket} onOpenQr={setSelected} onCancel={setCancelTarget} />
-                  </li>
-                ))}
-              </ul>
+              <SectionHeading title={group.title} count={group.tickets.length} />
+
+              {group.key === "upcoming" ? (
+                <ul className="space-y-3">
+                  {group.tickets.map((ticket) => (
+                    <li key={ticket.id}>
+                      <TicketStub
+                        ticket={ticket}
+                        onOpenQr={setSelected}
+                        onCancel={setCancelTarget}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <ul className="divide-y divide-border border-b border-border">
+                  {group.tickets.map((ticket) =>
+                    group.key === "waiting" ? (
+                      <WaitlistRow
+                        key={ticket.id}
+                        ticket={ticket}
+                        onCancel={setCancelTarget}
+                      />
+                    ) : (
+                      <HistoryRow key={ticket.id} ticket={ticket} />
+                    ),
+                  )}
+                </ul>
+              )}
             </section>
           ))}
         </div>
@@ -216,7 +431,7 @@ export default function TicketsPage() {
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="mt-4 rounded-card border border-border bg-card p-3">
+              <div className="mt-4 rounded-control border border-border bg-qr-paper p-3">
                 {selected.qrToken ? (
                   <QRCodeSVG
                     value={selected.qrToken}
