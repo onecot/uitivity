@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Html5Qrcode } from "html5-qrcode";
-import { AlertIcon, CheckIcon, ScanIcon } from "@/components/icons.tsx";
+import { AlertIcon, ScanIcon } from "@/components/icons.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import StatusMark from "@/components/reactbits/StatusMark/StatusMark.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { school } from "@/config/school.ts";
+import { useControlTheme } from "@/lib/use-control-theme.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
@@ -57,6 +59,9 @@ function DetailRow({ label, value }: { label: string; value: string }) {
 
 export default function ScanPage() {
   useDocumentTitle("Quét QR");
+  const theme = useControlTheme();
+  const doneColor = theme.dark ? "#47cd89" : "#067647";
+  const errorColor = theme.dark ? "#f97066" : "#d92d20";
   const [cameraStatus, setCameraStatus] = useState<CameraStatus>("idle");
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -252,8 +257,11 @@ export default function ScanPage() {
               className="overflow-hidden rounded-card border border-success/30 bg-card"
             >
               <div className="bg-success-soft px-5 py-6 text-center">
-                <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-success text-qr-paper">
-                  <CheckIcon className="size-8" />
+                <span
+                  aria-hidden="true"
+                  className="mx-auto flex size-16 items-center justify-center"
+                >
+                  <StatusMark status="done" size={44} color={doneColor} doneColor={doneColor} />
                 </span>
                 <p className="mt-4 text-caption font-semibold uppercase tracking-[0.18em] text-success">
                   Điểm danh thành công
@@ -293,8 +301,16 @@ export default function ScanPage() {
               className="overflow-hidden rounded-card border border-destructive/30 bg-card"
             >
               <div className="bg-destructive-soft px-5 py-6 text-center">
-                <span className="mx-auto flex size-16 items-center justify-center rounded-full bg-destructive text-qr-paper">
-                  <AlertIcon className="size-8" />
+                <span
+                  aria-hidden="true"
+                  className="mx-auto flex size-16 items-center justify-center"
+                >
+                  <StatusMark
+                    status="failed"
+                    size={44}
+                    color={errorColor}
+                    errorColor={errorColor}
+                  />
                 </span>
                 <p className="mt-4 text-caption font-semibold uppercase tracking-[0.18em] text-destructive">
                   Không điểm danh được

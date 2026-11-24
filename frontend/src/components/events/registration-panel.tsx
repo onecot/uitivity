@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { RegistrationStatusMark } from "@/components/ui/status-mark.tsx";
 import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent, RegistrationStatus } from "@/types/api.ts";
@@ -240,9 +241,12 @@ export function RegistrationPanel({
           Đăng ký tham gia
         </h2>
         {action.kind === "registered" ? (
-          <Badge variant="success">Đã đăng ký</Badge>
+          <RegistrationStatusMark
+            status="REGISTERED"
+            checkedIn={Boolean(action.ticket.checkedInAt)}
+          />
         ) : action.kind === "waitlisted" ? (
-          <Badge variant="warning">Đang chờ</Badge>
+          <RegistrationStatusMark status="WAITLISTED" />
         ) : event.isFull ? (
           <Badge variant="warning">Hết chỗ</Badge>
         ) : (
