@@ -158,15 +158,15 @@ The presentation walks this one path:
 
 ## Known TODOs
 
-Auth is complete: register/login/me, JWT middleware, Swagger, and tests. Remaining:
+Feature work is complete for the release candidate; see
+`docs/release-notes.md` for the remaining decisions and limitations. In short:
 
-- `backend/prisma/seed.ts` and its STAFF/ADMIN demo accounts
-- Clubs and club members, including organizer validation
-- Events and their organizer-facing flows
-- Registration, QR tickets, and waitlist promotion
-- Check-in and training points
-- Minimal product frontend (about six screens)
-- Final README, Swagger audit, PPT, Word brief, and interview practice
+- LISTED still exists in the schema/API although every row is managed now.
+- The demo dataset (accounts, registrations, tags) is not reproducible by a
+  script; only the password reset is. `db:seed` is a destructive mock reset, not
+  the live data.
+- `/events` loads up to 100 events and filters in the browser.
+- `feat/reactbits` is not pushed; the PR into `dev` is still to open.
 - `docs/api-contract.md` still contains `/api` examples for future endpoints;
-  implemented auth uses `/api/v1`
-- Login rate limiting is deferred; add no dependency without approval
+  implemented auth uses `/api/v1`.
+- Login rate limiting is deferred; add no dependency without approval.

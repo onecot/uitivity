@@ -28,6 +28,7 @@ import { TextTabs } from "@/components/ui/text-tabs.tsx";
 import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
+import { useMediaQuery } from "@/lib/use-media-query.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent, ListEventsResponse, TopicTag, TopicTagsResponse } from "@/types/api.ts";
@@ -101,6 +102,8 @@ export default function EventsPage() {
   const [host, setHost] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<ViewMode>("card");
+  // One layout is mounted at a time, so the filters are never duplicated in the DOM.
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [visibleDays, setVisibleDays] = useState(DAYS_PER_BATCH);
   const sentinelRef = useRef<HTMLDivElement>(null);
 
@@ -281,7 +284,8 @@ export default function EventsPage() {
             </div>
           </div>
 
-          <details className="border-b border-border py-3 lg:hidden">
+          {isDesktop ? null : (
+          <details className="border-b border-border py-3">
             <summary className="cursor-pointer text-sm font-medium text-foreground">
               Lịch &amp; chủ đề
               {selectedDate ? " · đang lọc theo ngày" : ""}
@@ -304,6 +308,7 @@ export default function EventsPage() {
               </div>
             </div>
           </details>
+          )}
 
           {state.status === "loading" ? <EventListSkeleton /> : null}
 
@@ -377,7 +382,8 @@ export default function EventsPage() {
           ) : null}
         </div>
 
-        <aside className="hidden lg:block">
+        {isDesktop ? (
+        <aside>
           <div className="sticky top-20 space-y-7">
             <MiniMonth
               events={allEvents}
@@ -402,6 +408,7 @@ export default function EventsPage() {
             </p>
           </div>
         </aside>
+        ) : null}
       </div>
     </div>
   );

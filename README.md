@@ -25,15 +25,18 @@ Backend features that work today:
 - Check-in: QR scan by the event organizer manager; one training point log per ticket
 - Training points: `SUM(points)` per semester with history
 
-Frontend foundation: login, registration and the public event list, in Vietnamese,
-mobile-first. Remaining screens (tickets/QR, scan, points, clubs) are next.
+Frontend, all Vietnamese and mobile-first: landing, login/register, event discovery
+and detail with QR tickets, the ticket wallet, organizer QR scan, training points,
+club discovery and membership, followed topics, reminder settings, the organizer
+console and the admin console. See [docs/release-notes.md](docs/release-notes.md)
+for the current state and what is still open.
 
 
 ## Third-party UI
 
-Interactive components (navigation pills, ticket, status marks, toasts, filter
-controls) are vendored TS-TW files from [React Bits](https://reactbits.dev) under
-`frontend/src/components/reactbits/`. The free library is MIT + Commons Clause:
+Interactive components (ticket, status marks, toasts, filter controls, the ASCII
+field and the dot-grid page texture) are vendored TS-TW files from
+[React Bits](https://reactbits.dev) under `frontend/src/components/reactbits/`. The free library is MIT + Commons Clause:
 fine for this course project, not for resale. No React Bits Pro source is
 included; Pro is licence-gated and cannot be committed to a public repository.
 
@@ -60,7 +63,7 @@ shadcn/ui, React Router.
     └── src/
         ├── components/       ui/ (shadcn-style primitives), common/, layout/
         ├── lib/              api client, auth context, formatting, error copy
-        ├── pages/            login, register, events
+        ├── pages/            every screen from landing to the admin console
         └── types/            API response types
 ```
 
@@ -122,11 +125,25 @@ DATABASE_URL=mysql://root:pass@127.0.0.1:3306/uitivity_test npm run db:deploy
 npm test
 ```
 
-## Seed data
+## Data
 
-`npm run db:seed` recreates the demo dataset from `docs/seed-data.md`: 53 users
-(including the STAFF and ADMIN accounts no public route can create), 6 clubs, 14
-events, registrations, waitlist rows, QR tickets, and training points.
+The local database currently holds the real demo dataset: 16 managed events,
+20 approved clubs, 60 student accounts `<mssv>@gm.uit.edu.vn` (2552 and 2556
+ranges), 615 registrations (one full event with a waitlist), 409 check-ins with
+point logs, and topic links on the events. Demo password: `UitDemo@2026`.
+
+| Command | What it does |
+|---|---|
+| `npm run db:import-events` | upsert LISTED announcements from `backend/prisma/data/uit-events.json` (`--apply` writes) |
+| `npm run db:import-clubs` | add the clubs in `backend/prisma/data/uit-clubs.json` (`--apply` writes) |
+| `npm run db:demo-passwords` | reset the `<mssv>@gm.uit.edu.vn` accounts to the demo password (`--apply` writes) |
+
+All three are dry-run by default, refuse non-local hosts, and never delete.
+
+`npm run db:seed` is a **destructive reset**: it recreates the original mock
+dataset from `docs/seed-data.md` (53 users, 6 clubs, 14 mock events) and deletes
+every existing row first, so it must not be run on a database holding the real
+events.
 
 The seed deletes every application row first, so it requires explicit consent:
 
@@ -153,7 +170,9 @@ against local MySQL or a disposable CI database, never a shared deployment.
 | `npm run prisma:generate` | regenerate the Prisma client |
 | `npm run db:up` / `npm run db:down` | start/stop MySQL in Docker |
 | `npm run db:migrate` / `npm run db:deploy` | migrate dev / migrate deploy |
-| `npm run db:seed` | reset and recreate the demo dataset (needs `SEED_DEMO_PASSWORD` and `SEED_ALLOW_RESET=yes`) |
+| `npm run db:seed` | destructive reset to the original mock dataset (needs `SEED_DEMO_PASSWORD` and `SEED_ALLOW_RESET=yes`) |
+| `npm run db:import-events` / `db:import-clubs` | idempotent data imports from `backend/prisma/data/` |
+| `npm run db:demo-passwords` | reset the demo student passwords |
 
 ## Domain constraints worth knowing
 

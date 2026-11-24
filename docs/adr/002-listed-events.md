@@ -70,3 +70,12 @@ out, even when they are open to students; the same applies to announcements whos
 only source is Facebook, because the importer accepts `uit.edu.vn` URLs only.
 Club data (name, field, contact) is imported separately from
 `prisma/data/uit-clubs.json` with `npm run db:import-clubs`.
+
+## Status update (2026-11-24)
+
+The product now treats every event as `MANAGED`: the UI has no link-out panel or
+"Bài đăng gốc" badge, and the imported rows were converted to managed events so
+they take registrations, QR tickets, check-in and points. The column, the API
+rule (`EVENT_NOT_REGISTRABLE`) and the importer remain for provenance; removing
+them needs a migration and a backend refactor, so it is deferred (see
+`docs/release-notes.md`).

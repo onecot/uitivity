@@ -1,3 +1,9 @@
+> Status: this file documents the **destructive demo reset** (`npm run db:seed`).
+> The database used for the release holds the real dataset described in
+> [release-notes.md](release-notes.md): 16 managed events imported from official
+> UIT sources, 20 clubs and 60 student accounts. Running the seed replaces that
+> data with the mock set below.
+
 # Seed Data Spec
 
 > **Mục đích:** dữ liệu demo cố định, đủ để chạy hết luồng chính (§6) mà không phải nhập tay.

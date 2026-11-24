@@ -46,7 +46,7 @@ function BottomNav() {
               }
             >
               <item.icon className="size-5" />
-              <span className="max-w-full text-center leading-tight">
+              <span className="max-w-full whitespace-nowrap text-center leading-tight">
                 {item.shortLabel ?? item.label}
               </span>
             </NavLink>
