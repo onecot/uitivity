@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
+import { Check } from "@/components/ui/check.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
@@ -22,7 +23,7 @@ import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDateTime, fromVietnamInput, toVietnamInputValue } from "@/lib/format.ts";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type {
   ApiEvent,
@@ -661,36 +662,23 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
               <legend className="text-sm font-medium text-foreground">
                 Chủ đề (tối đa 3) · đã chọn {tagIds.length}/3
               </legend>
-              <div className="flex flex-wrap gap-2">
+              <div className="grid gap-2 sm:grid-cols-2">
                 {tags.map((tag) => {
                   const checked = tagIds.includes(tag.id);
                   const blocked = !checked && tagIds.length >= 3;
                   return (
-                    <label
+                    <Check
                       key={tag.id}
-                      className={cn(
-                        "flex min-h-11 cursor-pointer items-center gap-2 rounded-control border px-3 text-sm",
-                        checked
-                          ? "border-primary bg-primary-soft text-primary"
-                          : "border-input bg-card text-foreground",
-                        blocked ? "cursor-not-allowed opacity-50" : "",
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={blocked}
-                        onChange={(input) =>
-                          setTagIds((current) =>
-                            input.target.checked
-                              ? [...current, tag.id]
-                              : current.filter((id) => id !== tag.id),
-                          )
-                        }
-                        className="size-4 accent-primary"
-                      />
-                      {tag.name}
-                    </label>
+                      ariaLabel={tag.name}
+                      label={tag.name}
+                      checked={checked}
+                      disabled={blocked}
+                      onChange={(next) =>
+                        setTagIds((current) =>
+                          next ? [...current, tag.id] : current.filter((id) => id !== tag.id),
+                        )
+                      }
+                    />
                   );
                 })}
               </div>

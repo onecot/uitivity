@@ -10,7 +10,7 @@ import WarmTooltip from "@/components/reactbits/WarmTooltip/WarmTooltip.tsx";
 import { BellIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 
 /**
  * Dev-only gallery for the React Bits controls we plan to adopt. It exists to

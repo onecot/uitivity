@@ -6,7 +6,7 @@ import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import {

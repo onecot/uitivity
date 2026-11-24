@@ -23,7 +23,7 @@ import { api } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDayMonth, formatTime } from "@/lib/format.ts";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type {
   EventStatus,

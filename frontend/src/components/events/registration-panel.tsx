@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent, RegistrationStatus } from "@/types/api.ts";
 

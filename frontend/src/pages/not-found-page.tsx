@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 
 export default function NotFoundPage() {
   useDocumentTitle("Không tìm thấy trang");

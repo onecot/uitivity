@@ -213,3 +213,24 @@ reserved for checklist-style rows, or for topic multi-select with
 `strike="none"`. The lab page previously passed the border colour as the label
 colour (invisible label) and stacked two inline-flex controls on one line; both
 are fixed.
+
+
+## Phase 1 applied (2026-11-24)
+
+Wrappers now own the palette and sizes so pages cannot drift:
+`ui/segment` (44px, radius 8), `ui/glide-select` (lg 44px, ring border),
+`ui/switch` (52×30), `ui/check` (20px box, 44px row, `strike="none"` default),
+`ui/radio-chips` (sm, 12% swell, 44px hit), `ui/tooltip`.
+
+Screens using them: `/events` (view + timeframe Segment, page-size GlideSelect),
+`/clubs` (scope Segment), `/settings/notifications` (two GlideSelect fields and
+two Switches), `/points` (semester RadioChips), event form (topic Check rows,
+max three still enforced), header bell and theme button (Tooltip).
+
+Removed: `ui/tabs.tsx` and `@radix-ui/react-tabs` (the two tab strips were the
+only users). Radix Select stays in the event form; Dialog stays on Radix +
+BorderGlow.
+
+Verified: typecheck, build, 174 tests; keyboard arrows on segments and chips,
+Space on check/switch, GlideSelect open/commit/Escape with focus return, 375px
+without overflow, dark mode on events/settings.

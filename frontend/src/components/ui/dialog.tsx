@@ -2,7 +2,7 @@ import type { ComponentProps } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import BorderGlow from "@/components/reactbits/BorderGlow/BorderGlow.tsx";
 import { XIcon } from "@/components/icons.tsx";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 
 const Dialog = DialogPrimitive.Root;

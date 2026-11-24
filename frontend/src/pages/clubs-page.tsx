@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
+import { Segment } from "@/components/ui/segment.tsx";
 import { api } from "@/lib/api.ts";
 import { coverTint } from "@/lib/cover-tint.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
@@ -211,16 +211,17 @@ export default function ClubsPage() {
         description="Tìm câu lạc bộ phù hợp và gửi đơn xin gia nhập. Ban điều hành CLB sẽ duyệt đơn của bạn."
       />
 
-      <Tabs value={tab} onValueChange={(value) => setTab(value as "all" | "mine")}>
+      <div>
         <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3 sm:flex-row-reverse sm:items-center sm:justify-between sm:p-4">
-          <TabsList className="grid w-full grid-cols-2 sm:w-auto">
-            <TabsTrigger value="all" className="h-11 px-4">
-              Tất cả
-            </TabsTrigger>
-            <TabsTrigger value="mine" className="h-11 px-4">
-              CLB của tôi
-            </TabsTrigger>
-          </TabsList>
+          <Segment
+            aria-label="Phạm vi câu lạc bộ"
+            items={[
+              { value: "all", label: "Tất cả" },
+              { value: "mine", label: "CLB của tôi" },
+            ]}
+            value={tab}
+            onChange={(value) => setTab(value as "all" | "mine")}
+          />
 
           {tab === "all" ? (
             <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
@@ -249,7 +250,8 @@ export default function ClubsPage() {
           )}
         </div>
 
-        <TabsContent value="all" className="mt-6 space-y-5">
+        {tab === "all" ? (
+        <div className="mt-6 space-y-5">
           {pendingMemberships.length > 0 ? (
             <div
               role="status"
@@ -330,9 +332,11 @@ export default function ClubsPage() {
               ) : null}
             </>
           ) : null}
-        </TabsContent>
+        </div>
+        ) : null}
 
-        <TabsContent value="mine" className="mt-6 space-y-5">
+        {tab === "mine" ? (
+        <div className="mt-6 space-y-5">
           {authStatus === "anonymous" ? (
             <EmptyState
               icon={<UsersIcon className="size-5" />}
@@ -393,8 +397,9 @@ export default function ClubsPage() {
               </ul>
             </>
           ) : null}
-        </TabsContent>
-      </Tabs>
+        </div>
+        ) : null}
+      </div>
     </div>
   );
 }

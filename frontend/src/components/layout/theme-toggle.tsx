@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MonitorIcon, MoonIcon, SunIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Tooltip } from "@/components/ui/tooltip.tsx";
 import {
   THEME_STORAGE_KEY,
   nextTheme,
@@ -56,14 +57,17 @@ export function ThemeToggle() {
   const Icon = preference === "dark" ? MoonIcon : preference === "system" ? MonitorIcon : SunIcon;
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={cycle}
-      aria-label={`Giao diện: ${label}. Nhấn để đổi.`}
-      title={`Giao diện: ${label}`}
-    >
-      <Icon />
-    </Button>
+    <Tooltip content={`Giao diện: ${label}`} side="bottom">
+      <span className="inline-flex">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={cycle}
+          aria-label={`Giao diện: ${label}. Nhấn để đổi.`}
+        >
+          <Icon />
+        </Button>
+      </span>
+    </Tooltip>
   );
 }

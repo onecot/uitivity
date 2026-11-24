@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { BellIcon, CheckIcon, TagIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Tooltip } from "@/components/ui/tooltip.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { api } from "@/lib/api.ts";
 import { formatDateTime } from "@/lib/format.ts";
@@ -130,18 +131,21 @@ export function NotificationBell() {
 
   return (
     <div className="relative" ref={containerRef}>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => setOpen((value) => !value)}
-        aria-label={`Thông báo. ${unreadLabel(unread)}.`}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls="notification-panel"
-        title={unreadLabel(unread)}
-      >
-        <BellIcon className="size-5" />
-      </Button>
+      <Tooltip content={unreadLabel(unread)} side="bottom">
+        <span className="inline-flex">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setOpen((value) => !value)}
+            aria-label={`Thông báo. ${unreadLabel(unread)}.`}
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            aria-controls="notification-panel"
+          >
+            <BellIcon className="size-5" />
+          </Button>
+        </span>
+      </Tooltip>
       {hasUnread ? (
         <span
           aria-hidden="true"

@@ -23,7 +23,7 @@ import { school } from "@/config/school.ts";
 import { ApiError, api } from "@/lib/api.ts";
 import { coverTint } from "@/lib/cover-tint.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDate, formatDayMonth, formatTime } from "@/lib/format.ts";

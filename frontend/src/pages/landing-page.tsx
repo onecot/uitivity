@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge.tsx";
 import { school } from "@/config/school.ts";
 import { formatEventTime, formatSeats } from "@/lib/format.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { dayMonth, monthLabel, useDarkMode, useLandingData } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
+import { dayMonth, monthLabel, useLandingData } from "@/lib/use-landing-data.ts";
 import type { ApiEvent } from "@/types/api.ts";
 
 /**

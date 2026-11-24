@@ -11,8 +11,8 @@ import { EventCard } from "@/components/events/event-card.tsx";
 import { CalendarIcon, SearchIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select.tsx";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
+import { GlideSelect } from "@/components/ui/glide-select.tsx";
+import { Segment } from "@/components/ui/segment.tsx";
 import { api } from "@/lib/api.ts";
 import { currentMonth, monthKey, parseMonthKey, type YearMonth } from "@/lib/calendar.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
@@ -170,39 +170,29 @@ export default function EventsPage() {
         className="overflow-hidden rounded-card border border-border bg-card"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
-          <Tabs
+          <Segment
+            aria-label="Chế độ xem sự kiện"
+            items={[
+              { value: "list", label: "Danh sách" },
+              { value: "calendar", label: "Lịch" },
+            ]}
             value={view}
-            onValueChange={(value) => changeView(value === "calendar" ? "calendar" : "list")}
-          >
-            <TabsList aria-label="Chế độ xem sự kiện">
-              <TabsTrigger value="list" className="h-10 px-4">
-                Danh sách
-              </TabsTrigger>
-              <TabsTrigger value="calendar" className="h-10 px-4">
-                Lịch
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            onChange={(value) => changeView(value === "calendar" ? "calendar" : "list")}
+          />
 
           {view === "list" ? (
-            <Tabs
+            <Segment
+              aria-label="Khoảng thời gian"
+              items={[
+                { value: "upcoming", label: "Sắp diễn ra" },
+                { value: "past", label: "Đã diễn ra" },
+                { value: "all", label: "Tất cả" },
+              ]}
               value={timeframe}
-              onValueChange={(value) =>
+              onChange={(value) =>
                 changeTimeframe(value === "past" ? "past" : value === "all" ? "all" : "upcoming")
               }
-            >
-              <TabsList aria-label="Khoảng thời gian">
-                <TabsTrigger value="upcoming" className="h-10 px-4">
-                  Sắp diễn ra
-                </TabsTrigger>
-                <TabsTrigger value="past" className="h-10 px-4">
-                  Đã diễn ra
-                </TabsTrigger>
-                <TabsTrigger value="all" className="h-10 px-4">
-                  Tất cả
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
+            />
           ) : (
             <p className="text-meta text-muted-foreground">Lịch tháng kèm chương trình bên cạnh.</p>
           )}
@@ -236,24 +226,16 @@ export default function EventsPage() {
 
             <div className="flex items-center justify-between gap-2 sm:justify-end">
               <span className="text-meta text-muted-foreground">Mỗi trang</span>
-              <Select
+              <GlideSelect
+                ariaLabel="Số sự kiện mỗi trang"
+                options={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
                 value={String(limit)}
-                onValueChange={(value) => {
+                onChange={(value) => {
                   setLimit(Number(value));
                   setPage(1);
                 }}
-              >
-                <SelectTrigger aria-label="Số sự kiện mỗi trang" className="w-20">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAGE_SIZES.map((size) => (
-                    <SelectItem key={size} value={String(size)}>
-                      {size}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                className="[&>button]:w-20 [&>button]:justify-between"
+              />
             </div>
           </div>
         ) : null}

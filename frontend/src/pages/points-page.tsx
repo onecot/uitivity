@@ -6,12 +6,12 @@ import { PageHeader } from "@/components/common/page-header.tsx";
 import { AwardIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { RadioChips } from "@/components/ui/radio-chips.tsx";
 import { school, semesterLabel } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDayMonth, formatTime } from "@/lib/format.ts";
-import { cn } from "@/lib/utils.ts";
 import type { TrainingPoints, TrainingPointsResponse } from "@/types/api.ts";
 
 type PointsState =
@@ -152,31 +152,22 @@ export default function PointsPage() {
             </div>
           </section>
 
-          <div
-            role="group"
-            aria-label="Chọn học kỳ"
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0"
-          >
-            {options.map((option) => {
-              const active = option.semester === data.semester;
-              return (
-                <button
-                  key={option.semester}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setSelected(option.semester)}
-                  className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-chip border px-3 text-meta font-medium transition-colors",
-                    active
-                      ? "border-primary bg-primary-soft text-primary"
-                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
-                  )}
-                >
-                  {semesterPill(option.semester)}
-                  <span className="tabular-nums">{option.total}</span>
-                </button>
-              );
-            })}
+          <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+            <RadioChips
+              ariaLabel="Chọn học kỳ"
+              className="min-w-max"
+              items={options.map((option) => ({
+                value: option.semester,
+                label: (
+                  <span className="inline-flex items-center gap-2">
+                    {semesterPill(option.semester)}
+                    <span className="tabular-nums">{option.total}</span>
+                  </span>
+                ),
+              }))}
+              value={data.semester}
+              onChange={(value) => setSelected(value)}
+            />
           </div>
 
           <section aria-labelledby="points-ledger" className="space-y-3">

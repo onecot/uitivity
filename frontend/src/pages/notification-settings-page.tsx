@@ -4,18 +4,13 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select.tsx";
+import { GlideSelect } from "@/components/ui/glide-select.tsx";
+import { Switch } from "@/components/ui/switch.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
-import { useDarkMode } from "@/lib/use-landing-data.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import type { NotificationSettings, NotificationSettingsResponse } from "@/types/api.ts";
 
@@ -133,48 +128,38 @@ export default function NotificationSettingsPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <label htmlFor="reminder-hours" className="text-sm font-medium text-foreground">
+                  <span className="block text-sm font-medium text-foreground">
                     Nhắc trước khi sự kiện bắt đầu
-                  </label>
-                  <Select
+                  </span>
+                  <GlideSelect
+                    ariaLabel="Nhắc trước khi sự kiện bắt đầu"
+                    options={HOUR_CHOICES.map((hours) => ({
+                      value: String(hours),
+                      label: hours === 24 ? "24 giờ (1 ngày)" : `${hours} giờ`,
+                    }))}
                     value={String(settings.reminderHoursBefore)}
-                    onValueChange={(value) => patch({ reminderHoursBefore: Number(value) })}
-                  >
-                    <SelectTrigger id="reminder-hours" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {HOUR_CHOICES.map((hours) => (
-                        <SelectItem key={hours} value={String(hours)}>
-                          {hours === 24 ? "24 giờ (1 ngày)" : `${hours} giờ`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(value) => patch({ reminderHoursBefore: Number(value) })}
+                    className="w-full [&>button]:w-full [&>button]:justify-between"
+                  />
                   <p className="text-meta text-muted-foreground">
                     Mặc định 24 giờ trước giờ bắt đầu.
                   </p>
                 </div>
 
                 <div className="space-y-2">
-                  <label htmlFor="reminder-repeats" className="text-sm font-medium text-foreground">
+                  <span className="block text-sm font-medium text-foreground">
                     Nhắc lặp lại
-                  </label>
-                  <Select
+                  </span>
+                  <GlideSelect
+                    ariaLabel="Nhắc lặp lại"
+                    options={REPEAT_CHOICES.map((count) => ({
+                      value: String(count),
+                      label: count === 0 ? "Chỉ nhắc 1 lần" : `Thêm ${count} lần, cách 1 giờ`,
+                    }))}
                     value={String(settings.reminderRepeats)}
-                    onValueChange={(value) => patch({ reminderRepeats: Number(value) })}
-                  >
-                    <SelectTrigger id="reminder-repeats" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {REPEAT_CHOICES.map((count) => (
-                        <SelectItem key={count} value={String(count)}>
-                          {count === 0 ? "Chỉ nhắc 1 lần" : `Thêm ${count} lần, cách 1 giờ`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(value) => patch({ reminderRepeats: Number(value) })}
+                    className="w-full [&>button]:w-full [&>button]:justify-between"
+                  />
                   <p className="text-meta text-muted-foreground">
                     Các lần nhắc lặp cách nhau 1 giờ và dừng khi sự kiện bắt đầu.
                   </p>
@@ -190,14 +175,8 @@ export default function NotificationSettingsPage() {
                 Chọn loại thông báo bạn muốn thấy trong chuông.
               </p>
 
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-within:ring-2 focus-within:ring-primary/20">
-                <input
-                  type="checkbox"
-                  checked={settings.notifyNewEvents}
-                  onChange={(event) => patch({ notifyNewEvents: event.target.checked })}
-                  className="mt-0.5 size-4 shrink-0 accent-primary"
-                />
-                <span>
+              <div className="flex min-h-11 items-start justify-between gap-4 rounded-control border border-input bg-card px-3 py-2.5">
+                <span className="text-sm text-foreground">
                   <span className="block">
                     Sự kiện mới từ chủ đề, câu lạc bộ hoặc khoa tôi theo dõi
                   </span>
@@ -205,22 +184,28 @@ export default function NotificationSettingsPage() {
                     Báo khi một mục bạn theo dõi công bố sự kiện mới.
                   </span>
                 </span>
-              </label>
-
-              <label className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control border border-input bg-card px-3 py-2.5 text-sm text-foreground focus-within:ring-2 focus-within:ring-primary/20">
-                <input
-                  type="checkbox"
-                  checked={settings.notifyChanges}
-                  onChange={(event) => patch({ notifyChanges: event.target.checked })}
-                  className="mt-0.5 size-4 shrink-0 accent-primary"
+                <Switch
+                  ariaLabel="Sự kiện mới từ chủ đề, câu lạc bộ hoặc khoa tôi theo dõi"
+                  checked={settings.notifyNewEvents}
+                  onChange={(checked) => patch({ notifyNewEvents: checked })}
+                  className="shrink-0 pt-0.5"
                 />
-                <span>
+              </div>
+
+              <div className="flex min-h-11 items-start justify-between gap-4 rounded-control border border-input bg-card px-3 py-2.5">
+                <span className="text-sm text-foreground">
                   <span className="block">Thay đổi từ ban tổ chức: huỷ hoặc dời lịch</span>
                   <span className="mt-0.5 block text-meta text-muted-foreground">
                     Áp dụng cho sự kiện bạn đã đăng ký, kể cả khi đổi địa điểm.
                   </span>
                 </span>
-              </label>
+                <Switch
+                  ariaLabel="Thay đổi từ ban tổ chức"
+                  checked={settings.notifyChanges}
+                  onChange={(checked) => patch({ notifyChanges: checked })}
+                  className="shrink-0 pt-0.5"
+                />
+              </div>
             </fieldset>
           </div>
 
