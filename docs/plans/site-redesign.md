@@ -256,3 +256,23 @@ the component's frosted CSS path.
 
 Desktop keeps the two-column split (copy left, panel right, 430px); mobile shows
 the panel alone over the background.
+
+## Full-page auth backdrop and page textures (2026-11-24, tenth pass)
+
+The auth ASCII layer is `fixed inset-0`, so it covers the whole viewport —
+behind the translucent header and the footer — instead of stopping at the main
+column. The shell no longer needs negative margins.
+
+`components/layout/page-backdrop.tsx` adds texture to the browsing screens:
+
+- `dots` (ReactBits **DotGrid**, vendored TS-TW build): two-pixel dots at 22px,
+  muted colour, 0.22–0.28 opacity, radial mask towards the bottom, no click
+  shock. The layer is `pointer-events-none`, so the springy reaction comes from
+  the component's window listener and never blocks a control. Used on `/events`,
+  `/clubs`, `/tickets`, `/points` and `/topics`.
+- `ascii` (GradientASCII): a soft field behind `/not-found`, at lower speed and
+  glyph opacity than the landing so the copy stays readable.
+
+Admin, manage, scan, event detail and forms stay plain: dense tables and inputs
+do not need movement behind them. `DotField` exists on ReactBits but is a second
+WebGL shader; it is not vendored until a screen needs that lens effect.

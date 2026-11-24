@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { EventListSkeleton } from "@/components/common/loaders.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
+import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
 import {
   CalendarIcon,
@@ -223,6 +224,7 @@ export default function EventsPage() {
   return (
     <div className="space-y-6">
       <SlowServerNotice />
+      <PageBackdrop />
 
       <PageHeader
         eyebrow="Khám phá"

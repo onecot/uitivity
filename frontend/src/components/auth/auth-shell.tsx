@@ -12,8 +12,8 @@ export function AuthShell({ aside, children }: { aside: ReactNode; children: Rea
   const dark = useDarkMode();
 
   return (
-    <div className="relative -mx-4 -mt-6 -mb-28 min-h-[calc(100dvh-4rem)] overflow-hidden sm:-mx-6 md:-mb-16">
-      <div className="pointer-events-none absolute inset-0" aria-hidden="true">
+    <div className="relative min-h-[calc(100dvh-4rem)]">
+      <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">
         <GradientASCII
           key={dark ? "dark" : "light"}
           lightMode={!dark}

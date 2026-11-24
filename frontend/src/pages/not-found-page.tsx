@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useDarkMode } from "@/lib/use-dark-mode.ts";
@@ -9,6 +10,7 @@ export default function NotFoundPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col items-center px-2 py-16 text-center sm:py-24">
+      <PageBackdrop variant="ascii" />
       <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">Lỗi 404</p>
       <h1 className="mt-3 text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
         Không tìm thấy trang

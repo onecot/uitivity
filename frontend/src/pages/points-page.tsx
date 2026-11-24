@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
+import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
 import { AwardIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Counter } from "@/components/ui/counter.tsx";
@@ -75,6 +76,7 @@ export default function PointsPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-8">
+      <PageBackdrop />
       <PageHeader
         eyebrow="Sinh viên"
         title={school.labels.trainingPoints}

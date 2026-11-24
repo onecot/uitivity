@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { Logo } from "@/components/common/logo.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
+import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
 import { BellIcon, CheckIcon, TagIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
@@ -130,6 +131,7 @@ export default function TopicsPage() {
 
   return (
     <div className="space-y-6">
+      <PageBackdrop />
       <PageHeader
         eyebrow="Cộng đồng"
         title="Chủ đề quan tâm"

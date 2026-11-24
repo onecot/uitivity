@@ -4,6 +4,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
+import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
 import { RegistrationStatusBadge } from "@/components/common/registration-status-badge.tsx";
 import { AddToCalendar } from "@/components/events/add-to-calendar.tsx";
 import { CalendarIcon, MapPinIcon, RefreshIcon, TicketIcon } from "@/components/icons.tsx";
@@ -375,6 +376,7 @@ export default function TicketsPage() {
   return (
     <div className="w-full space-y-8">
       <div className="flex items-start justify-between gap-4">
+      <PageBackdrop />
         <PageHeader
           eyebrow="Sinh viên"
           title="Vé của tôi"

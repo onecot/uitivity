@@ -7,6 +7,7 @@ import { Logo } from "@/components/common/logo.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { Pagination } from "@/components/common/pagination.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
+import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
 import { BellIcon, UsersIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -197,6 +198,7 @@ export default function ClubsPage() {
   return (
     <div className="space-y-6">
       <SlowServerNotice />
+      <PageBackdrop />
 
       <PageHeader
         eyebrow="Cộng đồng"

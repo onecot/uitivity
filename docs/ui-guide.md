@@ -54,7 +54,8 @@ How to change things:
 - **New size** – add `--text-<name>` and use `text-<name>`. Do not write
   `text-[13px]` in a component.
 - **React Bits** – vendored TS-TW copies live in `frontend/src/components/reactbits/`.
-  `GradientASCII` is the landing hero and the auth backdrop, `StarBorder` the
+  `GradientASCII` is the landing hero, the auth page and the 404 backdrop,
+  `DotGrid` the page texture behind the browse screens, `StarBorder` the
   primary CTA, `GlassSurface` the auth form panel (behind `ui/glass-panel`),
   `LineSidebar` the admin rail, `TearTicket` the upcoming ticket, `StatusMark`
   event/registration states, `SwipeToast` toasts,
