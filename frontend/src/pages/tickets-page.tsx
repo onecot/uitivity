@@ -8,6 +8,7 @@ import { RegistrationStatusBadge } from "@/components/common/registration-status
 import { AddToCalendar } from "@/components/events/add-to-calendar.tsx";
 import { CalendarIcon, MapPinIcon, RefreshIcon, TicketIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import TearTicket from "@/components/reactbits/TearTicket/TearTicket.tsx";
 import { canCancelTicket, canOpenQr } from "@/components/tickets/ticket-card.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -27,6 +28,7 @@ import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDateTime, formatDayMonth, formatEventTime, formatTime } from "@/lib/format.ts";
+import { useControlTheme } from "@/lib/use-control-theme.ts";
 import type { MyRegistration, MyRegistrationsResponse } from "@/types/api.ts";
 
 type LoadState =
@@ -108,91 +110,134 @@ type TicketRowProps = {
   onCancel: (ticket: MyRegistration) => void;
 };
 
+type TicketSize = { width: number; height: number; stubSize: number };
+
 /**
- * Upcoming ticket as a stub: the event on the left, a perforation, and the QR
- * action on the right where a paper ticket would be torn.
+ * TearTicket paints at fixed pixels, so the ticket switches size at the `sm`
+ * breakpoint: 343px is the content width of a 375px phone.
+ */
+function useTicketSize(): TicketSize {
+  const [wide, setWide] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(min-width: 640px)").matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 640px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return wide
+    ? { width: 560, height: 320, stubSize: 176 }
+    : { width: 343, height: 392, stubSize: 108 };
+}
+
+/**
+ * Upcoming ticket: event, QR action and the calendar/cancel row in the body,
+ * event meta on the stub. Tearing the stub is decoration — the QR button in the
+ * body is the real entry point.
  */
 function TicketStub({ ticket, onOpenQr, onCancel }: TicketRowProps) {
   const openable = canOpenQr(ticket);
   const cancellable = canCancelTicket(ticket);
+  const theme = useControlTheme();
+  const size = useTicketSize();
   const { event } = ticket;
 
   return (
-    <article className="rounded-card border border-border bg-card">
-      <div className="flex flex-col sm:flex-row">
-        <div className="min-w-0 flex-1 p-4 sm:p-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xl font-semibold tabular-nums tracking-tight text-foreground">
-              {formatDayMonth(event.startTime)}
-            </span>
-            <span className="text-meta tabular-nums text-muted-foreground">
-              {formatTime(event.startTime)}
-            </span>
-            {event.status === "ONGOING" ? <Badge variant="success">Đang diễn ra</Badge> : null}
-            {event.status === "CANCELLED" ? (
-              <Badge variant="destructive">Sự kiện đã huỷ</Badge>
-            ) : null}
-          </div>
-
-          <h3 className="mt-2 text-brand font-semibold leading-snug tracking-tight text-foreground">
-            <Link
-              to={`/events/${event.id}`}
-              className="rounded-chip underline-offset-4 hover:text-primary hover:underline"
-            >
-              {event.name}
-            </Link>
-          </h3>
-
-          <p className="mt-2 flex items-start gap-1.5 text-meta text-muted-foreground">
-            <CalendarIcon className="mt-0.5 size-4 shrink-0" />
-            <span>{formatEventTime(event.startTime, event.endTime)}</span>
-          </p>
-          <p className="mt-1 flex items-start gap-1.5 text-meta text-muted-foreground">
-            <MapPinIcon className="mt-0.5 size-4 shrink-0" />
-            <span className="min-w-0 truncate">{event.location}</span>
-          </p>
-          <p className="mt-1 text-meta text-muted-foreground">{event.organizer.name}</p>
-
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
-            {ticket.status === "REGISTERED" ? (
-              <AddToCalendar
-                event={{ ...event, listingType: "MANAGED", phase: "UPCOMING" }}
-                registered
-                compact
-              />
-            ) : (
-              <span />
-            )}
-            {cancellable ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive hover:bg-destructive-soft hover:text-destructive"
-                onClick={() => onCancel(ticket)}
-              >
-                Huỷ vé
-              </Button>
-            ) : null}
-          </div>
+    <TearTicket
+      {...size}
+      radius={12}
+      rotate={0}
+      tiltMax={4}
+      background={theme.surface}
+      stubBackground={theme.track}
+      color={theme.ink}
+      borderColor={theme.border}
+      defaultTorn={false}
+      ariaLabel={`Xé cuống vé ${event.name}`}
+      stub={
+        <div className="flex h-full flex-col items-center justify-center gap-1 px-3 text-center">
+          <span className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            Vé vào cửa
+          </span>
+          <span className="text-xl font-semibold tabular-nums tracking-tight text-foreground">
+            {formatDayMonth(event.startTime)}
+          </span>
+          <span className="text-meta tabular-nums text-muted-foreground">
+            {formatTime(event.startTime)}
+          </span>
+          <span className="mt-1 line-clamp-2 text-caption text-muted-foreground">
+            {event.organizer.name}
+          </span>
+        </div>
+      }
+    >
+      <div className="flex h-full flex-col p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          {event.status === "ONGOING" ? <Badge variant="success">Đang diễn ra</Badge> : null}
+          {event.status === "CANCELLED" ? (
+            <Badge variant="destructive">Sự kiện đã huỷ</Badge>
+          ) : null}
         </div>
 
-        <div className="flex flex-col items-center justify-center gap-2 border-t border-dashed border-border px-4 py-4 sm:w-44 sm:border-l sm:border-t-0">
-          {openable ? (
-            <>
-              <Button className="w-full" onClick={() => onOpenQr(ticket)}>
-                <TicketIcon />
-                Xem mã QR
-              </Button>
-              <p className="text-center text-caption text-muted-foreground">Điểm danh tại cửa</p>
-            </>
+        <h3 className="mt-1 line-clamp-2 text-brand font-semibold leading-snug tracking-tight text-foreground">
+          <Link
+            to={`/events/${event.id}`}
+            className="rounded-chip underline-offset-4 hover:text-primary hover:underline"
+          >
+            {event.name}
+          </Link>
+        </h3>
+
+        <p className="mt-2 flex items-start gap-1.5 text-meta text-muted-foreground">
+          <CalendarIcon className="mt-0.5 size-4 shrink-0" />
+          <span>{formatEventTime(event.startTime, event.endTime)}</span>
+        </p>
+        <p className="mt-1 flex items-start gap-1.5 text-meta text-muted-foreground">
+          <MapPinIcon className="mt-0.5 size-4 shrink-0" />
+          <span className="min-w-0 truncate">{event.location}</span>
+        </p>
+
+        {openable ? (
+          <div className="mt-3">
+            <Button className="w-full sm:w-auto" onClick={() => onOpenQr(ticket)}>
+              <TicketIcon />
+              Xem mã QR
+            </Button>
+            <p className="mt-1 text-caption text-muted-foreground">Điểm danh tại cửa</p>
+          </div>
+        ) : (
+          <p className="mt-3 text-meta text-muted-foreground">
+            Vé chưa có mã QR. Làm mới sau khi bạn được nâng từ danh sách chờ.
+          </p>
+        )}
+
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          {ticket.status === "REGISTERED" ? (
+            <AddToCalendar
+              event={{ ...event, listingType: "MANAGED", phase: "UPCOMING" }}
+              registered
+              compact
+            />
           ) : (
-            <p className="text-center text-meta text-muted-foreground">
-              Vé chưa có mã QR. Làm mới sau khi bạn được nâng từ danh sách chờ.
-            </p>
+            <span />
           )}
+          {cancellable ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:bg-destructive-soft hover:text-destructive"
+              onClick={() => onCancel(ticket)}
+            >
+              Huỷ vé
+            </Button>
+          ) : null}
         </div>
       </div>
-    </article>
+    </TearTicket>
   );
 }
 

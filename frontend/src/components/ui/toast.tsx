@@ -7,9 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import * as ToastPrimitive from "@radix-ui/react-toast";
-import { XIcon } from "@/components/icons.tsx";
-import { cn } from "@/lib/utils.ts";
+import SwipeToast from "@/components/reactbits/SwipeToast/SwipeToast.tsx";
+import { useControlTheme, type ControlTheme } from "@/lib/use-control-theme.ts";
 
 type ToastVariant = "default" | "success" | "destructive";
 
@@ -27,21 +26,23 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const VARIANT_CLASSES: Record<ToastVariant, string> = {
-  default: "border-border",
-  success: "border-success/30",
-  destructive: "border-destructive/30",
-};
+const TOAST_DURATION = 4500;
 
-const TITLE_CLASSES: Record<ToastVariant, string> = {
-  default: "text-foreground",
-  success: "text-success",
-  destructive: "text-destructive",
-};
+/** The variant colours the old text title used, as literal ink for SwipeToast. */
+function inkFor(variant: ToastVariant, theme: ControlTheme): string {
+  if (variant === "success") {
+    return theme.dark ? "#47cd89" : "#067647";
+  }
+  if (variant === "destructive") {
+    return theme.dark ? "#f97066" : "#d92d20";
+  }
+  return theme.ink;
+}
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const nextId = useRef(1);
+  const theme = useControlTheme();
 
   const dismiss = useCallback((id: number) => {
     setItems((current) => current.filter((item) => item.id !== id));
@@ -56,46 +57,33 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <ToastContext.Provider value={value}>
-      <ToastPrimitive.Provider swipeDirection="right" duration={4500}>
-        {children}
+      {children}
 
-        {items.map((item) => (
-          <ToastPrimitive.Root
-            key={item.id}
-            open
-            onOpenChange={(open) => {
-              if (!open) {
-                dismiss(item.id);
-              }
-            }}
-            className={cn(
-              "flex items-start gap-3 rounded-card border bg-card p-4 shadow-sm",
-              VARIANT_CLASSES[item.variant ?? "default"],
-            )}
-          >
-            <div className="min-w-0 flex-1">
-              <ToastPrimitive.Title
-                className={cn("text-sm font-semibold", TITLE_CLASSES[item.variant ?? "default"])}
-              >
-                {item.title}
-              </ToastPrimitive.Title>
-              {item.description ? (
-                <ToastPrimitive.Description className="mt-1 text-sm text-muted-foreground">
-                  {item.description}
-                </ToastPrimitive.Description>
-              ) : null}
-            </div>
-            <ToastPrimitive.Close
-              className="flex size-8 shrink-0 items-center justify-center rounded-control text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="Đóng thông báo"
-            >
-              <XIcon className="size-4" />
-            </ToastPrimitive.Close>
-          </ToastPrimitive.Root>
-        ))}
+      {/* Below the sticky header and above the mobile tab bar; the stack grows
+          downward, and each toast is inline so they never overlap. */}
+      <div className="pointer-events-none fixed inset-x-4 top-20 z-[100] flex flex-col sm:inset-x-auto sm:right-6 sm:top-24 sm:w-96">
+        {items.map((item) => {
+          const variant = item.variant ?? "default";
+          const ink = inkFor(variant, theme);
 
-        <ToastPrimitive.Viewport className="fixed inset-x-4 top-4 z-[100] flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:top-6 sm:w-96" />
-      </ToastPrimitive.Provider>
+          return (
+            <SwipeToast
+              key={item.id}
+              inline
+              title={item.title}
+              description={item.description}
+              actionLabel="Đóng"
+              duration={TOAST_DURATION}
+              onClose={() => dismiss(item.id)}
+              background={theme.surface}
+              color={ink}
+              fuseColor={ink}
+              width={356}
+              className="pointer-events-auto"
+            />
+          );
+        })}
+      </div>
     </ToastContext.Provider>
   );
 }
