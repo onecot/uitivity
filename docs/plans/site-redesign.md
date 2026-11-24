@@ -168,8 +168,8 @@ Rules now shared by every page and component:
 - **Nav**: no dividers, no pill background. Only the current page is
   semibold in the accent colour; everything else is muted.
 - **Tabs**: `ui/text-tabs` underline control on `/events`, `/clubs`, `/admin`
-  and `/manage`; `Segment` and `RadioChips` stay only where the control is a
-  value picker inside a form.
+  and `/manage`. `Segment` is deleted; `RadioChips` stays for the semester
+  picker on `/points` and `Check` for the tag picker in the event form.
 - **Search**: `common/search-toggle`, one icon that grows into its own input,
   used on `/events` and `/clubs`, with Enter to commit on server-paged lists.
 - **States**: `EmptyState` and `ErrorState` are open blocks with a top rule, a
