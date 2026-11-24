@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { AwardIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { Counter } from "@/components/ui/counter.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { RadioChips } from "@/components/ui/radio-chips.tsx";
 import { school, semesterLabel } from "@/config/school.ts";
@@ -113,12 +114,15 @@ export default function PointsPage() {
                   <AwardIcon className="size-4" />
                   {semesterLabel(data.semester)}
                 </p>
-                <p className="mt-2 flex items-baseline gap-2">
-                  <span className="text-5xl font-semibold tabular-nums tracking-tight text-foreground sm:text-6xl">
-                    {data.totalPoints}
-                  </span>
-                  <span className="text-meta text-muted-foreground">điểm</span>
-                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <p className="flex items-baseline gap-2">
+                    <Counter
+                      to={data.totalPoints}
+                      className="text-5xl font-semibold tracking-tight text-foreground sm:text-6xl"
+                    />
+                    <span className="text-meta text-muted-foreground">điểm</span>
+                  </p>
+                </div>
                 <p className="mt-1 text-meta text-muted-foreground">
                   {data.logs.length > 0
                     ? `${data.logs.length} sự kiện đã cộng điểm trong học kỳ này`
@@ -131,15 +135,13 @@ export default function PointsPage() {
                   <p className="text-meta font-medium text-foreground">
                     Mốc tham chiếu {SEMESTER_MILESTONE} điểm
                   </p>
-                  <p className="text-meta tabular-nums text-muted-foreground">{progress}%</p>
+                  <p className="min-w-[4ch] text-right text-meta tabular-nums text-muted-foreground">
+                    {progress}%
+                  </p>
                 </div>
                 <div
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={SEMESTER_MILESTONE}
-                  aria-valuenow={Math.min(data.totalPoints, SEMESTER_MILESTONE)}
-                  aria-label={`Điểm rèn luyện ${semesterLabel(data.semester)} trên mốc tham chiếu ${SEMESTER_MILESTONE}`}
                   className="mt-2 h-2 overflow-hidden rounded-full bg-muted"
+                  aria-hidden="true"
                 >
                   <div className="h-full rounded-full bg-primary" style={{ width: `${progress}%` }} />
                 </div>
@@ -232,7 +234,9 @@ export default function PointsPage() {
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="block text-body font-semibold tabular-nums text-success">
-                        +{log.points}
+                        <span className="inline-flex min-w-[3ch] justify-end">
+                          +<Counter to={log.points} />
+                        </span>
                       </span>
                       <span className="block text-caption text-muted-foreground">điểm</span>
                     </span>

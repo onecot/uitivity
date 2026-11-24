@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/layout/site-header.tsx";
 import GradientASCII from "@/components/reactbits/GradientASCII/GradientASCII.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { Counter } from "@/components/ui/counter.tsx";
 import { school } from "@/config/school.ts";
 import { formatEventTime, formatSeats } from "@/lib/format.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
@@ -94,10 +95,10 @@ export default function LandingPage() {
 
             <dl className="mt-8 grid max-w-lg grid-cols-3 divide-x divide-border border-y border-border">
               {[
-                { value: data.eventTotal ? String(data.eventTotal) : "—", label: "sự kiện sắp tới" },
-                { value: data.clubTotal ? String(data.clubTotal) : "—", label: "câu lạc bộ" },
+                { value: data.eventTotal, label: "sự kiện sắp tới" },
+                { value: data.clubTotal, label: "câu lạc bộ" },
                 {
-                  value: data.topics.length ? String(data.topics.length) : "—",
+                  value: data.topics.length,
                   label: "chủ đề",
                 },
               ].map((stat) => (
@@ -105,7 +106,9 @@ export default function LandingPage() {
                   <dt className="text-caption uppercase tracking-wide text-muted-foreground">
                     {stat.label}
                   </dt>
-                  <dd className="mt-1 text-2xl font-semibold tabular-nums">{stat.value}</dd>
+                  <dd className="mt-1 text-2xl font-semibold tabular-nums">
+                    {stat.value ? <Counter to={stat.value} /> : "—"}
+                  </dd>
                 </div>
               ))}
             </dl>
