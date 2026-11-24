@@ -128,3 +128,10 @@ rules instead of cards.
 - All event counts are gone, including the per-day count in the timeline head.
 - Picking a day in the mini-month overrides the timeframe, so that day shows
   every event; clearing the day returns to the active timeframe.
+
+### Batched list (2026-11-24)
+
+The timeline renders five day groups at first, then appends five more each time
+the "Tải thêm sự kiện" sentinel reaches the viewport (IntersectionObserver, the
+button is the keyboard path). Changing timeframe, date, topics or search resets
+to the first batch. The data is still fetched once and sliced in memory.

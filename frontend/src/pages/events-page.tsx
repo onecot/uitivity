@@ -31,6 +31,9 @@ type LoadState =
 type Timeframe = "upcoming" | "past";
 type ViewMode = "card" | "list";
 
+/** Days shown before the first scroll; each scroll adds the same amount again. */
+const DAYS_PER_BATCH = 5;
+
 const TZ = "Asia/Ho_Chi_Minh";
 
 function dayKey(iso: string): string {
@@ -87,7 +90,9 @@ export default function EventsPage() {
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [mode, setMode] = useState<ViewMode>("list");
+  const [visibleDays, setVisibleDays] = useState(DAYS_PER_BATCH);
   const searchRef = useRef<HTMLInputElement>(null);
+  const sentinelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (searchOpen) {
@@ -158,6 +163,33 @@ export default function EventsPage() {
     });
 
   const groups = groupByDay(filtered);
+  const visibleGroups = groups.slice(0, visibleDays);
+  const hasMore = groups.length > visibleGroups.length;
+
+  // Filters start a fresh list; the scroll keeps appending days until the end.
+  useEffect(() => {
+    setVisibleDays(DAYS_PER_BATCH);
+  }, [timeframe, selectedTags, selectedDate, query]);
+
+  useEffect(() => {
+    const node = sentinelRef.current;
+
+    if (!hasMore || !node) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setVisibleDays((current) => current + DAYS_PER_BATCH);
+        }
+      },
+      { rootMargin: "120px 0px" },
+    );
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, [hasMore, visibleDays]);
 
   function toggleTag(slug: string) {
     setSelectedTags((current) =>
@@ -340,29 +372,42 @@ export default function EventsPage() {
           ) : null}
 
           {state.status === "ready" && filtered.length > 0 ? (
-            <div className="mt-6 space-y-8">
-              {groups.map(([key, events]) => (
-                <section key={key} aria-label={dayLabel(events[0].startTime)}>
-                  <h2 className="sticky top-16 z-10 bg-background/95 py-2 text-sm font-semibold capitalize backdrop-blur">
-                    {dayLabel(events[0].startTime)}
-                  </h2>
+            <>
+              <div className="mt-6 space-y-8">
+                {visibleGroups.map(([key, events]) => (
+                  <section key={key} aria-label={dayLabel(events[0].startTime)}>
+                    <h2 className="sticky top-16 z-10 bg-background/95 py-2 text-sm font-semibold capitalize backdrop-blur">
+                      {dayLabel(events[0].startTime)}
+                    </h2>
 
-                  {mode === "card" ? (
-                    <ul className="mt-1 space-y-3">
-                      {events.map((event) => (
-                        <EventCardRow key={event.id} event={event} />
-                      ))}
-                    </ul>
-                  ) : (
-                    <ul className="divide-y divide-border border-t border-border">
-                      {events.map((event) => (
-                        <EventListRow key={event.id} event={event} />
-                      ))}
-                    </ul>
-                  )}
-                </section>
-              ))}
-            </div>
+                    {mode === "card" ? (
+                      <ul className="mt-1 space-y-3">
+                        {events.map((event) => (
+                          <EventCardRow key={event.id} event={event} />
+                        ))}
+                      </ul>
+                    ) : (
+                      <ul className="divide-y divide-border border-t border-border">
+                        {events.map((event) => (
+                          <EventListRow key={event.id} event={event} />
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                ))}
+              </div>
+
+              {hasMore ? (
+                <div ref={sentinelRef} className="mt-8 flex justify-center">
+                  <Button
+                    variant="secondary"
+                    onClick={() => setVisibleDays((current) => current + DAYS_PER_BATCH)}
+                  >
+                    Tải thêm sự kiện
+                  </Button>
+                </div>
+              ) : null}
+            </>
           ) : null}
         </div>
 
