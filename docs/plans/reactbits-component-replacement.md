@@ -171,3 +171,25 @@ Still unverified until a spike:
 3. PillNav replaces the desktop centre links; brand block and account controls stay.
 4. SloshGauge stays an experiment behind the existing progress bar fallback.
 5. SwipeRow is optional for admin mobile rows; the dialog remains the primary path.
+
+## Spike results (/lab/ui, 2026-11-24)
+
+Vendored and exercised: `RubberSegment`, `GlideSelect`, `SpringCheck`,
+`SquishSwitch`, `JellyRadio`, `WarmTooltip`. Dev-only route; production build
+contains no lab chunk.
+
+| Check | Result |
+|---|---|
+| Roles | 2 radiogroups, 5 radios, 1 combobox, 1 checkbox, 1 switch present |
+| RubberSegment | ArrowRight moves selection (`list → calendar`) |
+| GlideSelect | Enter opens (5 options), ArrowDown moves the active option, Enter commits and closes, Escape closes and returns focus to the combobox |
+| SpringCheck / SquishSwitch | Space toggles `aria-checked` |
+| JellyRadio | ArrowRight moves the checked chip |
+| WarmTooltip | appears on keyboard focus, Escape hides it |
+| 375 px | no horizontal overflow, dark mode fine |
+| Reduced motion | not verified yet (needs OS toggle); gate for Phase 1 |
+
+Sizes: the six vendored files are 79.6 KB of source. `motion` is 1.1 MB
+unpacked; `@hugeicons/core-free-icons` is a 148 MB icon package on disk but the
+components import named icons only (`ArrowDown01Icon`, `Tick02Icon`), so the
+bundled cost is a few KB and will be measured when Phase 1 lands in real pages.

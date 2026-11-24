@@ -26,6 +26,9 @@ const PointsPage = lazy(() => import("@/pages/points-page.tsx"));
 const RegisterPage = lazy(() => import("@/pages/register-page.tsx"));
 const ScanPage = lazy(() => import("@/pages/scan-page.tsx"));
 const TicketsPage = lazy(() => import("@/pages/tickets-page.tsx"));
+const UiLabPage = import.meta.env.DEV
+  ? lazy(() => import("@/pages/labs/ui-lab-page.tsx"))
+  : null;
 const TopicsPage = lazy(() => import("@/pages/topics-page.tsx"));
 const NotificationSettingsPage = lazy(
   () => import("@/pages/notification-settings-page.tsx"),
@@ -37,6 +40,7 @@ export default function App() {
       <Suspense fallback={<PageLoader />}>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          {UiLabPage ? <Route path="lab/ui" element={<UiLabPage />} /> : null}
 
 
           <Route element={<AppLayout />}>
