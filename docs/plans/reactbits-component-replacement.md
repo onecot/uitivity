@@ -123,3 +123,51 @@ set light/dark at 375 and 1280.
 4. `SloshGauge` for points: playful or out of place next to the ledger?
 5. Mobile admin destructive actions via `SwipeRow` (with dialog fallback) — yes
    or no?
+
+## Coverage check (what was read and what was not)
+
+Read in full:
+- `reactbits.dev/llms.txt` for all free families (Text 32, Animations 31,
+  Components 45, Micro 37, Backgrounds 66) and the Pro summary.
+- Dependency list + byte size for the 23 components this plan touches.
+- Source and a11y roles/keyboard for the 10 controls we intend to replace
+  (RubberSegment, GlideSelect, SpringCheck, JellyRadio, SquishSwitch,
+  SlideCommit, AnimatedList, PillNav, WarmTooltip, StatusMark).
+- Full source of the three already shipped (GradientASCII, StarBorder,
+  BorderGlow) and of TearTicket.
+
+Not read line by line (deliberately, not used):
+- Backgrounds and text animations beyond GradientASCII.
+- 3D/gallery/carousel family (`CircularGallery`, `InfiniteMenu`, `DomeGallery`,
+  `FlyingPosters`, `FluidGlass`) and `Sound*` (201 entries).
+- React Bits Pro (paid, 255 components + app UI blocks). It needs a separate
+  licence and is not installable from this registry; no plan item depends on it.
+
+Still unverified until a spike:
+- Focus-return and Escape behaviour of GlideSelect/WarmTooltip inside our
+  header/dialog stack.
+- Reduced-motion handling per component (only LogoLoop/TearTicket/StatusMark
+  were confirmed to respect it).
+- Touch behaviour of TearTicket/SwipeRow on iOS (drag vs page scroll).
+- Real bundle delta after `motion` + `@hugeicons/*`; target +90 KB gzip.
+- Hard-coded colours in dark mode for each vendored component.
+
+## Pre-flight additions (recommended before Phase 1)
+
+1. **/lab/ui control gallery** (dev-only, deleted before release): vendor the six
+   controls, render every state, test keyboard, 375 px, dark, reduced motion.
+2. **Motion policy**: `MotionConfig reducedMotion="user"` at the root, canvas
+   components paused when hidden, documented durations (150–300 ms feedback).
+3. **Small extras to fold in**: `CountUp` for points/stat numbers, `GlareHover`
+   on club cards (lighter than SpotlightCard), `GradualBlur` under the sticky
+   header if it does not hurt contrast.
+4. **Licence note** in the README: free library is MIT + Commons Clause; Pro is
+   not needed and must not be suggested without a licence.
+
+## Defaults for the open questions (unless the owner says otherwise)
+
+1. StatusMark only for event and registration statuses; text badges elsewhere.
+2. No SlideCommit for registration: one StarBorder CTA, no hold/drag gate.
+3. PillNav replaces the desktop centre links; brand block and account controls stay.
+4. SloshGauge stays an experiment behind the existing progress bar fallback.
+5. SwipeRow is optional for admin mobile rows; the dialog remains the primary path.
