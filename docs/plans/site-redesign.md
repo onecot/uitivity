@@ -148,3 +148,11 @@ to the first batch. The data is still fetched once and sliced in memory.
   a primary border when on, and no transition. The event detail page shows the
   same bordered chips and links each to `/events?tag=<slug>`, which now seeds
   that page's selected topics.
+
+### System typeface and card default (2026-11-24)
+
+The app font is now the OS UI face (`-apple-system` / `SF Pro Display` /
+`SF Pro Text`, then Segoe UI, Roboto, `system-ui`). SF Pro cannot be
+self-hosted, so Apple devices render it and other platforms use their own UI
+font. The Google Fonts link and the Be Vietnam Pro request are gone, which also
+removes the external font fetch. `/events` opens in card view.
