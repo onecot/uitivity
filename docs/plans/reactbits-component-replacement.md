@@ -234,3 +234,15 @@ BorderGlow.
 Verified: typecheck, build, 174 tests; keyboard arrows on segments and chips,
 Space on check/switch, GlideSelect open/commit/Escape with focus return, 375px
 without overflow, dark mode on events/settings.
+
+## Phase 2/3 applied (2026-11-24)
+
+- Header desktop links use `PillNav`; mobile header/bottom bar unchanged. `PageLoader` uses `Lattice`.
+- Tickets: upcoming ticket is `TearTicket` (560×320 desktop, 343×392 with 108px stub on mobile). QR dialog and payload unchanged and verified.
+- Toasts render with `SwipeToast`; provider API, duration and variants unchanged.
+- Event and registration badges render `StatusMark`; `/scan` outcome uses a 44px mark.
+- Admin rail uses `LineSidebar`; because it is pointer-only, a focusable link list sits behind it and appears on keyboard focus, hiding the decorative rail. `/manage/events` uses event status marks.
+- `/points` uses `Counter` and keeps the hairline progress bar; `SloshGauge` was tried and rejected (a 6% fill reads as an empty box). `/landing` stats use `Counter`.
+- Vendor cleanup: removed unused `GradualBlur`, `GlareHover`, `SpotlightCard`, `SwipeRow`, `SloshGauge`.
+
+Research companions: `docs/research/reactbits-pro.md` (Pro catalogue, licence risk, free gaps) and `docs/research/luma-ui.md` (Luma patterns and measured tokens).
