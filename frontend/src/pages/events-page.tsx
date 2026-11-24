@@ -159,46 +159,105 @@ export default function EventsPage() {
     <div className="space-y-6">
       <SlowServerNotice />
       <PageHeader
+        eyebrow="Khám phá"
         title="Sự kiện"
         description={`Hoạt động đang mở đăng ký tại ${school.name}.`}
       />
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs
-          value={view}
-          onValueChange={(value) => changeView(value === "calendar" ? "calendar" : "list")}
-        >
-          <TabsList aria-label="Chế độ xem sự kiện">
-            <TabsTrigger value="list" className="h-11 px-4">
-              Danh sách
-            </TabsTrigger>
-            <TabsTrigger value="calendar" className="h-11 px-4">
-              Lịch
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
-
-        {view === "list" ? (
+      {/* One framed toolbar: view, timeframe, search and page size. */}
+      <section
+        aria-label="Bộ lọc sự kiện"
+        className="overflow-hidden rounded-card border border-border bg-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4">
           <Tabs
-            value={timeframe}
-            onValueChange={(value) =>
-              changeTimeframe(value === "past" ? "past" : value === "all" ? "all" : "upcoming")
-            }
+            value={view}
+            onValueChange={(value) => changeView(value === "calendar" ? "calendar" : "list")}
           >
-            <TabsList aria-label="Khoảng thời gian">
-              <TabsTrigger value="upcoming" className="h-11 px-4">
-                Sắp diễn ra
+            <TabsList aria-label="Chế độ xem sự kiện">
+              <TabsTrigger value="list" className="h-10 px-4">
+                Danh sách
               </TabsTrigger>
-              <TabsTrigger value="past" className="h-11 px-4">
-                Đã diễn ra
-              </TabsTrigger>
-              <TabsTrigger value="all" className="h-11 px-4">
-                Tất cả
+              <TabsTrigger value="calendar" className="h-10 px-4">
+                Lịch
               </TabsTrigger>
             </TabsList>
           </Tabs>
+
+          {view === "list" ? (
+            <Tabs
+              value={timeframe}
+              onValueChange={(value) =>
+                changeTimeframe(value === "past" ? "past" : value === "all" ? "all" : "upcoming")
+              }
+            >
+              <TabsList aria-label="Khoảng thời gian">
+                <TabsTrigger value="upcoming" className="h-10 px-4">
+                  Sắp diễn ra
+                </TabsTrigger>
+                <TabsTrigger value="past" className="h-10 px-4">
+                  Đã diễn ra
+                </TabsTrigger>
+                <TabsTrigger value="all" className="h-10 px-4">
+                  Tất cả
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+          ) : (
+            <p className="text-meta text-muted-foreground">Lịch tháng kèm chương trình bên cạnh.</p>
+          )}
+        </div>
+
+        {view === "list" ? (
+          <div className="flex flex-col gap-3 border-t border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+            <form
+              onSubmit={handleSearch}
+              role="search"
+              className="flex w-full gap-2 sm:max-w-sm"
+            >
+              <Input
+                type="search"
+                name="search"
+                aria-label="Tìm sự kiện theo tên"
+                placeholder="Tìm theo tên sự kiện"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                size="icon"
+                aria-label="Tìm sự kiện"
+                className="shrink-0"
+              >
+                <SearchIcon />
+              </Button>
+            </form>
+
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
+              <span className="text-meta text-muted-foreground">Mỗi trang</span>
+              <Select
+                value={String(limit)}
+                onValueChange={(value) => {
+                  setLimit(Number(value));
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger aria-label="Số sự kiện mỗi trang" className="w-20">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAGE_SIZES.map((size) => (
+                    <SelectItem key={size} value={String(size)}>
+                      {size}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
         ) : null}
-      </div>
+      </section>
 
       {view === "calendar" ? (
         <Suspense fallback={<EventListSkeleton />}>
@@ -206,11 +265,18 @@ export default function EventsPage() {
         </Suspense>
       ) : (
         <>
-          <div role="group" className="flex flex-wrap items-center gap-2" aria-label="Lọc theo chủ đề">
+          <div
+            role="group"
+            aria-label="Lọc theo chủ đề"
+            className="flex flex-wrap items-center gap-2"
+          >
+            <span className="mr-1 text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Chủ đề
+            </span>
             <Button
               variant={activeTag ? "secondary" : "default"}
               size="sm"
-              className="h-11 px-3"
+              className="h-10 px-3"
               aria-pressed={!activeTag}
               onClick={() => changeTag(null)}
             >
@@ -221,123 +287,88 @@ export default function EventsPage() {
                 key={tag.id}
                 variant={activeTag === tag.slug ? "default" : "secondary"}
                 size="sm"
-                className="h-11 px-3"
+                className="h-10 px-3"
                 aria-pressed={activeTag === tag.slug}
                 onClick={() => changeTag(tag.slug)}
               >
                 {tag.name}
               </Button>
             ))}
-            <Button asChild variant="ghost" size="sm" className="h-11 px-3">
+            <Button asChild variant="ghost" size="sm" className="h-10 px-3">
               <Link to="/topics">＋ Chủ đề</Link>
             </Button>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
-          <Input
-            type="search"
-            name="search"
-            aria-label="Tìm sự kiện theo tên"
-            placeholder="Tìm theo tên sự kiện"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-          />
-          <Button type="submit" variant="secondary" className="shrink-0 px-4" aria-label="Tìm sự kiện">
-            <SearchIcon />
-            <span className="hidden sm:inline">Tìm</span>
-          </Button>
-        </form>
-
-        <div className="flex items-center justify-between gap-3 sm:justify-end">
           {state.status === "ready" ? (
-            <p className="text-sm text-muted-foreground">{state.meta.total} sự kiện</p>
+            <p aria-live="polite" className="text-center text-meta text-muted-foreground">
+              {state.meta.total} sự kiện
+              {search ? ` cho “${search}”` : ""}
+            </p>
           ) : null}
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">Hiển thị</span>
-            <Select
-              value={String(limit)}
-              onValueChange={(value) => {
-                setLimit(Number(value));
-                setPage(1);
-              }}
-            >
-              <SelectTrigger aria-label="Số sự kiện mỗi trang" className="w-20">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {PAGE_SIZES.map((size) => (
-                  <SelectItem key={size} value={String(size)}>
-                    {size}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-      </div>
 
-      {state.status === "loading" ? <EventListSkeleton /> : null}
+          {state.status === "loading" ? <EventListSkeleton /> : null}
 
-      {state.status === "error" ? (
-        <ErrorState
-          message={state.message}
-          onRetry={() => setReloadToken((token) => token + 1)}
-        />
-      ) : null}
-
-      {state.status === "ready" && state.events.length === 0 ? (
-        <EmptyState
-          icon={<CalendarIcon className="size-5" />}
-          title={
-            activeTag
-              ? "Chưa có sự kiện cho chủ đề này"
-              : search
-              ? "Không tìm thấy sự kiện phù hợp"
-              : timeframe === "past"
-                ? "Chưa có sự kiện nào đã diễn ra"
-                : timeframe === "all"
-                  ? "Chưa có sự kiện nào"
-                  : "Chưa có sự kiện nào sắp diễn ra"
-          }
-          description={
-            activeTag
-              ? "Chủ đề này chưa có sự kiện trong khoảng thời gian đang chọn. Thử tab khác hoặc bỏ lọc."
-              : search
-                ? `Không có sự kiện nào khớp với “${search}”. Thử từ khoá khác nhé.`
-                : "Khi các câu lạc bộ mở đăng ký, sự kiện sẽ xuất hiện ở đây."
-          }
-          action={
-            activeTag ? (
-              <Button variant="secondary" onClick={() => changeTag(null)}>
-                Bỏ lọc chủ đề
-              </Button>
-            ) : search ? (
-              <Button variant="secondary" onClick={clearSearch}>
-                Xoá tìm kiếm
-              </Button>
-            ) : null
-          }
-        />
-      ) : null}
-
-      {state.status === "ready" && state.events.length > 0 ? (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {state.events.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-
-          {state.meta.totalPages > 1 ? (
-            <Pagination
-              page={state.meta.page}
-              totalPages={state.meta.totalPages}
-              onChange={setPage}
+          {state.status === "error" ? (
+            <ErrorState
+              message={state.message}
+              onRetry={() => setReloadToken((token) => token + 1)}
             />
           ) : null}
-        </>
-      ) : null}
+
+          {state.status === "ready" && state.events.length === 0 ? (
+            <EmptyState
+              icon={<CalendarIcon className="size-5" />}
+              title={
+                activeTag
+                  ? "Chưa có sự kiện cho chủ đề này"
+                  : search
+                  ? "Không tìm thấy sự kiện phù hợp"
+                  : timeframe === "past"
+                    ? "Chưa có sự kiện nào đã diễn ra"
+                    : timeframe === "all"
+                      ? "Chưa có sự kiện nào"
+                      : "Chưa có sự kiện nào sắp diễn ra"
+              }
+              description={
+                activeTag
+                  ? "Chủ đề này chưa có sự kiện trong khoảng thời gian đang chọn. Thử tab khác hoặc bỏ lọc."
+                  : search
+                    ? `Không có sự kiện nào khớp với “${search}”. Thử từ khoá khác nhé.`
+                    : "Khi các câu lạc bộ mở đăng ký, sự kiện sẽ xuất hiện ở đây."
+              }
+              action={
+                activeTag ? (
+                  <Button variant="secondary" onClick={() => changeTag(null)}>
+                    Bỏ lọc chủ đề
+                  </Button>
+                ) : search ? (
+                  <Button variant="secondary" onClick={clearSearch}>
+                    Xoá tìm kiếm
+                  </Button>
+                ) : null
+              }
+            />
+          ) : null}
+
+          {state.status === "ready" && state.events.length > 0 ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {state.events.map((event) => (
+                  <EventCard key={event.id} event={event} />
+                ))}
+              </div>
+
+              {state.meta.totalPages > 1 ? (
+                <div className="mx-auto w-full max-w-md">
+                  <Pagination
+                    page={state.meta.page}
+                    totalPages={state.meta.totalPages}
+                    onChange={setPage}
+                  />
+                </div>
+              ) : null}
+            </>
+          ) : null}
         </>
       )}
     </div>

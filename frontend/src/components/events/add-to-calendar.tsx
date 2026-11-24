@@ -57,14 +57,10 @@ export function AddToCalendar({
   const googleUrl = buildGoogleCalendarUrl(calendarEvent, window.location.origin);
   const buttonClass = registered ? "border-primary/40 text-primary" : undefined;
 
-  return (
-    <div className={cn("flex flex-col gap-1", compact ? "items-start" : "items-start")}>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          asChild
-          variant="secondary"
-          className={cn(buttonClass, compact && "px-3")}
-        >
+  if (compact) {
+    return (
+      <div className="flex flex-col gap-1">
+        <Button asChild variant="secondary" className={cn("w-fit px-3", buttonClass)}>
           <a
             href={googleUrl}
             target="_blank"
@@ -72,26 +68,51 @@ export function AddToCalendar({
             aria-label={`Thêm ${event.name} vào Google Calendar (mở tab mới)`}
           >
             <CalendarIcon />
-            {compact ? "Google Calendar" : "Thêm vào Google Calendar"}
+            Google Calendar
+          </a>
+        </Button>
+        {waitlisted ? (
+          <p className="text-meta text-warning">
+            Bạn đang ở danh sách chờ, chưa chắc chắn có chỗ.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <section aria-label="Lưu vào lịch" className="rounded-card border border-border bg-card p-4">
+      <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        Lưu vào lịch
+      </h2>
+
+      <div className="mt-3 flex flex-col gap-1 sm:gap-2">
+        <Button asChild variant="secondary" className={cn("justify-start", buttonClass)}>
+          <a
+            href={googleUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Thêm ${event.name} vào Google Calendar (mở tab mới)`}
+          >
+            <CalendarIcon />
+            Thêm vào Google Calendar
           </a>
         </Button>
 
-        {compact ? null : (
-          <button
-            type="button"
-            onClick={() => downloadIcsFile(calendarEvent, window.location.origin)}
-            className="inline-flex min-h-11 items-center rounded-control px-1 text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-          >
-            Tệp lịch (.ics)
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => downloadIcsFile(calendarEvent, window.location.origin)}
+          className="inline-flex min-h-11 items-center rounded-control px-3 text-meta font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        >
+          Tải tệp lịch (.ics)
+        </button>
       </div>
 
       {waitlisted ? (
-        <p className="text-meta text-warning">
+        <p className="mt-1 text-meta text-warning">
           Bạn đang ở danh sách chờ, chưa chắc chắn có chỗ.
         </p>
       ) : null}
-    </div>
+    </section>
   );
 }

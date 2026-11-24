@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
@@ -12,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import {
   buildMonthGrid,
   currentMonth,
+  dayHeading,
   groupByDay,
   monthKey,
   monthLabel,
@@ -22,6 +24,7 @@ import {
 import { api } from "@/lib/api.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
+import { formatTime } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent, ListEventsResponse, MyRegistrationsResponse } from "@/types/api.ts";
 
@@ -180,90 +183,99 @@ export function CalendarView({ month, onMonthChange }: CalendarViewProps) {
     <div className="space-y-4">
       <SlowServerNotice />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Tháng trước"
-            onClick={() => onMonthChange(shiftMonth(month, -1))}
+      {/* Month navigation and filters share one frame with the grid below. */}
+      <section
+        aria-label="Lịch sự kiện theo tháng"
+        className="overflow-hidden rounded-card border border-border bg-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:p-4">
+          <p
+            aria-live="polite"
+            className="order-first w-full text-center text-base font-semibold text-foreground sm:order-none sm:w-auto"
           >
-            <ChevronIcon direction="left" />
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Tháng sau"
-            onClick={() => onMonthChange(shiftMonth(month, 1))}
-          >
-            <ChevronIcon direction="right" />
-          </Button>
-        </div>
-
-        <p aria-live="polite" className="text-base font-semibold text-foreground">
-          {monthLabel(month)}
-        </p>
-
-        <Button
-          variant="secondary"
-          onClick={() => onMonthChange(thisMonth)}
-          disabled={isThisMonth}
-        >
-          Hôm nay
-        </Button>
-      </div>
-
-      <div className="space-y-3 rounded-card border border-border bg-card p-3 sm:p-4">
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <Input
-            type="search"
-            name="calendar-search"
-            aria-label="Tìm sự kiện theo tên"
-            placeholder="Tìm theo tên sự kiện"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
-
-          <Select value={organizerKey} onValueChange={setOrganizerKey}>
-            <SelectTrigger aria-label="Lọc theo đơn vị tổ chức">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Tất cả đơn vị</SelectItem>
-              {organizers.map((organizer) => (
-                <SelectItem key={organizer.key} value={organizer.key}>
-                  {organizer.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-
-          <FilterCheckbox
-            checked={onlyAvailable}
-            onChange={setOnlyAvailable}
-            label="Còn chỗ"
-          />
-
-          {registeredIds ? (
-            <FilterCheckbox
-              checked={onlyMine}
-              onChange={setOnlyMine}
-              label="Tôi đã đăng ký"
-            />
-          ) : null}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-meta text-muted-foreground">
-            {state.status === "ready"
-              ? `${monthEvents.length} sự kiện trong tháng này`
-              : "Đang tải sự kiện…"}
+            {monthLabel(month)}
           </p>
-          <Button variant="ghost" onClick={clearFilters} disabled={!hasFilters}>
-            Xoá bộ lọc
+
+          <div className="flex items-center gap-1">
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label="Tháng trước"
+              onClick={() => onMonthChange(shiftMonth(month, -1))}
+            >
+              <ChevronIcon direction="left" />
+            </Button>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label="Tháng sau"
+              onClick={() => onMonthChange(shiftMonth(month, 1))}
+            >
+              <ChevronIcon direction="right" />
+            </Button>
+          </div>
+
+          <Button
+            variant="secondary"
+            onClick={() => onMonthChange(thisMonth)}
+            disabled={isThisMonth}
+          >
+            Hôm nay
           </Button>
         </div>
-      </div>
+
+        <div className="space-y-3 p-3 sm:p-4">
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <Input
+              type="search"
+              name="calendar-search"
+              aria-label="Tìm sự kiện theo tên"
+              placeholder="Tìm theo tên sự kiện"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+
+            <Select value={organizerKey} onValueChange={setOrganizerKey}>
+              <SelectTrigger aria-label="Lọc theo đơn vị tổ chức">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Tất cả đơn vị</SelectItem>
+                {organizers.map((organizer) => (
+                  <SelectItem key={organizer.key} value={organizer.key}>
+                    {organizer.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+
+            <FilterCheckbox
+              checked={onlyAvailable}
+              onChange={setOnlyAvailable}
+              label="Còn chỗ"
+            />
+
+            {registeredIds ? (
+              <FilterCheckbox
+                checked={onlyMine}
+                onChange={setOnlyMine}
+                label="Tôi đã đăng ký"
+              />
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-meta text-muted-foreground">
+              {state.status === "ready"
+                ? `${monthEvents.length} sự kiện trong tháng này`
+                : "Đang tải sự kiện…"}
+            </p>
+            <Button variant="ghost" size="sm" onClick={clearFilters} disabled={!hasFilters}>
+              Xoá bộ lọc
+            </Button>
+          </div>
+        </div>
+      </section>
 
       {state.status === "loading" ? <CalendarSkeleton /> : null}
 
@@ -297,8 +309,8 @@ export function CalendarView({ month, onMonthChange }: CalendarViewProps) {
       ) : null}
 
       {state.status === "ready" && monthEvents.length > 0 ? (
-        <>
-          <div className="hidden md:block">
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="hidden rounded-card border border-border bg-card p-2 md:block sm:p-3">
             <MonthGrid
               weeks={weeks}
               days={days}
@@ -306,9 +318,67 @@ export function CalendarView({ month, onMonthChange }: CalendarViewProps) {
               caption={monthLabel(month)}
             />
           </div>
+
+          <aside className="hidden lg:block">
+            <div className="sticky top-24 max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-card border border-border bg-card">
+              <MonthAgenda days={days} total={monthEvents.length} />
+            </div>
+          </aside>
+
           <AgendaList days={days} />
-        </>
+        </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Desktop agenda column: the whole month as a readable list next to the grid. */
+function MonthAgenda({ days, total }: { days: Map<string, ApiEvent[]>; total: number }) {
+  const dayKeys = [...days.keys()].sort();
+
+  return (
+    <div>
+      <div className="border-b border-border px-4 py-3">
+        <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          Chương trình trong tháng
+        </h2>
+        <p className="mt-1 text-meta text-muted-foreground">{total} sự kiện</p>
+      </div>
+
+      <ul className="divide-y divide-border">
+        {dayKeys.map((key) => (
+          <li key={key} className="px-4 py-3">
+            <h3 className="text-caption font-semibold uppercase tracking-[0.14em] text-primary">
+              {dayHeading(key)}
+            </h3>
+            <ul className="mt-2 space-y-1">
+              {(days.get(key) ?? []).map((event) => (
+                <li key={event.id}>
+                  <Link
+                    to={`/events/${event.id}`}
+                    className={cn(
+                      "flex gap-2 rounded-control py-1.5",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                    )}
+                  >
+                    <span className="w-10 shrink-0 text-meta tabular-nums text-muted-foreground">
+                      {formatTime(event.startTime)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-meta font-medium text-foreground hover:text-primary">
+                        {event.name}
+                      </span>
+                      <span className="block truncate text-caption text-muted-foreground">
+                        {event.location}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -360,15 +430,15 @@ function ChevronIcon({ direction }: { direction: "left" | "right" }) {
 
 function CalendarSkeleton() {
   return (
-    <div className="space-y-2" aria-hidden="true">
+    <div className="rounded-card border border-border bg-card p-2 sm:p-3" aria-hidden="true">
       <div className="grid grid-cols-7 gap-2">
         {Array.from({ length: 7 }).map((_, index) => (
           <Skeleton key={index} className="h-4" />
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-2">
+      <div className="mt-2 grid grid-cols-7 gap-2">
         {Array.from({ length: 35 }).map((_, index) => (
-          <Skeleton key={index} className="h-24 rounded-control" />
+          <Skeleton key={index} className="h-20 rounded-control" />
         ))}
       </div>
     </div>
