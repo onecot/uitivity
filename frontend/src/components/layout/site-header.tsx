@@ -124,7 +124,7 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           className={cn(
             "items-center gap-1",
             showMobileNav
-              ? "order-3 flex w-full border-t border-border pt-2 md:order-none md:w-auto md:border-0 md:pt-0"
+              ? "order-3 flex w-full flex-nowrap overflow-x-auto border-t border-border pt-2 md:order-none md:w-auto md:border-0 md:pt-0"
               : "hidden md:flex",
           )}
         >
@@ -135,7 +135,7 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-11 items-center rounded-control px-3 text-sm font-medium transition-colors",
+                  "flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-control px-3 text-sm font-medium transition-colors",
                   isActive
                     ? "bg-primary-soft text-primary"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",

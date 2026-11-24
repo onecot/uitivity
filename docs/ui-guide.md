@@ -53,6 +53,9 @@ How to change things:
   `bg-<name>` / `text-<name>` / `border-<name>`.
 - **New size** – add `--text-<name>` and use `text-<name>`. Do not write
   `text-[13px]` in a component.
+- **React Bits** – vendored TS-TW copies live in `frontend/src/components/reactbits/`:
+  `GradientASCII` is the landing hero texture, `StarBorder` the primary landing CTA
+  and `BorderGlow` frames every dialog (Radix still owns focus and Escape).
 - **Theme** – `.dark` in `index.css` overrides the same tokens; no component
   knows about dark mode. The preference (light default, dark, system) is stored
   per browser in `localStorage["uitivity.theme"]` and applied by an inline script

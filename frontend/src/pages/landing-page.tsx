@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { Logo } from "@/components/common/logo.tsx";
 import { SiteHeader } from "@/components/layout/site-header.tsx";
-import DotField from "@/components/reactbits/DotField/DotField.tsx";
+import GradientASCII from "@/components/reactbits/GradientASCII/GradientASCII.tsx";
+import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { school } from "@/config/school.ts";
 import { formatEventTime, formatSeats } from "@/lib/format.ts";
@@ -34,17 +35,20 @@ export default function LandingPage() {
           }}
           aria-hidden="true"
         >
-          <DotField
+          <GradientASCII
             key={dark ? "dark" : "light"}
             lightMode={!dark}
-            dotRadius={1.5}
-            dotSpacing={24}
-            gradientFrom={dark ? "#6f9bff" : "#155eef"}
-            gradientTo={dark ? "#a78bfa" : "#7c3aed"}
-            baseOpacity={dark ? 0.5 : 0.35}
-            speed={0.4}
-            maxDevicePixelRatio={1.25}
+            colors={dark ? ["#6f9bff", "#a78bfa", "#47cd89"] : ["#155eef", "#7c3aed", "#47cd89"]}
+            shape="horizon"
+            cellSize={15}
+            glyphOpacity={dark ? 0.32 : 0.28}
+            glow={dark ? 0.45 : 0.3}
+            gradientOpacity={dark ? 0.32 : 0.28}
+            speed={0.3}
+            mouseInteraction
+            intro
           />
+          <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-background/80" />
         </div>
 
         <section className="relative mx-auto grid w-full max-w-5xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.35fr_.65fr] lg:gap-14">
@@ -63,12 +67,22 @@ export default function LandingPage() {
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link
+              <StarBorder
+                as={Link}
                 to="/events"
-                className="inline-flex min-h-12 items-center rounded-control bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+                color={dark ? "#6f9bff" : "#155eef"}
+                trailColor={dark ? "#a78bfa" : "#7c3aed"}
+                backgroundColor="#155eef"
+                textColor="#ffffff"
+                borderColor={dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.28)"}
+                radius={8}
+                thickness={1}
+                duration={7}
+                hover="brighten"
+                className="min-h-12 px-5 text-sm"
               >
                 Xem lịch sự kiện
-              </Link>
+              </StarBorder>
               <Link
                 to="/topics"
                 className="inline-flex min-h-12 items-center rounded-control border border-input px-5 text-sm font-medium text-foreground hover:bg-muted"
