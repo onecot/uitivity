@@ -298,5 +298,25 @@
     "confidence": "HIGH",
     "notes": "Đơn đăng ký đã đóng (gia hạn cuối 23/11/2026) nên registrationUrl = null; sự kiện vẫn diễn ra 04/12/2026. Đơn vị tổ chức là NIC và SEMI SEA, Phòng CTSV UIT đứng ra thông báo cho sinh viên nên organizerUnit là Phòng Công tác Sinh viên.",
     "sourceChannel": "STUDENT_FORUM"
+  },
+  {
+    "title": "WorldQuant Office Tour 2026",
+    "organizerUnit": "Đối tác bên ngoài",
+    "organizerUnitSlug": "doi-tac-ben-ngoai",
+    "partnerName": "WorldQuant Vietnam",
+    "startsAtLocal": "2026-11-25T15:00",
+    "endsAtLocal": "2026-11-25T17:00",
+    "format": "OFFLINE",
+    "location": "WorldQuant Vietnam, tầng 17, Tháp 2, Saigon Centre, 67 Lê Lợi, Phường Sài Gòn, TP. Hồ Chí Minh",
+    "speaker": null,
+    "description": "WorldQuant Vietnam mời sinh viên và học viên UIT tham quan văn phòng tại Saigon Centre: chương trình office tour giới thiệu môi trường làm việc, công việc hằng ngày và cơ hội nghề nghiệp tại một công ty đầu tư định lượng. Sinh viên tự túc di chuyển; đơn đăng ký đã đóng ngày 19/11/2026.",
+    "sourceUrl": "https://forum.uit.edu.vn/t/thu-moi-sinh-vien-hoc-vien-tham-du-worldquant-office-tour-2026-program/165048",
+    "registrationUrl": null,
+    "coverImageUrl": null,
+    "retrievedAt": "2026-11-24T12:00:00+07:00",
+    "status": "UPCOMING",
+    "confidence": "HIGH",
+    "notes": "Company tour, không phải seminar; người dùng xác nhận vẫn thêm. Giờ 15:00-17:00 thứ Tư 25/11/2026 và địa điểm lấy từ bài forum. Đăng ký đã đóng 19/11/2026 nên registrationUrl = null. Không có đơn vị UIT đứng tên tổ chức nên organizerUnit dùng quy ước Đối tác bên ngoài, partnerName là WorldQuant Vietnam.",
+    "sourceChannel": "STUDENT_FORUM"
   }
 ]

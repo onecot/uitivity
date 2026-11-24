@@ -60,3 +60,13 @@ Keep one `events` table and add `listing_type` (`MANAGED` default, `LISTED`):
 - The estimated `end_time` is stored, not computed. It makes the "is it over?"
   question a simple comparison and keeps `GET /events?timeframe=past` a single
   indexed query, at the cost of a slightly wrong duration for a listed event.
+
+## What qualifies for import
+
+A public announcement becomes a `LISTED` row only when it is a **seminar, information
+session, hội thảo, workshop or talkshow** with a date and a start time. Tournaments,
+competitions, sports fixtures, recruitment drives and internal club activities stay
+out, even when they are open to students; the same applies to announcements whose
+only source is Facebook, because the importer accepts `uit.edu.vn` URLs only.
+Club data (name, field, contact) is imported separately from
+`prisma/data/uit-clubs.json` with `npm run db:import-clubs`.
