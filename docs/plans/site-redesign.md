@@ -115,3 +115,16 @@ rules instead of cards.
 - Selecting a day in the mini-month filters the list; selecting a second day is
   not needed because one day at a time, and "Bỏ lọc ngày" clears it. Categories
   accept several values at once and show the union.
+
+## Events toolbar polish (2026-11-24, third pass)
+
+- Card, list and search moved out of the title block into the filter row, on the
+  right where the event count used to be.
+- Search is one control: the round icon box widens into an input with the icon
+  inside it; the same icon closes it and clears the query. Escape does the same.
+- Timeframe is only "Sắp diễn ra" / "Đã diễn ra"; no "Tất cả".
+- Topics are inline text chips (multi-select, union) in the rail, with an
+  "Xoá bộ lọc" that clears the topics only.
+- All event counts are gone, including the per-day count in the timeline head.
+- Picking a day in the mini-month overrides the timeframe, so that day shows
+  every event; clearing the day returns to the active timeframe.

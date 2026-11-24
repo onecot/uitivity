@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
@@ -16,8 +16,6 @@ import {
   XIcon,
 } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { Check } from "@/components/ui/check.tsx";
-import { Input } from "@/components/ui/input.tsx";
 import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
@@ -27,10 +25,10 @@ import type { ApiEvent, ListEventsResponse, TopicTag, TopicTagsResponse } from "
 
 type LoadState =
   | { status: "loading" }
-  | { status: "ready"; events: ApiEvent[]; total: number }
+  | { status: "ready"; events: ApiEvent[] }
   | { status: "error"; message: string };
 
-type Timeframe = "upcoming" | "past" | "all";
+type Timeframe = "upcoming" | "past";
 type ViewMode = "card" | "list";
 
 const TZ = "Asia/Ho_Chi_Minh";
@@ -74,9 +72,9 @@ function groupByDay(events: ApiEvent[]): Array<[string, ApiEvent[]]> {
 }
 
 /**
- * Discovery follows Luma: a date-first timeline with a mini-month and category
- * list in the rail, a card/list switch, and a search field that expands from an
- * icon. There is no separate full calendar page.
+ * Discovery follows Luma: a date-first timeline with a mini-month and topic
+ * chips in the rail, a card/list switch and a search icon that grows into its
+ * own input box. There is no separate full calendar page.
  */
 export default function EventsPage() {
   useDocumentTitle("Sự kiện");
@@ -114,9 +112,7 @@ export default function EventsPage() {
     api<ListEventsResponse>("/events?timeframe=all&limit=100", {
       signal: controller.signal,
     })
-      .then((response) =>
-        setState({ status: "ready", events: response.data, total: response.meta.total }),
-      )
+      .then((response) => setState({ status: "ready", events: response.data }))
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") {
           return;
@@ -132,14 +128,18 @@ export default function EventsPage() {
 
   const filtered = allEvents
     .filter((event) => {
-      if (timeframe === "upcoming" && event.phase === "ENDED") {
-        return false;
-      }
-      if (timeframe === "past" && event.phase !== "ENDED") {
-        return false;
-      }
-      if (selectedDate && dayKey(event.startTime) !== selectedDate) {
-        return false;
+      // A picked day wins over the timeframe tabs: show everything that day.
+      if (selectedDate) {
+        if (dayKey(event.startTime) !== selectedDate) {
+          return false;
+        }
+      } else {
+        if (timeframe === "upcoming" && event.phase === "ENDED") {
+          return false;
+        }
+        if (timeframe === "past" && event.phase !== "ENDED") {
+          return false;
+        }
       }
       if (selectedTags.length > 0) {
         const slugs = event.tags.map((tag) => tag.slug);
@@ -154,12 +154,10 @@ export default function EventsPage() {
     })
     .sort((a, b) => {
       const delta = new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
-      return timeframe === "past" ? -delta : delta;
+      return !selectedDate && timeframe === "past" ? -delta : delta;
     });
 
   const groups = groupByDay(filtered);
-  const hasFilters =
-    Boolean(selectedDate) || selectedTags.length > 0 || needle.length > 0 || timeframe !== "upcoming";
 
   function toggleTag(slug: string) {
     setSelectedTags((current) =>
@@ -167,89 +165,34 @@ export default function EventsPage() {
     );
   }
 
-  function resetFilters() {
-    setSelectedDate(null);
-    setSelectedTags([]);
+  function closeSearch() {
+    setSearchOpen(false);
     setQuery("");
-    setTimeframe("upcoming");
   }
 
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-  }
+  const emptyAction = selectedDate ? (
+    <Button variant="secondary" onClick={() => setSelectedDate(null)}>
+      Bỏ lọc ngày
+    </Button>
+  ) : selectedTags.length > 0 ? (
+    <Button variant="secondary" onClick={() => setSelectedTags([])}>
+      Bỏ chọn chủ đề
+    </Button>
+  ) : needle ? (
+    <Button variant="secondary" onClick={closeSearch}>
+      Xoá tìm kiếm
+    </Button>
+  ) : null;
 
   return (
     <div className="space-y-6">
       <SlowServerNotice />
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <PageHeader
-          eyebrow="Khám phá"
-          title="Sự kiện"
-          description={`Hoạt động đang mở đăng ký tại ${school.name}.`}
-        />
-
-        <div className="flex items-center gap-1.5">
-          <div className="flex items-center gap-0.5 rounded-full bg-muted/70 p-1">
-            <Button
-              variant={mode === "card" ? "secondary" : "ghost"}
-              size="icon"
-              aria-label="Xem dạng thẻ"
-              aria-pressed={mode === "card"}
-              className="size-9 rounded-full"
-              onClick={() => setMode("card")}
-            >
-              <GridIcon className="size-4" />
-            </Button>
-            <Button
-              variant={mode === "list" ? "secondary" : "ghost"}
-              size="icon"
-              aria-label="Xem dạng danh sách"
-              aria-pressed={mode === "list"}
-              className="size-9 rounded-full"
-              onClick={() => setMode("list")}
-            >
-              <ListIcon className="size-4" />
-            </Button>
-            <Button
-              variant={searchOpen || query ? "secondary" : "ghost"}
-              size="icon"
-              aria-label={searchOpen ? "Đóng tìm kiếm" : "Tìm sự kiện"}
-              aria-expanded={searchOpen}
-              className="size-9 rounded-full"
-              onClick={() => setSearchOpen((open) => !open)}
-            >
-              <SearchIcon className="size-4" />
-            </Button>
-          </div>
-
-          <form
-            onSubmit={handleSearch}
-            role="search"
-            className={cn(
-              "overflow-hidden transition-all duration-200",
-              searchOpen ? "w-44 opacity-100 sm:w-60" : "w-0 opacity-0",
-            )}
-          >
-            <Input
-              ref={searchRef}
-              type="search"
-              name="search"
-              aria-label="Tìm sự kiện theo tên"
-              placeholder="Tìm sự kiện…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  setSearchOpen(false);
-                }
-              }}
-              className="h-10"
-              tabIndex={searchOpen ? 0 : -1}
-            />
-          </form>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Khám phá"
+        title="Sự kiện"
+        description={`Hoạt động đang mở đăng ký tại ${school.name}.`}
+      />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
         <div className="min-w-0">
@@ -259,7 +202,6 @@ export default function EventsPage() {
                 [
                   ["upcoming", "Sắp diễn ra"],
                   ["past", "Đã diễn ra"],
-                  ["all", "Tất cả"],
                 ] as const
               ).map(([value, label]) => (
                 <button
@@ -279,19 +221,68 @@ export default function EventsPage() {
               ))}
             </div>
 
-            <div className="flex items-center gap-3 text-meta text-muted-foreground">
-              <span aria-live="polite">
-                {state.status === "ready" ? `${filtered.length} sự kiện` : ""}
-              </span>
-              {hasFilters ? (
+            <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-0.5 rounded-full bg-muted/70 p-1">
+                <Button
+                  variant={mode === "card" ? "secondary" : "ghost"}
+                  size="icon"
+                  aria-label="Xem dạng thẻ"
+                  aria-pressed={mode === "card"}
+                  className="size-9 rounded-full"
+                  onClick={() => setMode("card")}
+                >
+                  <GridIcon className="size-4" />
+                </Button>
+                <Button
+                  variant={mode === "list" ? "secondary" : "ghost"}
+                  size="icon"
+                  aria-label="Xem dạng danh sách"
+                  aria-pressed={mode === "list"}
+                  className="size-9 rounded-full"
+                  onClick={() => setMode("list")}
+                >
+                  <ListIcon className="size-4" />
+                </Button>
+              </div>
+
+              {/* The icon box itself stretches into the input; the icon stays inside. */}
+              <div
+                role="search"
+                className={cn(
+                  "flex h-9 items-center rounded-full bg-muted/70 transition-all duration-200",
+                  searchOpen ? "w-44 pr-2.5 sm:w-56" : "w-9",
+                )}
+              >
                 <button
                   type="button"
-                  onClick={resetFilters}
-                  className="inline-flex min-h-9 items-center gap-1 text-sm text-primary hover:underline"
+                  aria-label={searchOpen ? "Đóng tìm kiếm" : "Tìm sự kiện"}
+                  aria-expanded={searchOpen}
+                  onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
                 >
-                  <XIcon className="size-3.5" /> Xoá bộ lọc
+                  <SearchIcon className="size-4" />
                 </button>
-              ) : null}
+                <input
+                  ref={searchRef}
+                  type="search"
+                  name="search"
+                  aria-label="Tìm sự kiện theo tên"
+                  aria-hidden={!searchOpen}
+                  placeholder="Tìm sự kiện…"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      closeSearch();
+                    }
+                  }}
+                  tabIndex={searchOpen ? 0 : -1}
+                  className={cn(
+                    "min-w-0 flex-1 bg-transparent py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden",
+                    !searchOpen && "hidden",
+                  )}
+                />
+              </div>
             </div>
           </div>
 
@@ -306,10 +297,11 @@ export default function EventsPage() {
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
               />
-              <CategoryList
+              <CategoryChips
                 tags={tags}
                 selected={selectedTags}
                 onToggle={toggleTag}
+                onClear={() => setSelectedTags([])}
                 className="mt-5"
               />
             </div>
@@ -338,18 +330,12 @@ export default function EventsPage() {
               }
               description={
                 selectedDate
-                  ? "Chọn ngày khác trên lịch, hoặc xoá bộ lọc để xem mọi sự kiện."
+                  ? "Chọn ngày khác trên lịch, hoặc bỏ lọc ngày để xem mọi sự kiện."
                   : needle
                     ? `Không có sự kiện nào khớp với “${query.trim()}”.`
                     : "Khi các câu lạc bộ mở đăng ký, sự kiện sẽ xuất hiện ở đây."
               }
-              action={
-                hasFilters ? (
-                  <Button variant="secondary" onClick={resetFilters}>
-                    Xoá bộ lọc
-                  </Button>
-                ) : null
-              }
+              action={emptyAction}
             />
           ) : null}
 
@@ -357,11 +343,8 @@ export default function EventsPage() {
             <div className="mt-6 space-y-8">
               {groups.map(([key, events]) => (
                 <section key={key} aria-label={dayLabel(events[0].startTime)}>
-                  <h2 className="sticky top-16 z-10 flex items-baseline justify-between gap-3 bg-background/95 py-2 text-sm font-semibold backdrop-blur">
-                    <span className="capitalize">{dayLabel(events[0].startTime)}</span>
-                    <span className="text-meta font-normal text-muted-foreground">
-                      {events.length} sự kiện
-                    </span>
+                  <h2 className="sticky top-16 z-10 bg-background/95 py-2 text-sm font-semibold capitalize backdrop-blur">
+                    {dayLabel(events[0].startTime)}
                   </h2>
 
                   {mode === "card" ? (
@@ -391,7 +374,12 @@ export default function EventsPage() {
               onSelectDate={setSelectedDate}
             />
 
-            <CategoryList tags={tags} selected={selectedTags} onToggle={toggleTag} />
+            <CategoryChips
+              tags={tags}
+              selected={selectedTags}
+              onToggle={toggleTag}
+              onClear={() => setSelectedTags([])}
+            />
 
             <p className="text-meta text-muted-foreground">
               Theo dõi chủ đề để nhận thông báo.{" "}
@@ -497,40 +485,61 @@ function EventCardRow({ event }: { event: ApiEvent }) {
   );
 }
 
-function CategoryList({
+/** Inline topic chips; several can be on at once and show the union. */
+function CategoryChips({
   tags,
   selected,
   onToggle,
+  onClear,
   className,
 }: {
   tags: TopicTag[];
   selected: string[];
   onToggle: (slug: string) => void;
+  onClear: () => void;
   className?: string;
 }) {
+  if (tags.length === 0) {
+    return null;
+  }
+
   return (
     <section aria-label="Lọc theo chủ đề" className={cn("space-y-2", className)}>
-      <p className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        Chủ đề
-      </p>
-      <div className="space-y-1">
-        {tags.map((tag) => (
-          <Check
-            key={tag.id}
-            ariaLabel={tag.name}
-            label={
-              <span className="flex w-full items-baseline justify-between gap-2">
-                <span>{tag.name}</span>
-                <span className="text-caption text-muted-foreground">{tag.eventCount}</span>
-              </span>
-            }
-            checked={selected.includes(tag.slug)}
-            onChange={() => onToggle(tag.slug)}
-            boxSize={16}
-            fontSize={13}
-            className="w-full"
-          />
-        ))}
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          Chủ đề
+        </p>
+        {selected.length > 0 ? (
+          <button
+            type="button"
+            onClick={onClear}
+            className="text-meta text-primary hover:underline"
+          >
+            Xoá bộ lọc
+          </button>
+        ) : null}
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {tags.map((tag) => {
+          const active = selected.includes(tag.slug);
+          return (
+            <button
+              key={tag.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => onToggle(tag.slug)}
+              className={cn(
+                "inline-flex min-h-8 items-center rounded-full px-2.5 text-meta transition-colors",
+                active
+                  ? "bg-primary-soft font-medium text-primary"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              {tag.name}
+            </button>
+          );
+        })}
       </div>
     </section>
   );
