@@ -689,10 +689,21 @@ function HostFilter({
   }
 
   return (
-    <label className="block space-y-2">
-      <span className="block text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-        Đơn vị tổ chức
-      </span>
+    <section className="space-y-2" aria-label="Bộ lọc đơn vị tổ chức">
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          Đơn vị tổ chức
+        </p>
+        {value !== "all" ? (
+          <button
+            type="button"
+            onClick={() => onChange("all")}
+            className="text-meta text-primary hover:underline"
+          >
+            Xoá bộ lọc
+          </button>
+        ) : null}
+      </div>
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger aria-label="Lọc theo đơn vị tổ chức" className="w-full [&>span]:truncate">
           <SelectValue />
@@ -706,6 +717,6 @@ function HostFilter({
           ))}
         </SelectContent>
       </Select>
-    </label>
+    </section>
   );
 }
