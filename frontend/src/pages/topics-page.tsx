@@ -1,18 +1,19 @@
-import { useEffect, useState } from "react";
-import { EmptyState } from "@/components/common/empty-state.tsx";
-import { Logo } from "@/components/common/logo.tsx";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { Logo } from "@/components/common/logo.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
-import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { BellIcon, CheckIcon, TagIcon } from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
-import { TagIcon, UsersIcon } from "@/components/icons.tsx";
+import { coverTint } from "@/lib/cover-tint.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
+import { cn } from "@/lib/utils.ts";
 import type {
   ClubListResponse,
-  FollowedUnit,
   Follows,
   FollowsResponse,
   TopicTag,
@@ -20,9 +21,12 @@ import type {
   UnitListResponse,
 } from "@/types/api.ts";
 
+/** One followable row: tags, clubs and departments share the same shape. */
+type UnitRow = { id: number; name: string; logoUrl: string | null; meta: string };
+
 type LoadState =
   | { status: "loading" }
-  | { status: "ready"; tags: TopicTag[]; clubs: FollowedUnit[]; departments: FollowedUnit[] }
+  | { status: "ready"; tags: TopicTag[]; clubs: UnitRow[]; departments: UnitRow[] }
   | { status: "error"; message: string };
 
 /**
@@ -54,8 +58,18 @@ export default function TopicsPage() {
         setState({
           status: "ready",
           tags: tags.data,
-          clubs: clubs.data.map((club) => ({ id: club.id, name: club.name, logoUrl: club.logoUrl })),
-          departments: departments.data,
+          clubs: clubs.data.map((club) => ({
+            id: club.id,
+            name: club.name,
+            logoUrl: club.logoUrl,
+            meta: `${club.memberCount} thành viên`,
+          })),
+          departments: departments.data.map((department) => ({
+            id: department.id,
+            name: department.name,
+            logoUrl: department.logoUrl ?? null,
+            meta: "Khoa",
+          })),
         });
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
@@ -117,14 +131,40 @@ export default function TopicsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow="Cộng đồng"
         title="Chủ đề quan tâm"
-        description="Theo dõi chủ đề, câu lạc bộ hoặc khoa để nhận thông báo khi có sự kiện mới. Thông báo hiện trong chuông ở góc phải header."
+        description="Theo dõi chủ đề, câu lạc bộ hoặc khoa để không bỏ lỡ sự kiện phù hợp."
       />
 
+      <div className="flex items-start gap-2.5 rounded-card border border-border bg-card px-4 py-3 text-meta text-muted-foreground">
+        <BellIcon className="mt-0.5 size-4 shrink-0 text-primary" />
+        <p>
+          Thông báo về mục bạn theo dõi hiện trong chuông ở góc phải header. Chọn nhắc trước bao lâu
+          tại{" "}
+          <Link
+            to="/settings/notifications"
+            className="font-medium text-primary underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+          >
+            cài đặt nhắc lịch
+          </Link>
+          .
+        </p>
+      </div>
+
       {state.status === "loading" ? (
-        <div className="space-y-2" aria-hidden="true">
-          {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="h-16 w-full rounded-card" />
+        <div className="space-y-5" aria-hidden="true">
+          {[0, 1, 2].map((panel) => (
+            <div key={panel} className="overflow-hidden rounded-card border border-border bg-card">
+              <div className="space-y-2 border-b border-border px-4 py-3">
+                <Skeleton className="h-3 w-10" />
+                <Skeleton className="h-5 w-32" />
+              </div>
+              <div className="space-y-3 p-4">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-3/4" />
+              </div>
+            </div>
           ))}
         </div>
       ) : null}
@@ -134,133 +174,210 @@ export default function TopicsPage() {
       ) : null}
 
       {state.status === "ready" ? (
-        <>
-          <section aria-labelledby="topics-tags" className="space-y-2">
-            <h2 id="topics-tags" className="text-sm font-semibold text-foreground">
-              Chủ đề
-            </h2>
+        <div className="space-y-5">
+          <Panel
+            id="topics-tags"
+            index="01"
+            title="Chủ đề"
+            total={state.tags.length}
+            following={followedTagIds.size}
+          >
             {state.tags.length === 0 ? (
-              <EmptyState
-                icon={<TagIcon className="size-5" />}
-                title="Chưa có chủ đề nào"
-                description="Quản trị viên chưa tạo chủ đề. Hãy quay lại sau."
-              />
+              <PanelEmpty text="Quản trị viên chưa tạo chủ đề. Hãy quay lại sau." />
             ) : (
-              <ul className="divide-y divide-border rounded-card border border-border bg-card">
+              <ul className="divide-y divide-border">
                 {state.tags.map((tag) => (
-                  <li key={tag.id} className="flex items-center justify-between gap-3 p-3 sm:px-4">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-foreground">{tag.name}</p>
-                      <p className="text-meta text-muted-foreground">{tag.eventCount} sự kiện</p>
-                    </div>
-                    <FollowButton
-                      following={followedTagIds.has(tag.id)}
-                      busy={busyKey === `tag-${tag.id}`}
-                      onClick={() => void toggle("tag", tag.id, followedTagIds.has(tag.id))}
-                    />
-                  </li>
+                  <FollowRow
+                    key={tag.id}
+                    name={tag.name}
+                    meta={`${tag.eventCount} sự kiện`}
+                    mark={
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-muted text-muted-foreground">
+                        <TagIcon className="size-4" />
+                      </span>
+                    }
+                    following={followedTagIds.has(tag.id)}
+                    busy={busyKey === `tag-${tag.id}`}
+                    onToggle={() => void toggle("tag", tag.id, followedTagIds.has(tag.id))}
+                  />
                 ))}
               </ul>
             )}
-          </section>
+          </Panel>
 
-          <section aria-labelledby="topics-clubs" className="space-y-2">
-            <h2 id="topics-clubs" className="text-sm font-semibold text-foreground">
-              Câu lạc bộ
-            </h2>
-            <UnitList
-              units={state.clubs}
-              followedIds={followedClubIds}
-              busyKey={busyKey}
-              kind="club"
-              onToggle={toggle}
-              emptyLabel="Chưa có câu lạc bộ nào đang hoạt động."
-            />
-          </section>
+          <Panel
+            id="topics-clubs"
+            index="02"
+            title="Câu lạc bộ"
+            total={state.clubs.length}
+            following={followedClubIds.size}
+          >
+            {state.clubs.length === 0 ? (
+              <PanelEmpty text="Chưa có câu lạc bộ nào đang hoạt động." />
+            ) : (
+              <ul className="divide-y divide-border">
+                {state.clubs.map((club) => (
+                  <FollowRow
+                    key={club.id}
+                    name={club.name}
+                    meta={club.meta}
+                    mark={<UnitMark name={club.name} logoUrl={club.logoUrl} />}
+                    following={followedClubIds.has(club.id)}
+                    busy={busyKey === `club-${club.id}`}
+                    onToggle={() => void toggle("club", club.id, followedClubIds.has(club.id))}
+                  />
+                ))}
+              </ul>
+            )}
+          </Panel>
 
-          <section aria-labelledby="topics-departments" className="space-y-2">
-            <h2 id="topics-departments" className="text-sm font-semibold text-foreground">
-              Khoa &amp; đơn vị
-            </h2>
-            <UnitList
-              units={state.departments}
-              followedIds={followedDepartmentIds}
-              busyKey={busyKey}
-              kind="department"
-              onToggle={toggle}
-              emptyLabel="Chưa có khoa nào."
-            />
-          </section>
-        </>
+          <Panel
+            id="topics-departments"
+            index="03"
+            title="Khoa & đơn vị"
+            total={state.departments.length}
+            following={followedDepartmentIds.size}
+          >
+            {state.departments.length === 0 ? (
+              <PanelEmpty text="Chưa có khoa nào." />
+            ) : (
+              <ul className="divide-y divide-border">
+                {state.departments.map((department) => (
+                  <FollowRow
+                    key={department.id}
+                    name={department.name}
+                    meta={department.meta}
+                    mark={
+                      <UnitMark name={department.name} logoUrl={department.logoUrl} tile />
+                    }
+                    following={followedDepartmentIds.has(department.id)}
+                    busy={busyKey === `department-${department.id}`}
+                    onToggle={() =>
+                      void toggle(
+                        "department",
+                        department.id,
+                        followedDepartmentIds.has(department.id),
+                      )
+                    }
+                  />
+                ))}
+              </ul>
+            )}
+          </Panel>
+        </div>
       ) : null}
     </div>
   );
 }
 
-function FollowButton({
+function Panel({
+  id,
+  index,
+  title,
+  total,
   following,
-  busy,
-  onClick,
+  children,
 }: {
-  following: boolean;
-  busy: boolean;
-  onClick: () => void;
+  id: string;
+  index: string;
+  title: string;
+  total: number;
+  following: number;
+  children: ReactNode;
 }) {
   return (
-    <Button
-      variant={following ? "ghost" : "secondary"}
-      size="sm"
-      onClick={onClick}
-      disabled={busy}
-      aria-pressed={following}
+    <section
+      aria-labelledby={id}
+      className="overflow-hidden rounded-card border border-border bg-card"
     >
-      {following ? "Đang theo dõi" : "Theo dõi"}
-    </Button>
+      <header className="flex items-end justify-between gap-3 border-b border-border px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            {index}
+          </p>
+          <h2 id={id} className="mt-0.5 text-lg font-semibold tracking-tight text-foreground">
+            {title}
+          </h2>
+        </div>
+        <p className="shrink-0 text-meta text-muted-foreground">
+          Đang theo dõi{" "}
+          <span className="font-medium tabular-nums text-foreground">
+            {following}/{total}
+          </span>
+        </p>
+      </header>
+      {children}
+    </section>
   );
 }
 
-function UnitList({
-  units,
-  followedIds,
-  busyKey,
-  kind,
-  onToggle,
-  emptyLabel,
+function PanelEmpty({ text }: { text: string }) {
+  return <p className="px-4 py-8 text-center text-sm text-muted-foreground">{text}</p>;
+}
+
+function UnitMark({
+  name,
+  logoUrl,
+  tile = false,
 }: {
-  units: FollowedUnit[];
-  followedIds: Set<number>;
-  busyKey: string | null;
-  kind: "club" | "department";
-  onToggle: (kind: "club" | "department", id: number, following: boolean) => Promise<void>;
-  emptyLabel: string;
+  name: string;
+  logoUrl: string | null;
+  tile?: boolean;
 }) {
-  if (units.length === 0) {
-    return (
-      <EmptyState
-        icon={<UsersIcon className="size-5" />}
-        title="Danh sách trống"
-        description={emptyLabel}
-      />
-    );
+  if (logoUrl) {
+    return <Logo src={logoUrl} tile={tile} className="size-9" />;
   }
 
+  const tint = coverTint(name);
+
   return (
-    <ul className="divide-y divide-border rounded-card border border-border bg-card">
-      {units.map((unit) => (
-        <li key={unit.id} className="flex items-center justify-between gap-3 p-3 sm:px-4">
-          <span className="flex min-w-0 items-center gap-2">
-            {unit.logoUrl ? <Logo tile={kind === "department"} src={unit.logoUrl} className="size-8" /> : null}
-            <span className="min-w-0 truncate text-sm font-medium text-foreground">
-              {unit.name}
-            </span>
-          </span>
-          <FollowButton
-            following={followedIds.has(unit.id)}
-            busy={busyKey === `${kind}-${unit.id}`}
-            onClick={() => void onToggle(kind, unit.id, followedIds.has(unit.id))}
-          />
-        </li>
-      ))}
-    </ul>
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex size-9 shrink-0 items-center justify-center rounded-control text-sm font-semibold",
+        tint.bg,
+        tint.text,
+      )}
+    >
+      {name.trim().charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+function FollowRow({
+  name,
+  meta,
+  mark,
+  following,
+  busy,
+  onToggle,
+}: {
+  name: string;
+  meta: string;
+  mark: ReactNode;
+  following: boolean;
+  busy: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <li className="flex items-center gap-3 px-4 py-2.5">
+      {mark}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-foreground">{name}</p>
+        <p className="truncate text-meta text-muted-foreground">{meta}</p>
+      </div>
+      <Button
+        variant={following ? "ghost" : "secondary"}
+        size="sm"
+        onClick={onToggle}
+        disabled={busy}
+        aria-pressed={following}
+        aria-label={`${following ? "Bỏ theo dõi" : "Theo dõi"} ${name}`}
+        className="shrink-0"
+      >
+        {following ? <CheckIcon className="size-3.5" /> : null}
+        {following ? "Đang theo dõi" : "Theo dõi"}
+      </Button>
+    </li>
   );
 }

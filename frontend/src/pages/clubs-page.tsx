@@ -3,20 +3,23 @@ import { Link } from "react-router-dom";
 import { ClubCard } from "@/components/clubs/club-card.tsx";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { Logo } from "@/components/common/logo.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { Pagination } from "@/components/common/pagination.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
-import { SearchIcon, UsersIcon } from "@/components/icons.tsx";
+import { BellIcon, SearchIcon, UsersIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import { api } from "@/lib/api.ts";
+import { coverTint } from "@/lib/cover-tint.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDate } from "@/lib/format.ts";
+import { cn } from "@/lib/utils.ts";
 import type {
   ClubListResponse,
   ClubSummary,
@@ -56,39 +59,64 @@ function ClubGridSkeleton({ count = 6 }: { count?: number }) {
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
         <div key={index} className="space-y-3 rounded-card border border-border bg-card p-5">
+          <Skeleton className="size-11 rounded-control" />
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-4 w-full" />
           <Skeleton className="h-4 w-4/5" />
-          <Skeleton className="h-4 w-1/3" />
         </div>
       ))}
     </div>
   );
 }
 
+function ClubMonogram({ club }: { club: Membership["club"] }) {
+  if (club.logoUrl) {
+    return <Logo src={club.logoUrl} className="size-10" />;
+  }
+
+  const tint = coverTint(club.name);
+  const initial = club.name.trim().charAt(0).toUpperCase();
+
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        "flex size-10 shrink-0 items-center justify-center rounded-control text-sm font-semibold",
+        tint.bg,
+        tint.text,
+      )}
+    >
+      {initial}
+    </span>
+  );
+}
+
 function MyClubRow({ membership }: { membership: Membership }) {
   return (
-    <Link
-      to={`/clubs/${membership.club.id}`}
-      className="flex items-center justify-between gap-3 rounded-card border border-border bg-card p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-    >
-      <div className="min-w-0">
-        <p className="truncate text-sm font-semibold text-foreground">{membership.club.name}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          {membership.joinedAt
-            ? `Tham gia ${formatDate(membership.joinedAt)}`
-            : "Đơn đang chờ ban điều hành duyệt"}
-        </p>
-      </div>
-      <div className="flex shrink-0 flex-col items-end gap-1">
-        <Badge variant={membership.status === "ACTIVE" ? "success" : "warning"}>
-          {STATUS_LABEL[membership.status]}
-        </Badge>
-        {membership.status === "ACTIVE" ? (
-          <Badge variant="outline">{POSITION_LABEL[membership.position]}</Badge>
-        ) : null}
-      </div>
-    </Link>
+    <li>
+      <Link
+        to={`/clubs/${membership.club.id}`}
+        className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40"
+      >
+        <ClubMonogram club={membership.club} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-foreground">{membership.club.name}</p>
+          <p className="mt-0.5 truncate text-meta text-muted-foreground">
+            {membership.joinedAt
+              ? `Tham gia ${formatDate(membership.joinedAt)}`
+              : "Đơn đang chờ ban điều hành duyệt"}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <Badge variant={membership.status === "ACTIVE" ? "success" : "warning"}>
+            {STATUS_LABEL[membership.status]}
+          </Badge>
+          {membership.status === "ACTIVE" ? (
+            <Badge variant="outline">{POSITION_LABEL[membership.position]}</Badge>
+          ) : null}
+        </div>
+      </Link>
+    </li>
   );
 }
 
@@ -133,8 +161,9 @@ export default function ClubsPage() {
     return () => controller.abort();
   }, [tab, page, search, reloadToken]);
 
+  // Fetched for both tabs: the browse tab shows a notice for a pending request.
   useEffect(() => {
-    if (tab !== "mine" || authStatus !== "authenticated") {
+    if (authStatus !== "authenticated") {
       return;
     }
 
@@ -153,7 +182,7 @@ export default function ClubsPage() {
       });
 
     return () => controller.abort();
-  }, [tab, authStatus, mineReload]);
+  }, [authStatus, mineReload]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -169,44 +198,93 @@ export default function ClubsPage() {
     setReloadToken((token) => token + 1);
   }
 
+  const pendingMemberships =
+    mine.status === "ready" ? mine.memberships.filter((row) => row.status === "PENDING") : [];
+
   return (
     <div className="space-y-6">
       <SlowServerNotice />
 
       <PageHeader
+        eyebrow="Cộng đồng"
         title="Câu lạc bộ"
-        description="Tìm câu lạc bộ phù hợp và gửi đơn xin gia nhập."
+        description="Tìm câu lạc bộ phù hợp và gửi đơn xin gia nhập. Ban điều hành CLB sẽ duyệt đơn của bạn."
       />
 
       <Tabs value={tab} onValueChange={(value) => setTab(value as "all" | "mine")}>
-        <TabsList className="grid w-full grid-cols-2 sm:inline-grid sm:w-auto">
-          <TabsTrigger value="all" className="h-11 px-4">
-            Tất cả CLB
-          </TabsTrigger>
-          <TabsTrigger value="mine" className="h-11 px-4">
-            CLB của tôi
-          </TabsTrigger>
-        </TabsList>
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-3 sm:flex-row-reverse sm:items-center sm:justify-between sm:p-4">
+          <TabsList className="grid w-full grid-cols-2 sm:w-auto">
+            <TabsTrigger value="all" className="h-11 px-4">
+              Tất cả
+            </TabsTrigger>
+            <TabsTrigger value="mine" className="h-11 px-4">
+              CLB của tôi
+            </TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="all" className="mt-5 space-y-5">
-          <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
-            <Input
-              type="search"
-              name="search"
-              aria-label="Tìm câu lạc bộ theo tên"
-              placeholder="Tìm theo tên câu lạc bộ"
-              value={searchInput}
-              onChange={(event) => setSearchInput(event.target.value)}
-            />
-            <Button type="submit" variant="secondary" className="shrink-0 px-4" aria-label="Tìm câu lạc bộ">
-              <SearchIcon />
-              <span className="hidden sm:inline">Tìm</span>
-            </Button>
-          </form>
+          {tab === "all" ? (
+            <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
+              <Input
+                type="search"
+                name="search"
+                aria-label="Tìm câu lạc bộ theo tên"
+                placeholder="Tìm theo tên câu lạc bộ"
+                value={searchInput}
+                onChange={(event) => setSearchInput(event.target.value)}
+              />
+              <Button
+                type="submit"
+                variant="secondary"
+                className="shrink-0 px-4"
+                aria-label="Tìm câu lạc bộ"
+              >
+                <SearchIcon />
+                <span className="hidden sm:inline">Tìm</span>
+              </Button>
+            </form>
+          ) : (
+            <p className="text-meta text-muted-foreground">
+              Các CLB bạn đang tham gia và đơn đang chờ duyệt.
+            </p>
+          )}
+        </div>
 
-          {clubs.status === "ready" ? (
-            <p className="text-sm text-muted-foreground">{clubs.meta.total} câu lạc bộ</p>
+        <TabsContent value="all" className="mt-6 space-y-5">
+          {pendingMemberships.length > 0 ? (
+            <div
+              role="status"
+              className="flex items-start gap-3 rounded-card border border-warning/30 bg-warning-soft px-4 py-3 text-sm text-warning"
+            >
+              <BellIcon className="mt-0.5 size-4 shrink-0" />
+              <p>
+                <span className="font-semibold">Đơn xin gia nhập đang chờ duyệt:</span>{" "}
+                {pendingMemberships.map((row, index) => (
+                  <span key={row.id}>
+                    {index > 0 ? ", " : ""}
+                    <Link
+                      to={`/clubs/${row.club.id}`}
+                      className="font-medium underline underline-offset-2 hover:text-foreground"
+                    >
+                      {row.club.name}
+                    </Link>
+                  </span>
+                ))}
+                . Ban điều hành sẽ phản hồi sớm.
+              </p>
+            </div>
           ) : null}
+
+          <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2">
+            <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              Danh sách câu lạc bộ
+            </h2>
+            {clubs.status === "ready" ? (
+              <p className="text-meta text-muted-foreground">
+                {clubs.meta.total} câu lạc bộ
+                {search ? ` cho “${search}”` : ""}
+              </p>
+            ) : null}
+          </div>
 
           {clubs.status === "loading" ? <ClubGridSkeleton /> : null}
 
@@ -254,7 +332,7 @@ export default function ClubsPage() {
           ) : null}
         </TabsContent>
 
-        <TabsContent value="mine" className="mt-5 space-y-4">
+        <TabsContent value="mine" className="mt-6 space-y-5">
           {authStatus === "anonymous" ? (
             <EmptyState
               icon={<UsersIcon className="size-5" />}
@@ -273,7 +351,7 @@ export default function ClubsPage() {
           {authStatus === "authenticated" && mine.status === "loading" ? (
             <div className="space-y-3" aria-hidden="true">
               {Array.from({ length: 3 }).map((_, index) => (
-                <Skeleton key={index} className="h-20 w-full rounded-card" />
+                <Skeleton key={index} className="h-16 w-full rounded-card" />
               ))}
             </div>
           ) : null}
@@ -289,7 +367,7 @@ export default function ClubsPage() {
             <EmptyState
               icon={<UsersIcon className="size-5" />}
               title="Bạn chưa tham gia câu lạc bộ nào"
-              description="Chuyển sang tab “Tất cả CLB” để tìm và gửi đơn xin gia nhập."
+              description="Chuyển sang tab “Tất cả” để tìm và gửi đơn xin gia nhập."
               action={
                 <Button variant="secondary" onClick={() => setTab("all")}>
                   Xem danh sách CLB
@@ -299,11 +377,21 @@ export default function ClubsPage() {
           ) : null}
 
           {authStatus === "authenticated" && mine.status === "ready" && mine.memberships.length > 0 ? (
-            <div className="space-y-3">
-              {mine.memberships.map((membership) => (
-                <MyClubRow key={membership.id} membership={membership} />
-              ))}
-            </div>
+            <>
+              <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2">
+                <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                  Câu lạc bộ của tôi
+                </h2>
+                <p className="text-meta text-muted-foreground">
+                  {mine.memberships.length} câu lạc bộ
+                </p>
+              </div>
+              <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-card">
+                {mine.memberships.map((membership) => (
+                  <MyClubRow key={membership.id} membership={membership} />
+                ))}
+              </ul>
+            </>
           ) : null}
         </TabsContent>
       </Tabs>
