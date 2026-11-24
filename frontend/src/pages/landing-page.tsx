@@ -290,11 +290,7 @@ function EventRow({ event, index }: { event: ApiEvent; index: number }) {
           </span>
         </span>
         <span className="flex items-center gap-3">
-          {event.listingType === "LISTED" ? (
-            <Badge variant="outline" className="hidden sm:inline-flex">
-              Bài đăng gốc
-            </Badge>
-          ) : event.isFull ? (
+          {event.isFull ? (
             <Badge variant="warning" className="hidden sm:inline-flex">
               Đã đủ chỗ
             </Badge>

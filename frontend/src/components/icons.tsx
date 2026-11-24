@@ -241,3 +241,13 @@ export function ListIcon(props: IconProps) {
     </Svg>
   );
 }
+
+export function LinkIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <path d="M14 4h6v6" />
+      <path d="M20 4 11 13" />
+      <path d="M17 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h5" />
+    </Svg>
+  );
+}

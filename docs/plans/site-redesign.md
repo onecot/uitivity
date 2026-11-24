@@ -222,3 +222,21 @@ rules. Applied in code:
   trigger, so the theme and bell buttons render as plain circles.
 - Admin/manage row actions dropped their 40px overrides and use the standard
   32px `sm` size.
+
+## Events are all managed (2026-11-24, eighth pass)
+
+The LISTED concept is retired in the product surface: every event is created and
+run inside UITivity, so the page no longer branches on `listing_type`, and the
+"Bài đăng gốc" badges, the link-out registration panel and the source-only facts
+are gone. The original announcement stays as a "Thông tin chi tiết" fact that
+links to the page the data was taken from, the description section is called
+"Nội dung sự kiện", and the organiser card labels the external-partner unit as
+"Đối tác".
+
+Data was converted first, so registration, QR tickets, check-in, capacity and
+waitlists apply to every row. The importer and the column remain for provenance,
+but no screen treats an event as a link-out any more.
+
+`/events` gained an "Đơn vị tổ chức" select under the topic chips; picking a day
+in the mini-month unpresses both timeframe tabs, and pressing a timeframe tab
+clears the picked day.

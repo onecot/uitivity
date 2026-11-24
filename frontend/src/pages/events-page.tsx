@@ -16,6 +16,13 @@ import {
 } from "@/components/icons.tsx";
 import { SearchToggle } from "@/components/common/search-toggle.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.tsx";
 import { TextTabs } from "@/components/ui/text-tabs.tsx";
 import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
@@ -90,6 +97,7 @@ export default function EventsPage() {
   const [timeframe, setTimeframe] = useState<Timeframe>("upcoming");
   const [selectedTags, setSelectedTags] = useState<string[]>(() => searchParams.getAll("tag"));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [host, setHost] = useState<string>("all");
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<ViewMode>("card");
   const [visibleDays, setVisibleDays] = useState(DAYS_PER_BATCH);
@@ -141,6 +149,9 @@ export default function EventsPage() {
           return false;
         }
       }
+      if (host !== "all" && event.organizer.name !== host) {
+        return false;
+      }
       if (selectedTags.length > 0) {
         const slugs = event.tags.map((tag) => tag.slug);
         if (!selectedTags.some((slug) => slugs.includes(slug))) {
@@ -158,6 +169,9 @@ export default function EventsPage() {
     });
 
   const groups = groupByDay(filtered);
+  const hosts = [...new Set(allEvents.map((event) => event.organizer.name))].sort((a, b) =>
+    a.localeCompare(b, "vi"),
+  );
   const visibleGroups = groups.slice(0, visibleDays);
   const hasMore = groups.length > visibleGroups.length;
 
@@ -219,10 +233,13 @@ export default function EventsPage() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
-            <TextTabs
+            <TextTabs<string>
               ariaLabel="Khoảng thời gian"
-              value={timeframe}
-              onChange={setTimeframe}
+              value={selectedDate ? "none" : timeframe}
+              onChange={(value) => {
+                setSelectedDate(null);
+                setTimeframe(value === "past" ? "past" : "upcoming");
+              }}
               items={[
                 { value: "upcoming", label: "Sắp diễn ra" },
                 { value: "past", label: "Đã diễn ra" },
@@ -274,13 +291,15 @@ export default function EventsPage() {
                 selectedDate={selectedDate}
                 onSelectDate={setSelectedDate}
               />
-              <CategoryChips
-                tags={tags}
-                selected={selectedTags}
-                onToggle={toggleTag}
-                onClear={() => setSelectedTags([])}
-                className="mt-5"
-              />
+              <div className="mt-5 space-y-5">
+                <CategoryChips
+                  tags={tags}
+                  selected={selectedTags}
+                  onToggle={toggleTag}
+                  onClear={() => setSelectedTags([])}
+                />
+                <HostFilter hosts={hosts} value={host} onChange={setHost} />
+              </div>
             </div>
           </details>
 
@@ -371,6 +390,8 @@ export default function EventsPage() {
               onClear={() => setSelectedTags([])}
             />
 
+            <HostFilter hosts={hosts} value={host} onChange={setHost} />
+
             <p className="text-meta text-muted-foreground">
               Theo dõi chủ đề để nhận thông báo.{" "}
               <Link to="/topics" className="text-primary hover:underline">
@@ -400,15 +421,14 @@ function EventListRow({ event }: { event: ApiEvent }) {
           </span>
           <span className="mt-0.5 block truncate text-meta text-muted-foreground">
             {event.organizer.name} · {event.location}
-            {event.listingType === "LISTED" ? " · Bài đăng gốc" : ""}
           </span>
         </span>
         <span className="flex items-center gap-3 pt-0.5 text-meta text-muted-foreground">
           {event.phase === "ENDED" ? (
             <span>Đã diễn ra</span>
-          ) : event.listingType === "MANAGED" && event.isFull ? (
+          ) : event.isFull ? (
             <span>Hết chỗ</span>
-          ) : event.listingType === "MANAGED" && event.seatsLeft !== null ? (
+          ) : event.seatsLeft !== null ? (
             <span className="hidden sm:inline">Còn {event.seatsLeft} chỗ</span>
           ) : null}
           <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
@@ -444,11 +464,11 @@ function EventCardRow({ event }: { event: ApiEvent }) {
             {event.location}
           </p>
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 text-meta">
-            {event.listingType === "MANAGED" && event.isFull ? (
+            {event.isFull ? (
               <span className="rounded-chip bg-destructive-soft px-2 py-0.5 text-destructive">
                 Hết chỗ
               </span>
-            ) : event.listingType === "MANAGED" && event.seatsLeft !== null ? (
+            ) : event.seatsLeft !== null ? (
               <span className="rounded-chip bg-success-soft px-2 py-0.5 text-success">
                 Còn {event.seatsLeft} chỗ
               </span>
@@ -649,5 +669,41 @@ function MiniMonth({
         </button>
       ) : null}
     </section>
+  );
+}
+
+/** Host picker under the topic chips; one organizer at a time. */
+function HostFilter({
+  hosts,
+  value,
+  onChange,
+}: {
+  hosts: string[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  if (hosts.length === 0) {
+    return null;
+  }
+
+  return (
+    <label className="block space-y-2">
+      <span className="block text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        Đơn vị tổ chức
+      </span>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger aria-label="Lọc theo đơn vị tổ chức" className="w-full [&>span]:truncate">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="all">Tất cả đơn vị</SelectItem>
+          {hosts.map((name) => (
+            <SelectItem key={name} value={name}>
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </label>
   );
 }

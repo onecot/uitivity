@@ -2,16 +2,15 @@ import { Link } from "react-router-dom";
 import { CalendarIcon, MapPinIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
-import { formatDateTime, formatDayMonth, formatEventTime, formatPoints, formatSeats } from "@/lib/format.ts";
+import { formatDayMonth, formatEventTime, formatPoints, formatSeats } from "@/lib/format.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent } from "@/types/api.ts";
 
 /**
- * One card in the events grid. MANAGED events take registrations in UITivity;
- * LISTED events are curated public announcements, so they show no seat count.
+ * One card in the events grid. Every event takes registrations in UITivity, so
+ * the card always shows the seat state.
  */
 export function EventCard({ event }: { event: ApiEvent }) {
-  const listed = event.listingType === "LISTED";
   const ended = event.phase === "ENDED";
 
   return (
@@ -54,7 +53,7 @@ export function EventCard({ event }: { event: ApiEvent }) {
         <div className="space-y-1 text-meta text-muted-foreground">
           <p className="flex items-center gap-1.5">
             <CalendarIcon className="size-4 shrink-0" />
-            {listed ? formatDateTime(event.startTime) : formatEventTime(event.startTime, event.endTime)}
+            {formatEventTime(event.startTime, event.endTime)}
           </p>
           <p className="flex items-center gap-1.5">
             <MapPinIcon className="size-4 shrink-0" />

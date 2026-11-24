@@ -886,7 +886,6 @@ function EventsSection() {
                   </p>
                   <p className="mt-0.5 truncate text-meta text-muted-foreground">
                     {event.organizer.name} · {event.registeredCount} đăng ký
-                    {event.listingType === "LISTED" ? " · bài đăng gốc" : ""}
                   </p>
                   <div className="mt-1.5">
                     <EventStatusMark status={event.status} />
