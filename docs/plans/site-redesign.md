@@ -240,3 +240,19 @@ but no screen treats an event as a link-out any more.
 `/events` gained an "Đơn vị tổ chức" select under the topic chips; picking a day
 in the mini-month unpresses both timeframe tabs, and pressing a timeframe tab
 clears the picked day.
+
+## Auth screens: full-bleed ASCII and a glass panel (2026-11-24, ninth pass)
+
+`/login` and `/register` share `components/auth/auth-shell.tsx`: the
+`GradientASCII` field now fills the whole main area (the page cancels the layout
+padding), the copy sits directly on it, and the form lives in one panel.
+
+The panel is the free ReactBits **GlassSurface** (vendored TS-TW build) behind
+`ui/glass-panel`, which owns the parameters: radius 20, edge refraction, 42%
+tint. A `background/70` scrim inside the panel keeps labels and muted text
+readable in both themes, because refraction alone was too transparent in dark
+mode. Chrome renders the SVG displacement path; Safari and Firefox fall back to
+the component's frosted CSS path.
+
+Desktop keeps the two-column split (copy left, panel right, 430px); mobile shows
+the panel alone over the background.

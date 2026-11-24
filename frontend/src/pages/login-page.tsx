@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { AuthShell } from "@/components/auth/auth-shell.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
-import GradientASCII from "@/components/reactbits/GradientASCII/GradientASCII.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
@@ -54,43 +54,23 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
-      <div className="grid gap-10 md:min-h-[32rem] md:grid-cols-[1.05fr_.95fr] md:gap-16">
-        <aside className="relative hidden flex-col justify-between overflow-hidden rounded-card bg-primary-soft p-10 md:flex">
-          <div className="pointer-events-none absolute inset-0" aria-hidden="true">
-            <GradientASCII
-              key={dark ? "dark" : "light"}
-              lightMode={!dark}
-              colors={dark ? ["#6f9bff", "#a78bfa", "#47cd89"] : ["#155eef", "#7c3aed", "#47cd89"]}
-              shape="horizon"
-              cellSize={14}
-              glyphOpacity={dark ? 0.3 : 0.26}
-              glow={dark ? 0.4 : 0.25}
-              gradientOpacity={dark ? 0.3 : 0.26}
-              speed={0.3}
-              mouseInteraction
-              intro
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-background/75 via-background/50 to-background/85" />
-          </div>
-
-          <p className="relative text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+    <AuthShell
+      aside={
+        <>
+          <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
             Bản tin {school.shortName}
           </p>
-
-          <div className="relative">
-            <p className="text-3xl font-semibold leading-[1.15] tracking-tight text-foreground lg:text-4xl">
-              {school.tagline}
-            </p>
-            <p className="mt-4 max-w-sm text-body text-muted-foreground">
-              Đăng nhập để giữ chỗ sự kiện, mở vé QR và xem điểm rèn luyện của bạn.
-            </p>
-          </div>
-
-          <p className="relative text-meta text-muted-foreground">{school.name}</p>
-        </aside>
-
-        <section className="flex flex-col justify-center p-6 sm:p-8 lg:p-12">
+          <p className="text-3xl font-semibold leading-[1.15] tracking-tight text-foreground lg:text-4xl">
+            {school.tagline}
+          </p>
+          <p className="max-w-sm text-body text-muted-foreground">
+            Đăng nhập để giữ chỗ sự kiện, mở vé QR và xem điểm rèn luyện của bạn.
+          </p>
+          <p className="text-meta text-muted-foreground">{school.name}</p>
+        </>
+      }
+    >
+      <section className="p-6 sm:p-8">
           <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
             Đăng nhập
           </p>
@@ -162,8 +142,7 @@ export default function LoginPage() {
               Đăng ký
             </Link>
           </p>
-        </section>
-      </div>
-    </div>
+      </section>
+    </AuthShell>
   );
 }
