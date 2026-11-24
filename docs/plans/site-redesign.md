@@ -135,3 +135,16 @@ The timeline renders five day groups at first, then appends five more each time
 the "Tải thêm sự kiện" sentinel reaches the viewport (IntersectionObserver, the
 button is the keyboard path). Changing timeframe, date, topics or search resets
 to the first batch. The data is still fetched once and sliced in memory.
+
+## Header and topic chips (2026-11-24, fourth pass)
+
+- The desktop header nav is plain links split by thin vertical rules: no pill
+  surface, no hover fill, no glide animation. The current page is semibold
+  foreground; the rest are muted. Links tighten to `px-2` between 768 and
+  1024px so seven items still fit one row, and the account name hides until
+  `lg` to keep that row from wrapping. The header uses `min-h-16` so a wrap
+  can never overlap the page. `PillNav` and its wrapper are deleted.
+- Topic chips carry a hairline border in both states, with `primary-soft` and
+  a primary border when on, and no transition. The event detail page shows the
+  same bordered chips and links each to `/events?tag=<slug>`, which now seeds
+  that page's selected topics.

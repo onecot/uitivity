@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
@@ -82,10 +82,12 @@ function groupByDay(events: ApiEvent[]): Array<[string, ApiEvent[]]> {
 export default function EventsPage() {
   useDocumentTitle("Sự kiện");
   const [state, setState] = useState<LoadState>({ status: "loading" });
+  // A topic chip on an event page links here as ?tag=slug.
+  const [searchParams] = useSearchParams();
   const [tags, setTags] = useState<TopicTag[]>([]);
   const [reloadToken, setReloadToken] = useState(0);
   const [timeframe, setTimeframe] = useState<Timeframe>("upcoming");
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedTags, setSelectedTags] = useState<string[]>(() => searchParams.getAll("tag"));
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
@@ -322,6 +324,7 @@ export default function EventsPage() {
             <summary className="cursor-pointer text-sm font-medium text-foreground">
               Lịch &amp; chủ đề
               {selectedDate ? " · đang lọc theo ngày" : ""}
+              {selectedTags.length > 0 ? ` · ${selectedTags.length} chủ đề` : ""}
             </summary>
             <div className="mt-4">
               <MiniMonth
@@ -575,10 +578,10 @@ function CategoryChips({
               aria-pressed={active}
               onClick={() => onToggle(tag.slug)}
               className={cn(
-                "inline-flex min-h-8 items-center rounded-full px-2.5 text-meta transition-colors",
+                "inline-flex min-h-8 items-center rounded-full border px-2.5 text-meta",
                 active
-                  ? "bg-primary-soft font-medium text-primary"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                  ? "border-primary/40 bg-primary-soft font-medium text-primary"
+                  : "border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground",
               )}
             >
               {tag.name}

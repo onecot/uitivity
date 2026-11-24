@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   AwardIcon,
   CalendarIcon,
@@ -24,7 +24,6 @@ import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { NotificationBell } from "@/components/layout/notification-bell.tsx";
 import { ThemeToggle } from "@/components/layout/theme-toggle.tsx";
-import { PillNavMenu } from "@/components/ui/pill-nav.tsx";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { cn } from "@/lib/utils.ts";
 
@@ -104,12 +103,6 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
   const authenticated = status === "authenticated";
   const isAdmin = user?.role === "ADMIN";
   const items = visibleItems(authenticated, canManage, isAdmin);
-  const { pathname } = useLocation();
-  // NavLink also lit up nested routes; PillNav compares hrefs exactly.
-  const activeHref =
-    items.find((item) =>
-      item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`),
-    )?.to ?? pathname;
   const [accountOpen, setAccountOpen] = useState(false);
 
   return (
@@ -117,7 +110,7 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
       <div
         className={cn(
           "mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6",
-          showMobileNav ? "py-3 md:h-16 md:py-0" : "h-16",
+          showMobileNav ? "py-3 md:min-h-16 md:py-0" : "min-h-16",
         )}
       >
         <Link to="/" className="flex min-h-11 items-center gap-2 rounded-control">
@@ -132,17 +125,16 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
             aria-label="Điều hướng chính"
             className="order-3 flex w-full flex-nowrap overflow-x-auto border-t border-border pt-2 md:hidden"
           >
-            {items.map((item) => (
+            {items.map((item, index) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    "flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-control px-3 text-sm font-medium transition-colors",
-                    isActive
-                      ? "bg-primary-soft text-primary"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    "flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm font-medium transition-colors",
+                    index > 0 && "border-l border-border",
+                    isActive ? "font-semibold text-foreground" : "text-muted-foreground",
                   )
                 }
               >
@@ -152,13 +144,25 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           </nav>
         ) : null}
 
-        <div className="hidden md:block">
-          <PillNavMenu
-            items={items.map(({ to, label }) => ({ label, href: to }))}
-            activeHref={activeHref}
-            ariaLabel="Điều hướng chính"
-          />
-        </div>
+        {/* Divided segments, no pill background: the current page is simply bold. */}
+        <nav aria-label="Điều hướng chính" className="hidden items-center md:flex">
+          {items.map((item, index) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-11 items-center px-2 text-sm font-medium transition-colors lg:px-3.5",
+                  index > 0 && "border-l border-border",
+                  isActive ? "font-semibold text-foreground" : "text-muted-foreground hover:text-foreground",
+                )
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
 
         <div className="flex items-center gap-2">
           <ThemeToggle />
@@ -166,8 +170,8 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           {authenticated ? (
             <Button variant="ghost" onClick={() => setAccountOpen(true)} className="px-3">
               <UserIcon />
-              <span className="hidden max-w-40 truncate sm:inline">{user?.name}</span>
-              <span className="sr-only sm:hidden">Tài khoản</span>
+              <span className="hidden max-w-40 truncate lg:inline">{user?.name}</span>
+              <span className="sr-only lg:hidden">Tài khoản</span>
             </Button>
           ) : (
             <>

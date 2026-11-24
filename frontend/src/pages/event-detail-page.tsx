@@ -537,7 +537,7 @@ export default function EventDetailPage() {
                   <Link
                     key={tag.id}
                     to={`/events?tag=${encodeURIComponent(tag.slug)}`}
-                    className="inline-flex min-h-9 items-center rounded-full bg-muted px-3 text-meta font-medium text-foreground transition-colors hover:bg-border"
+                    className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-meta font-medium text-foreground hover:border-primary/40 hover:text-primary"
                   >
                     {tag.name}
                   </Link>

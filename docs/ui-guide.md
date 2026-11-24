@@ -55,7 +55,7 @@ How to change things:
   `text-[13px]` in a component.
 - **React Bits** – vendored TS-TW copies live in `frontend/src/components/reactbits/`.
   `GradientASCII` is the landing hero, `StarBorder` the primary CTA, `BorderGlow`
-  frames dialogs, `PillNav`/`LineSidebar` the desktop navigation, `TearTicket` the
+  frames dialogs, `LineSidebar` the admin rail, `TearTicket` the
   upcoming ticket, `StatusMark` event/registration states, `SwipeToast` toasts,
   `LatticeLoader` the boot screen, `CountUp` numbers, and the Micro controls
   (`RubberSegment`, `GlideSelect`, `SpringCheck`, `SquishSwitch`, `JellyRadio`,
