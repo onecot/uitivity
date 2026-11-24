@@ -1,38 +1,38 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
-import { school } from "@/config/school.ts";
 import { EventListSkeleton } from "@/components/common/loaders.tsx";
-import { Pagination } from "@/components/common/pagination.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
-import { CalendarIcon, SearchIcon } from "@/components/icons.tsx";
+import { EventCover } from "@/components/events/event-cover.tsx";
+import {
+  CalendarIcon,
+  GridIcon,
+  ListIcon,
+  MapPinIcon,
+  SearchIcon,
+  UsersIcon,
+  XIcon,
+} from "@/components/icons.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { GlideSelect } from "@/components/ui/glide-select.tsx";
+import { Check } from "@/components/ui/check.tsx";
 import { Input } from "@/components/ui/input.tsx";
+import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
-import { currentMonth, monthKey, parseMonthKey, type YearMonth } from "@/lib/calendar.ts";
-import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
+import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { cn } from "@/lib/utils.ts";
-import type {
-  ApiEvent,
-  ListEventsResponse,
-  PaginationMeta,
-  TopicTag,
-  TopicTagsResponse,
-} from "@/types/api.ts";
+import type { ApiEvent, ListEventsResponse, TopicTag, TopicTagsResponse } from "@/types/api.ts";
 
-// The calendar ships as its own chunk; the list view never downloads it.
-const CalendarView = lazy(() => import("@/components/calendar/calendar-view.tsx"));
-
-type EventsState =
+type LoadState =
   | { status: "loading" }
-  | { status: "ready"; events: ApiEvent[]; meta: PaginationMeta }
+  | { status: "ready"; events: ApiEvent[]; total: number }
   | { status: "error"; message: string };
 
-const PAGE_SIZES = [12, 24, 48];
+type Timeframe = "upcoming" | "past" | "all";
+type ViewMode = "card" | "list";
+
 const TZ = "Asia/Ho_Chi_Minh";
 
 function dayKey(iso: string): string {
@@ -62,7 +62,6 @@ function timeLabel(iso: string): string {
   }).format(new Date(iso));
 }
 
-/** Timeline model borrowed from Luma: day groups, a time gutter, then the row. */
 function groupByDay(events: ApiEvent[]): Array<[string, ApiEvent[]]> {
   const groups = new Map<string, ApiEvent[]>();
   for (const event of events) {
@@ -74,69 +73,50 @@ function groupByDay(events: ApiEvent[]): Array<[string, ApiEvent[]]> {
   return [...groups.entries()];
 }
 
+/**
+ * Discovery follows Luma: a date-first timeline with a mini-month and category
+ * list in the rail, a card/list switch, and a search field that expands from an
+ * icon. There is no separate full calendar page.
+ */
 export default function EventsPage() {
   useDocumentTitle("Sự kiện");
-  const [searchParams, setSearchParams] = useSearchParams();
-  const view: "list" | "calendar" =
-    searchParams.get("view") === "calendar" ? "calendar" : "list";
-  const timeframeParam = searchParams.get("timeframe");
-  const timeframe: "upcoming" | "past" | "all" =
-    timeframeParam === "past" ? "past" : timeframeParam === "all" ? "all" : "upcoming";
-  const month = parseMonthKey(searchParams.get("month"), currentMonth());
-  const activeTag = searchParams.get("tag");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(PAGE_SIZES[0]);
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [reloadToken, setReloadToken] = useState(0);
-  const [state, setState] = useState<EventsState>({ status: "loading" });
+  const [state, setState] = useState<LoadState>({ status: "loading" });
   const [tags, setTags] = useState<TopicTag[]>([]);
-  const [calendarEvents, setCalendarEvents] = useState<ApiEvent[]>([]);
+  const [reloadToken, setReloadToken] = useState(0);
+  const [timeframe, setTimeframe] = useState<Timeframe>("upcoming");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mode, setMode] = useState<ViewMode>("list");
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  // Topics change rarely; they are fetched once for the chip row.
+  useEffect(() => {
+    if (searchOpen) {
+      searchRef.current?.focus();
+    }
+  }, [searchOpen]);
+
   useEffect(() => {
     const controller = new AbortController();
+
     api<TopicTagsResponse>("/tags", { signal: controller.signal })
       .then((response) => setTags(response.data))
       .catch(() => setTags([]));
+
     return () => controller.abort();
   }, []);
 
-  // Dots in the mini-month come from the whole public calendar, not the page.
   useEffect(() => {
     const controller = new AbortController();
+    setState({ status: "loading" });
+
     api<ListEventsResponse>("/events?timeframe=all&limit=100", {
       signal: controller.signal,
     })
-      .then((response) => setCalendarEvents(response.data))
-      .catch(() => setCalendarEvents([]));
-    return () => controller.abort();
-  }, [reloadToken]);
-
-  useEffect(() => {
-    if (view !== "list") {
-      return;
-    }
-
-    const controller = new AbortController();
-    const params = new URLSearchParams({
-      page: String(page),
-      limit: String(limit),
-      timeframe,
-    });
-    if (search) {
-      params.set("search", search);
-    }
-    if (activeTag) {
-      params.set("tag", activeTag);
-    }
-
-    setState({ status: "loading" });
-
-    api<ListEventsResponse>(`/events?${params.toString()}`, { signal: controller.signal })
-      .then((response) => {
-        setState({ status: "ready", events: response.data, meta: response.meta });
-      })
+      .then((response) =>
+        setState({ status: "ready", events: response.data, total: response.meta.total }),
+      )
       .catch((error: unknown) => {
         if (error instanceof DOMException && error.name === "AbortError") {
           return;
@@ -145,179 +125,195 @@ export default function EventsPage() {
       });
 
     return () => controller.abort();
-  }, [page, limit, search, reloadToken, view, timeframe, activeTag]);
+  }, [reloadToken]);
 
-  function changeView(next: "list" | "calendar") {
-    const params = new URLSearchParams(searchParams);
+  const allEvents = state.status === "ready" ? state.events : [];
+  const needle = query.trim().toLowerCase();
 
-    if (next === "calendar") {
-      params.set("view", "calendar");
-      params.set("month", params.get("month") ?? monthKey(month.year, month.month));
-    } else {
-      // Keep the month in the URL so switching back restores it.
-      params.delete("view");
-    }
+  const filtered = allEvents
+    .filter((event) => {
+      if (timeframe === "upcoming" && event.phase === "ENDED") {
+        return false;
+      }
+      if (timeframe === "past" && event.phase !== "ENDED") {
+        return false;
+      }
+      if (selectedDate && dayKey(event.startTime) !== selectedDate) {
+        return false;
+      }
+      if (selectedTags.length > 0) {
+        const slugs = event.tags.map((tag) => tag.slug);
+        if (!selectedTags.some((slug) => slugs.includes(slug))) {
+          return false;
+        }
+      }
+      if (needle && !event.name.toLowerCase().includes(needle)) {
+        return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const delta = new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
+      return timeframe === "past" ? -delta : delta;
+    });
 
-    setSearchParams(params);
+  const groups = groupByDay(filtered);
+  const hasFilters =
+    Boolean(selectedDate) || selectedTags.length > 0 || needle.length > 0 || timeframe !== "upcoming";
+
+  function toggleTag(slug: string) {
+    setSelectedTags((current) =>
+      current.includes(slug) ? current.filter((item) => item !== slug) : [...current, slug],
+    );
   }
 
-  function changeTimeframe(next: "upcoming" | "past" | "all") {
-    const params = new URLSearchParams(searchParams);
-
-    if (next === "upcoming") {
-      params.delete("timeframe");
-    } else {
-      params.set("timeframe", next);
-    }
-
-    setPage(1);
-    setSearchParams(params);
-  }
-
-  function changeTag(next: string | null) {
-    const params = new URLSearchParams(searchParams);
-    if (next) {
-      params.set("tag", next);
-    } else {
-      params.delete("tag");
-    }
-    setPage(1);
-    setSearchParams(params);
-  }
-
-  function changeMonth(next: YearMonth) {
-    const params = new URLSearchParams(searchParams);
-    params.set("view", "calendar");
-    params.set("month", monthKey(next.year, next.month));
-    setSearchParams(params);
+  function resetFilters() {
+    setSelectedDate(null);
+    setSelectedTags([]);
+    setQuery("");
+    setTimeframe("upcoming");
   }
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
-    setReloadToken((token) => token + 1);
   }
-
-  function clearSearch() {
-    setSearchInput("");
-    setSearch("");
-    setPage(1);
-    setReloadToken((token) => token + 1);
-  }
-
-  const ordered =
-    state.status === "ready"
-      ? [...state.events].sort((a, b) => {
-          const delta = new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
-          return timeframe === "past" ? -delta : delta;
-        })
-      : [];
-  const groups = groupByDay(ordered);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <SlowServerNotice />
-      <PageHeader
-        eyebrow="Khám phá"
-        title="Sự kiện"
-        description={`Hoạt động đang mở đăng ký tại ${school.name}.`}
-      />
 
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border">
-        <TextTabs
-          ariaLabel="Chế độ xem sự kiện"
-          value={view}
-          onChange={(value) => changeView(value === "calendar" ? "calendar" : "list")}
-          items={[
-            { value: "list", label: "Danh sách" },
-            { value: "calendar", label: "Lịch" },
-          ]}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PageHeader
+          eyebrow="Khám phá"
+          title="Sự kiện"
+          description={`Hoạt động đang mở đăng ký tại ${school.name}.`}
         />
 
-        {view === "list" ? (
-          <TextTabs
-            ariaLabel="Khoảng thời gian"
-            value={timeframe}
-            onChange={(value) =>
-              changeTimeframe(value === "past" ? "past" : value === "all" ? "all" : "upcoming")
-            }
-            items={[
-              { value: "upcoming", label: "Sắp diễn ra" },
-              { value: "past", label: "Đã diễn ra" },
-              { value: "all", label: "Tất cả" },
-            ]}
-          />
-        ) : null}
+        <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-0.5 rounded-full bg-muted/70 p-1">
+            <Button
+              variant={mode === "card" ? "secondary" : "ghost"}
+              size="icon"
+              aria-label="Xem dạng thẻ"
+              aria-pressed={mode === "card"}
+              className="size-9 rounded-full"
+              onClick={() => setMode("card")}
+            >
+              <GridIcon className="size-4" />
+            </Button>
+            <Button
+              variant={mode === "list" ? "secondary" : "ghost"}
+              size="icon"
+              aria-label="Xem dạng danh sách"
+              aria-pressed={mode === "list"}
+              className="size-9 rounded-full"
+              onClick={() => setMode("list")}
+            >
+              <ListIcon className="size-4" />
+            </Button>
+            <Button
+              variant={searchOpen || query ? "secondary" : "ghost"}
+              size="icon"
+              aria-label={searchOpen ? "Đóng tìm kiếm" : "Tìm sự kiện"}
+              aria-expanded={searchOpen}
+              className="size-9 rounded-full"
+              onClick={() => setSearchOpen((open) => !open)}
+            >
+              <SearchIcon className="size-4" />
+            </Button>
+          </div>
+
+          <form
+            onSubmit={handleSearch}
+            role="search"
+            className={cn(
+              "overflow-hidden transition-all duration-200",
+              searchOpen ? "w-44 opacity-100 sm:w-60" : "w-0 opacity-0",
+            )}
+          >
+            <Input
+              ref={searchRef}
+              type="search"
+              name="search"
+              aria-label="Tìm sự kiện theo tên"
+              placeholder="Tìm sự kiện…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") {
+                  setSearchOpen(false);
+                }
+              }}
+              className="h-10"
+              tabIndex={searchOpen ? 0 : -1}
+            />
+          </form>
+        </div>
       </div>
 
-      {view === "calendar" ? (
-        <Suspense fallback={<EventListSkeleton />}>
-          <CalendarView month={month} onMonthChange={changeMonth} />
-        </Suspense>
-      ) : (
-        <>
-          <div className="flex flex-wrap items-center gap-3">
-            <form onSubmit={handleSearch} role="search" className="flex w-full max-w-sm gap-2">
-              <Input
-                type="search"
-                name="search"
-                aria-label="Tìm sự kiện theo tên"
-                placeholder="Tìm theo tên sự kiện"
-                value={searchInput}
-                onChange={(event) => setSearchInput(event.target.value)}
-              />
-              <Button
-                type="submit"
-                variant="ghost"
-                size="icon"
-                aria-label="Tìm sự kiện"
-                className="shrink-0"
-              >
-                <SearchIcon />
-              </Button>
-            </form>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+            <div role="group" aria-label="Khoảng thời gian" className="flex gap-5">
+              {(
+                [
+                  ["upcoming", "Sắp diễn ra"],
+                  ["past", "Đã diễn ra"],
+                  ["all", "Tất cả"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={timeframe === value}
+                  onClick={() => setTimeframe(value)}
+                  className={cn(
+                    "-mb-px min-h-11 border-b-2 px-0.5 text-sm font-medium transition-colors",
+                    timeframe === value
+                      ? "border-primary text-foreground"
+                      : "border-transparent text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
 
-            <p aria-live="polite" className="text-meta text-muted-foreground">
-              {state.status === "ready" ? `${state.meta.total} sự kiện` : null}
-              {search ? ` cho “${search}”` : ""}
-            </p>
-
-            <div className="ml-auto flex items-center gap-2">
-              <span className="text-meta text-muted-foreground">Mỗi trang</span>
-              <GlideSelect
-                ariaLabel="Số sự kiện mỗi trang"
-                options={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
-                value={String(limit)}
-                onChange={(value) => {
-                  setLimit(Number(value));
-                  setPage(1);
-                }}
-                className="[&>button]:w-20 [&>button]:justify-between"
-              />
+            <div className="flex items-center gap-3 text-meta text-muted-foreground">
+              <span aria-live="polite">
+                {state.status === "ready" ? `${filtered.length} sự kiện` : ""}
+              </span>
+              {hasFilters ? (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="inline-flex min-h-9 items-center gap-1 text-sm text-primary hover:underline"
+                >
+                  <XIcon className="size-3.5" /> Xoá bộ lọc
+                </button>
+              ) : null}
             </div>
           </div>
 
-          <div role="group" aria-label="Lọc theo chủ đề" className="flex flex-wrap items-center gap-1">
-            <Chip active={!activeTag} onClick={() => changeTag(null)}>
-              Tất cả
-            </Chip>
-            {tags.map((tag) => (
-              <Chip
-                key={tag.id}
-                active={activeTag === tag.slug}
-                onClick={() => changeTag(tag.slug)}
-              >
-                {tag.name}
-              </Chip>
-            ))}
-            <Link
-              to="/topics"
-              className="ml-1 inline-flex min-h-9 items-center px-2 text-sm text-muted-foreground hover:text-foreground"
-            >
-              + Chủ đề
-            </Link>
-          </div>
+          <details className="border-b border-border py-3 lg:hidden">
+            <summary className="cursor-pointer text-sm font-medium text-foreground">
+              Lịch &amp; chủ đề
+              {selectedDate ? " · đang lọc theo ngày" : ""}
+            </summary>
+            <div className="mt-4">
+              <MiniMonth
+                events={allEvents}
+                selectedDate={selectedDate}
+                onSelectDate={setSelectedDate}
+              />
+              <CategoryList
+                tags={tags}
+                selected={selectedTags}
+                onToggle={toggleTag}
+                className="mt-5"
+              />
+            </div>
+          </details>
 
           {state.status === "loading" ? <EventListSkeleton /> : null}
 
@@ -328,175 +324,113 @@ export default function EventsPage() {
             />
           ) : null}
 
-          {state.status === "ready" && state.events.length === 0 ? (
+          {state.status === "ready" && filtered.length === 0 ? (
             <EmptyState
               icon={<CalendarIcon className="size-5" />}
               title={
-                activeTag
-                  ? "Chưa có sự kiện cho chủ đề này"
-                  : search
+                selectedDate
+                  ? "Ngày này chưa có sự kiện"
+                  : needle
                     ? "Không tìm thấy sự kiện phù hợp"
                     : timeframe === "past"
                       ? "Chưa có sự kiện nào đã diễn ra"
-                      : timeframe === "all"
-                        ? "Chưa có sự kiện nào"
-                        : "Chưa có sự kiện nào sắp diễn ra"
+                      : "Chưa có sự kiện nào sắp diễn ra"
               }
               description={
-                activeTag
-                  ? "Chủ đề này chưa có sự kiện trong khoảng thời gian đang chọn. Thử tab khác hoặc bỏ lọc."
-                  : search
-                    ? `Không có sự kiện nào khớp với “${search}”. Thử từ khoá khác nhé.`
+                selectedDate
+                  ? "Chọn ngày khác trên lịch, hoặc xoá bộ lọc để xem mọi sự kiện."
+                  : needle
+                    ? `Không có sự kiện nào khớp với “${query.trim()}”.`
                     : "Khi các câu lạc bộ mở đăng ký, sự kiện sẽ xuất hiện ở đây."
               }
               action={
-                activeTag ? (
-                  <Button variant="secondary" onClick={() => changeTag(null)}>
-                    Bỏ lọc chủ đề
-                  </Button>
-                ) : search ? (
-                  <Button variant="secondary" onClick={clearSearch}>
-                    Xoá tìm kiếm
+                hasFilters ? (
+                  <Button variant="secondary" onClick={resetFilters}>
+                    Xoá bộ lọc
                   </Button>
                 ) : null
               }
             />
           ) : null}
 
-          {state.status === "ready" && state.events.length > 0 ? (
-            <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-start">
-              <div className="min-w-0 space-y-8">
-                {groups.map(([key, events]) => (
-                  <section key={key} aria-label={dayLabel(events[0].startTime)}>
-                    <h2 className="sticky top-16 z-10 -mx-2 flex items-baseline justify-between gap-3 bg-background/95 px-2 py-2 text-sm font-semibold backdrop-blur">
-                      <span className="capitalize">{dayLabel(events[0].startTime)}</span>
-                      <span className="text-meta font-normal text-muted-foreground">
-                        {events.length} sự kiện
-                      </span>
-                    </h2>
-                    <ul className="divide-y divide-border border-t border-border">
+          {state.status === "ready" && filtered.length > 0 ? (
+            <div className="mt-6 space-y-8">
+              {groups.map(([key, events]) => (
+                <section key={key} aria-label={dayLabel(events[0].startTime)}>
+                  <h2 className="sticky top-16 z-10 flex items-baseline justify-between gap-3 bg-background/95 py-2 text-sm font-semibold backdrop-blur">
+                    <span className="capitalize">{dayLabel(events[0].startTime)}</span>
+                    <span className="text-meta font-normal text-muted-foreground">
+                      {events.length} sự kiện
+                    </span>
+                  </h2>
+
+                  {mode === "card" ? (
+                    <ul className="mt-1 space-y-3">
                       {events.map((event) => (
-                        <EventRow key={event.id} event={event} />
+                        <EventCardRow key={event.id} event={event} />
                       ))}
                     </ul>
-                  </section>
-                ))}
-
-                {state.meta.totalPages > 1 ? (
-                  <div className="mx-auto w-full max-w-md">
-                    <Pagination
-                      page={state.meta.page}
-                      totalPages={state.meta.totalPages}
-                      onChange={setPage}
-                    />
-                  </div>
-                ) : null}
-              </div>
-
-              <aside className="hidden lg:block">
-                <div className="sticky top-20">
-                  <MiniMonth
-                    events={calendarEvents}
-                    month={month}
-                    onOpenMonth={(next) => changeMonth(next)}
-                  />
-                </div>
-              </aside>
+                  ) : (
+                    <ul className="divide-y divide-border border-t border-border">
+                      {events.map((event) => (
+                        <EventListRow key={event.id} event={event} />
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              ))}
             </div>
           ) : null}
-        </>
-      )}
+        </div>
+
+        <aside className="hidden lg:block">
+          <div className="sticky top-20 space-y-7">
+            <MiniMonth
+              events={allEvents}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+            />
+
+            <CategoryList tags={tags} selected={selectedTags} onToggle={toggleTag} />
+
+            <p className="text-meta text-muted-foreground">
+              Theo dõi chủ đề để nhận thông báo.{" "}
+              <Link to="/topics" className="text-primary hover:underline">
+                Quản lý theo dõi →
+              </Link>
+            </p>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }
 
-function TextTabs<T extends string>({
-  ariaLabel,
-  items,
-  value,
-  onChange,
-}: {
-  ariaLabel: string;
-  items: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="group" aria-label={ariaLabel} className="flex gap-5">
-      {items.map((item) => {
-        const active = item.value === value;
-        return (
-          <button
-            key={item.value}
-            type="button"
-            aria-pressed={active}
-            onClick={() => onChange(item.value)}
-            className={cn(
-              "-mb-px min-h-11 border-b-2 px-0.5 text-sm font-medium transition-colors",
-              active
-                ? "border-primary text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {item.label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function Chip({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "min-h-9 rounded-full px-3 text-sm transition-colors",
-        active
-          ? "bg-primary-soft font-medium text-primary"
-          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-      )}
-    >
-      {children}
-    </button>
-  );
-}
-
-function EventRow({ event }: { event: ApiEvent }) {
-  const time = timeLabel(event.startTime);
-  const listed = event.listingType === "LISTED";
+function EventListRow({ event }: { event: ApiEvent }) {
   return (
     <li>
       <Link
         to={`/events/${event.id}`}
         className="group grid grid-cols-[48px_minmax(0,1fr)_auto] items-start gap-4 py-4"
       >
-        <span className="pt-0.5 text-sm tabular-nums text-muted-foreground">{time}</span>
+        <span className="pt-0.5 text-sm tabular-nums text-muted-foreground">
+          {timeLabel(event.startTime)}
+        </span>
         <span className="min-w-0">
           <span className="block text-base font-medium leading-snug text-foreground group-hover:text-primary">
             {event.name}
           </span>
           <span className="mt-0.5 block truncate text-meta text-muted-foreground">
             {event.organizer.name} · {event.location}
-            {listed ? " · Bài đăng gốc" : ""}
+            {event.listingType === "LISTED" ? " · Bài đăng gốc" : ""}
           </span>
         </span>
         <span className="flex items-center gap-3 pt-0.5 text-meta text-muted-foreground">
           {event.phase === "ENDED" ? (
             <span>Đã diễn ra</span>
-          ) : !listed && event.isFull ? (
+          ) : event.listingType === "MANAGED" && event.isFull ? (
             <span>Hết chỗ</span>
-          ) : !listed && event.seatsLeft !== null ? (
+          ) : event.listingType === "MANAGED" && event.seatsLeft !== null ? (
             <span className="hidden sm:inline">Còn {event.seatsLeft} chỗ</span>
           ) : null}
           <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
@@ -508,17 +442,114 @@ function EventRow({ event }: { event: ApiEvent }) {
   );
 }
 
-/** 260px mini-month: dots on days with events, any click opens the calendar. */
+function EventCardRow({ event }: { event: ApiEvent }) {
+  return (
+    <li>
+      <Link
+        to={`/events/${event.id}`}
+        className="group flex gap-4 rounded-card border border-border bg-card p-4 transition-colors hover:border-primary/40"
+      >
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="text-meta text-muted-foreground">
+            {timeLabel(event.startTime)}
+            {event.phase === "ENDED" ? " · Đã diễn ra" : ""}
+          </p>
+          <h3 className="mt-1 line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-foreground group-hover:text-primary">
+            {event.name}
+          </h3>
+          <p className="mt-2 flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+            <UsersIcon className="size-4 shrink-0" />
+            {event.organizer.name}
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+            <MapPinIcon className="size-4 shrink-0" />
+            {event.location}
+          </p>
+          <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 text-meta">
+            {event.listingType === "MANAGED" && event.isFull ? (
+              <span className="rounded-chip bg-destructive-soft px-2 py-0.5 text-destructive">
+                Hết chỗ
+              </span>
+            ) : event.listingType === "MANAGED" && event.seatsLeft !== null ? (
+              <span className="rounded-chip bg-success-soft px-2 py-0.5 text-success">
+                Còn {event.seatsLeft} chỗ
+              </span>
+            ) : null}
+            {event.tags.slice(0, 1).map((tag) => (
+              <span key={tag.id} className="text-muted-foreground">
+                {tag.name}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        <div className="hidden w-44 shrink-0 overflow-hidden rounded-control sm:block">
+          <div className="aspect-[4/3]">
+            <EventCover
+              coverUrl={event.coverUrl}
+              name={event.name}
+              organizerName={event.organizer.name}
+            />
+          </div>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+function CategoryList({
+  tags,
+  selected,
+  onToggle,
+  className,
+}: {
+  tags: TopicTag[];
+  selected: string[];
+  onToggle: (slug: string) => void;
+  className?: string;
+}) {
+  return (
+    <section aria-label="Lọc theo chủ đề" className={cn("space-y-2", className)}>
+      <p className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+        Chủ đề
+      </p>
+      <div className="space-y-1">
+        {tags.map((tag) => (
+          <Check
+            key={tag.id}
+            ariaLabel={tag.name}
+            label={
+              <span className="flex w-full items-baseline justify-between gap-2">
+                <span>{tag.name}</span>
+                <span className="text-caption text-muted-foreground">{tag.eventCount}</span>
+              </span>
+            }
+            checked={selected.includes(tag.slug)}
+            onChange={() => onToggle(tag.slug)}
+            boxSize={16}
+            fontSize={13}
+            className="w-full"
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/** 280px mini-month; a day filters the list, the chevrons move the month. */
 function MiniMonth({
   events,
-  month,
-  onOpenMonth,
+  selectedDate,
+  onSelectDate,
 }: {
   events: ApiEvent[];
-  month: YearMonth;
-  onOpenMonth: (month: YearMonth) => void;
+  selectedDate: string | null;
+  onSelectDate: (date: string | null) => void;
 }) {
-  const [preview, setPreview] = useState(month);
+  const [preview, setPreview] = useState(() => {
+    const now = new Date();
+    return { year: now.getFullYear(), month: now.getMonth() + 1 };
+  });
   const eventDays = new Set(events.map((event) => dayKey(event.startTime)));
   const first = new Date(preview.year, preview.month - 1, 1);
   const startOffset = (first.getDay() + 6) % 7;
@@ -532,13 +563,13 @@ function MiniMonth({
     setPreview({ year: next.getFullYear(), month: next.getMonth() + 1 });
   }
 
-  const cells = [
+  const cells: Array<number | null> = [
     ...Array.from({ length: startOffset }, () => null),
     ...Array.from({ length: daysInMonth }, (_, index) => index + 1),
   ];
 
   return (
-    <section aria-label="Lịch tháng" className="space-y-3">
+    <section aria-label="Lịch tháng" className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
           Lịch
@@ -581,23 +612,27 @@ function MiniMonth({
           const key = `${preview.year}-${String(preview.month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
           const hasEvents = eventDays.has(key);
           const isToday = key === today;
+          const isSelected = key === selectedDate;
           return (
             <button
               key={key}
               type="button"
-              disabled={!hasEvents}
-              onClick={() => onOpenMonth(preview)}
+              onClick={() => onSelectDate(isSelected ? null : key)}
+              aria-pressed={isSelected}
               aria-label={`${day}/${preview.month}${hasEvents ? ", có sự kiện" : ""}`}
               className={cn(
-                "relative flex size-8 items-center justify-center rounded-full text-meta",
-                hasEvents
-                  ? "font-semibold text-foreground hover:bg-muted"
-                  : "cursor-default text-muted-foreground/60",
-                isToday && "ring-1 ring-primary/40",
+                "relative flex size-8 items-center justify-center rounded-full text-meta transition-colors",
+                hasEvents ? "font-semibold text-foreground" : "text-muted-foreground/60",
+                isSelected
+                  ? "bg-primary text-primary-foreground"
+                  : hasEvents
+                    ? "hover:bg-muted"
+                    : "",
+                isToday && !isSelected && "ring-1 ring-primary/40",
               )}
             >
               {day}
-              {hasEvents ? (
+              {hasEvents && !isSelected ? (
                 <span className="absolute bottom-0.5 size-1 rounded-full bg-primary" aria-hidden="true" />
               ) : null}
             </button>
@@ -605,14 +640,15 @@ function MiniMonth({
         })}
       </div>
 
-      <Button
-        variant="ghost"
-        size="sm"
-        className="px-0 text-primary hover:bg-transparent hover:text-primary"
-        onClick={() => onOpenMonth(preview)}
-      >
-        Mở lịch đầy đủ →
-      </Button>
+      {selectedDate ? (
+        <button
+          type="button"
+          onClick={() => onSelectDate(null)}
+          className="inline-flex min-h-9 items-center gap-1 text-sm text-primary hover:underline"
+        >
+          <XIcon className="size-3.5" /> Bỏ lọc ngày
+        </button>
+      ) : null}
     </section>
   );
 }

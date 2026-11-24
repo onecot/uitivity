@@ -102,3 +102,16 @@ loses card borders and tinted event blocks.
 two-column list with a GMT+7 line, the registration block is a heading, one line
 and one full-width action, and calendar/organiser sections are separated by
 rules instead of cards.
+
+## Events page follows Luma (2026-11-24, second pass)
+
+- No full calendar view any more; the calendar components are removed. The page
+  is list-only with a 280px rail: mini-month, timeframe tabs, category check
+  boxes (multi-select, OR), and a follow link.
+- Empty search is an icon; pressing it expands the field and focuses it, Escape
+  closes it. Card/list mode is a pair of icon buttons beside it, matching Luma.
+- List mode is the narrow timeline (time gutter, no cover); card mode is a wide
+  row with the cover on the right. Both keep the sticky day heading.
+- Selecting a day in the mini-month filters the list; selecting a second day is
+  not needed because one day at a time, and "Bỏ lọc ngày" clears it. Categories
+  accept several values at once and show the union.
