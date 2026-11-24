@@ -92,15 +92,3 @@ export function fromVietnamInput(value: string): string | null {
   const date = new Date(`${value}:00${VIETNAM_OFFSET}`);
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
-
-/** "03/12" — date chip on cards and landing rails. */
-export function formatDayMonth(iso: string): string {
-  const parts = new Intl.DateTimeFormat("vi-VN", {
-    timeZone: TIME_ZONE,
-    day: "2-digit",
-    month: "2-digit",
-  }).formatToParts(new Date(iso));
-  const day = parts.find((part) => part.type === "day")?.value ?? "";
-  const month = parts.find((part) => part.type === "month")?.value ?? "";
-  return `${day}/${month}`;
-}

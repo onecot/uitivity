@@ -1,7 +1,6 @@
 import { Router } from "express";
 import {
   cancelEventHandler,
-  rescheduleEventHandler,
   createEventHandler,
   getEventHandler,
   listEventsHandler,
@@ -14,7 +13,6 @@ import { validate } from "../middlewares/validate.ts";
 import {
   eventCreateSchema,
   eventIdParamsSchema,
-  eventRescheduleSchema,
   eventUpdateSchema,
   listEventsQuerySchema,
 } from "../validators/event.ts";
@@ -46,12 +44,6 @@ eventRouter.post(
   authenticate,
   validate({ params: eventIdParamsSchema }),
   publishEventHandler,
-);
-eventRouter.post(
-  "/:id/reschedule",
-  authenticate,
-  validate({ params: eventIdParamsSchema, body: eventRescheduleSchema }),
-  rescheduleEventHandler,
 );
 eventRouter.post(
   "/:id/cancel",

@@ -32,7 +32,6 @@ export function listDepartments() {
     select: {
       id: true,
       name: true,
-      logoUrl: true,
       staff: {
         select: { user: { select: { id: true, name: true, email: true, role: true } } },
       },
@@ -89,9 +88,9 @@ export function listAllEvents({
         id: true,
         name: true,
         status: true,
+        listingType: true,
         startTime: true,
         endTime: true,
-        location: true,
         capacity: true,
         organizer: {
           select: {

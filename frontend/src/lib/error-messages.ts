@@ -31,11 +31,6 @@ const MESSAGES: Record<string, string> = {
   CLUB_NOT_APPROVED: "CLB này chưa được duyệt nên chưa nhận thành viên.",
   NOT_ACTIVE_MEMBER: "Bạn không còn là thành viên đang hoạt động của CLB này.",
   NOT_PENDING: "Đơn này đã được xử lý rồi.",
-  EVENT_STATE_CONFLICT: "Sự kiện đang ở trạng thái không cho phép thao tác này.",
-  EVENT_SCHEDULE_INVALID:
-    "Thời gian mới chưa hợp lệ: giờ kết thúc phải sau giờ bắt đầu và không sớm hơn hạn đăng ký.",
-  TAG_TAKEN: "Mã chủ đề này đã tồn tại. Chọn mã khác.",
-  TAG_IN_USE: "Chủ đề còn sự kiện hoặc người theo dõi nên chưa xoá được.",
 };
 
 export function messageForError(error: unknown): string {

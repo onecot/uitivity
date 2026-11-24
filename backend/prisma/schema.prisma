@@ -25,20 +25,11 @@ model User {
   role         Role     @default(STUDENT)
   createdAt    DateTime @default(now()) @map("created_at")
 
-  // In-app notification settings. Reminders default to one, 24 hours before.
-  reminderHoursBefore Int      @default(24) @map("reminder_hours_before")
-  reminderRepeats     Int      @default(0) @map("reminder_repeats")
-  notifyNewEvents     Boolean  @default(true) @map("notify_new_events")
-  notifyChanges       Boolean  @default(true) @map("notify_changes")
-  notificationsSeenAt DateTime? @map("notifications_seen_at")
-
   memberships            ClubMember[]
   studentProfile         StudentProfile?
   departmentStaff        DepartmentStaff[]
   organizers             Organizer[]
   registrations          Registration[]
-  followedTags           UserTag[]
-  followedUnits          FollowedUnit[]
   checkedInRegistrations Registration[]    @relation("CheckedInBy")
 
   @@map("users")
@@ -62,13 +53,11 @@ model StudentProfile {
 model Department {
   id        Int      @id @default(autoincrement())
   name      String   @db.VarChar(191)
-  logoUrl   String?  @map("logo_url") @db.VarChar(500)
   createdAt DateTime @default(now()) @map("created_at")
 
   staff           DepartmentStaff[]
   studentProfiles StudentProfile[]
   organizers      Organizer[]
-  followers       FollowedUnit[]
 
   @@map("departments")
 }
@@ -101,7 +90,6 @@ model Club {
 
   members    ClubMember[]
   organizers Organizer[]
-  followers  FollowedUnit[]
 
   @@map("clubs")
 }
@@ -168,6 +156,20 @@ enum EventStatus {
   CANCELLED
 }
 
+/// MANAGED = created in UITivity (registration, QR ticket, check-in, points).
+/// LISTED = curated public announcement; link-outs only, no ticket.
+enum ListingType {
+  MANAGED
+  LISTED
+}
+
+/// Where a LISTED event was found. Null for MANAGED events.
+enum SourceChannel {
+  OFFICIAL_SITE
+  STUDENT_FORUM
+  FACEBOOK_MANUAL
+}
+
 model Event {
   id                   Int         @id @default(autoincrement())
   name                 String      @db.VarChar(191)
@@ -187,17 +189,18 @@ model Event {
   registrationDeadline DateTime    @map("registration_deadline")
   createdAt            DateTime    @default(now()) @map("created_at")
 
-  // Provenance of the announcement this event was first taken from.
-  sourceUrl       String?   @map("source_url") @db.VarChar(500)
-  partnerName     String?   @map("partner_name") @db.VarChar(120)
-  sourceCheckedAt DateTime? @map("source_checked_at")
+  // LISTED events only; MANAGED rows keep the defaults.
+  listingType     ListingType    @default(MANAGED) @map("listing_type")
+  sourceUrl       String?        @map("source_url") @db.VarChar(500)
+  registrationUrl String?        @map("registration_url") @db.VarChar(500)
+  partnerName     String?        @map("partner_name") @db.VarChar(120)
+  sourceChannel   SourceChannel? @map("source_channel")
+  sourceCheckedAt DateTime?      @map("source_checked_at")
 
   organizer Organizer @relation(fields: [organizerId], references: [id])
 
   registrations     Registration[]
   trainingPointLogs TrainingPointLog[]
-  tags              EventTag[]
-  changes           EventChange[]
 
   @@unique([sourceUrl, startTime])
   @@index([startTime])
@@ -249,87 +252,4 @@ model TrainingPointLog {
   @@unique([studentId, eventId])
   @@index([semester])
   @@map("training_point_logs")
-}
-
-/// Topics a seminar belongs to. Curated by the admin console.
-model Tag {
-  id        Int      @id @default(autoincrement())
-  name      String   @db.VarChar(60)
-  slug      String   @unique @db.VarChar(60)
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  events    EventTag[]
-  followers UserTag[]
-
-  @@map("tags")
-}
-
-model EventTag {
-  eventId Int @map("event_id")
-  tagId   Int @map("tag_id")
-
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  tag   Tag   @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([eventId, tagId])
-  @@index([tagId, eventId])
-  @@map("event_tags")
-}
-
-model UserTag {
-  userId    Int      @map("user_id")
-  tagId     Int      @map("tag_id")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tag  Tag  @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([userId, tagId])
-  @@index([tagId, userId])
-  @@map("user_tags")
-}
-
-/// Follows a club or a department. Exactly one FK is set; enforced in the
-/// service layer, the same rule the organizers table follows.
-model FollowedUnit {
-  id           Int      @id @default(autoincrement())
-  userId       Int      @map("user_id")
-  clubId       Int?     @map("club_id")
-  departmentId Int?     @map("department_id")
-  createdAt    DateTime @default(now()) @map("created_at")
-
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  club       Club?       @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  department Department? @relation(fields: [departmentId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, clubId])
-  @@unique([userId, departmentId])
-  @@map("followed_units")
-}
-
-enum EventChangeType {
-  CANCELLED
-  RESCHEDULED
-}
-
-/// One row per host action that changes an already published event. It is the
-/// record the notification feed reads; nothing is fanned out per user.
-model EventChange {
-  id          Int             @id @default(autoincrement())
-  eventId     Int             @map("event_id")
-  type        EventChangeType
-  oldStart    DateTime?       @map("old_start")
-  newStart    DateTime?       @map("new_start")
-  oldEnd      DateTime?       @map("old_end")
-  newEnd      DateTime?       @map("new_end")
-  oldLocation String?         @map("old_location") @db.VarChar(191)
-  newLocation String?         @map("new_location") @db.VarChar(191)
-  createdAt   DateTime        @default(now()) @map("created_at")
-  createdBy   Int?            @map("created_by")
-
-  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
-
-  @@index([eventId, createdAt])
-  @@map("event_changes")
 }

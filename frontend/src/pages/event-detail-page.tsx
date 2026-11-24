@@ -1,9 +1,9 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
-import { AddToCalendar, canAddToCalendar } from "@/components/events/add-to-calendar.tsx";
+import { AddToCalendar } from "@/components/events/add-to-calendar.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
 import { school } from "@/config/school.ts";
 import {
@@ -12,16 +12,15 @@ import {
   type ViewerTicket,
 } from "@/components/events/registration-panel.tsx";
 import {
-  AlertIcon,
   ArrowLeftIcon,
   AwardIcon,
   CalendarIcon,
-  LinkIcon,
   MapPinIcon,
   TicketIcon,
   UserIcon,
 } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { Card, CardContent } from "@/components/ui/card.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
   Dialog,
@@ -36,9 +35,7 @@ import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
-import { coverTint } from "@/lib/cover-tint.ts";
 import { messageForError } from "@/lib/error-messages.ts";
-import { changeSummary } from "@/lib/notifications.ts";
 import { cn } from "@/lib/utils.ts";
 import {
   formatDate,
@@ -49,7 +46,6 @@ import {
 } from "@/lib/format.ts";
 import type {
   ApiEvent,
-  EventChange,
   EventDetailResponse,
   MyRegistrationsResponse,
   RegistrationTicketResponse,
@@ -123,21 +119,16 @@ function deriveAction(
 
 function DetailSkeleton() {
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]" aria-hidden="true">
-      <div className="space-y-4">
-        <Skeleton className="aspect-[16/9] w-full rounded-card sm:aspect-[21/9]" />
-        <Skeleton className="h-8 w-3/4" />
-        <Skeleton className="h-4 w-1/3" />
-        <Skeleton className="h-40 w-full rounded-card" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-5/6" />
-      </div>
-      <Skeleton className="hidden h-72 w-full rounded-card lg:block" />
+    <div className="space-y-4" aria-hidden="true">
+      <Skeleton className="aspect-[16/9] w-full rounded-card sm:aspect-[21/9]" />
+      <Skeleton className="h-8 w-3/4" />
+      <Skeleton className="h-4 w-1/3" />
+      <Skeleton className="h-28 w-full rounded-card" />
+      <Skeleton className="h-4 w-full" />
+      <Skeleton className="h-4 w-5/6" />
     </div>
   );
 }
-
-type Fact = { icon: ReactNode; label: string; value: ReactNode; wide?: boolean };
 
 export default function EventDetailPage() {
   const { id } = useParams();
@@ -150,7 +141,6 @@ export default function EventDetailPage() {
   const authenticated = authStatus === "authenticated";
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [event, setEvent] = useState<ApiEvent | null>(null);
-  const [changes, setChanges] = useState<EventChange[]>([]);
   const [ticket, setTicket] = useState<ViewerTicket | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -185,7 +175,6 @@ export default function EventDetailPage() {
         }
 
         setEvent(detail.data);
-        setChanges(detail.data.changes ?? []);
         setTicket(nextTicket);
         setState({ status: "ready" });
       } catch (error) {
@@ -207,7 +196,6 @@ export default function EventDetailPage() {
     try {
       const detail = await api<EventDetailResponse>(`/events/${eventId}`);
       setEvent(detail.data);
-      setChanges(detail.data.changes ?? []);
     } catch {
       // Counts are cosmetic; the ticket state above is already updated.
     }
@@ -279,7 +267,7 @@ export default function EventDetailPage() {
 
   if (state.status === "loading") {
     return (
-      <div className="space-y-6 pb-40 md:pb-32 lg:pb-0">
+      <div className="mx-auto w-full max-w-5xl space-y-4 pb-40 lg:pb-0">
         <SlowServerNotice />
         <DetailSkeleton />
       </div>
@@ -312,12 +300,14 @@ export default function EventDetailPage() {
   }
 
   const action = deriveAction(event, ticket, authenticated, user);
-  const latestChange = changes[0] ?? null;
-  const partnerIsOrganizer = event.organizer.name === school.labels.externalPartnerUnit;
+  const listed = event.listingType === "LISTED";
+  const partnerIsOrganizer = listed && event.organizer.name === school.labels.externalPartnerUnit;
   const organizerLabel =
     partnerIsOrganizer && event.partnerName ? event.partnerName : event.organizer.name;
   const partnerLine =
-    event.partnerName && !partnerIsOrganizer ? `Phối hợp: ${event.partnerName}` : null;
+    listed && event.partnerName && !partnerIsOrganizer
+      ? `Phối hợp: ${event.partnerName}`
+      : null;
   const sourceHost = (() => {
     if (!event.sourceUrl) {
       return null;
@@ -328,132 +318,32 @@ export default function EventDetailPage() {
       return null;
     }
   })();
-  const canAdd = canAddToCalendar(event.status);
-
-  const facts: Fact[] = [
-    {
-      icon: <CalendarIcon className="size-4" />,
-      label: "Thời gian",
-      value: (
-        <>
-          {formatEventTime(event.startTime, event.endTime)}
-          <span className="mt-0.5 block text-meta text-muted-foreground">
-            Giờ Việt Nam (GMT+7)
-          </span>
-        </>
-      ),
-    },
-    {
-      icon: <MapPinIcon className="size-4" />,
-      label: "Địa điểm",
-      value: event.location,
-    },
-    ...(event.speaker
-      ? [
-          {
-            icon: <UserIcon className="size-4" />,
-            label: "Diễn giả",
-            value: event.speaker,
-          },
-        ]
-      : []),
-    {
-      icon: <TicketIcon className="size-4" />,
-      label: "Hạn đăng ký",
-      value: formatDateTime(event.registrationDeadline),
-    },
-    {
-      icon: <AwardIcon className="size-4" />,
-      label: school.labels.trainingPoints,
-      value:
-        (event.trainingPoints ?? 0) > 0 ? formatPoints(event.trainingPoints ?? 0) : "Không có",
-    },
-    ...(event.phase === "ENDED"
-      ? []
-      : [
-          {
-            icon: <UserIcon className="size-4" />,
-            label: "Chỗ ngồi",
-            value: (
-              <>
-                {event.seatsLeft === null || event.isFull === null
-                  ? "Không giới hạn chỗ"
-                  : formatSeats(event.seatsLeft, event.isFull)}
-                <span className="mt-1 block text-meta text-muted-foreground">
-                  {event.registeredCount ?? 0}/{event.capacity ?? "∞"} đã đăng ký
-                  {(event.waitlistCount ?? 0) > 0
-                    ? ` · ${event.waitlistCount} người chờ`
-                    : ""}
-                </span>
-              </>
-            ),
-          },
-        ]),
-    ...(event.sourceUrl
-      ? [
-          {
-            icon: <LinkIcon className="size-4" />,
-            label: "Thông tin chi tiết",
-            wide: true,
-            value: (
-              <>
-                <a
-                  href={event.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
-                >
-                  Xem trên {sourceHost ?? "trang thông báo"}
-                </a>
-                {event.sourceCheckedAt ? (
-                  <span className="mt-1 block text-meta text-muted-foreground">
-                    Cập nhật lần cuối: {formatDate(event.sourceCheckedAt)}
-                  </span>
-                ) : null}
-              </>
-            ),
-          },
-        ]
-      : []),
-  ];
 
   return (
-    <div className="space-y-6 pb-40 md:pb-32 lg:pb-0">
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-40 md:pb-32 lg:pb-0">
       <SlowServerNotice />
 
       <Link
         to="/events"
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-control text-meta font-medium text-muted-foreground hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-control text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeftIcon className="size-4" />
         Sự kiện
       </Link>
 
-      {/* Change banner stays above the two columns so it is never missed. */}
-      {latestChange ? (
-        <div
-          role="status"
-          className={cn(
-            "flex items-start gap-3 rounded-card border p-4 text-sm",
-            latestChange.type === "CANCELLED"
-              ? "border-destructive/40 bg-destructive-soft text-destructive"
-              : "border-warning/40 bg-warning-soft text-warning",
-          )}
-        >
-          <AlertIcon className="mt-0.5 size-4 shrink-0" />
-          <div>
-            <p className="font-medium">{changeSummary(latestChange)}</p>
-            <p className="text-meta opacity-80">
-              Cập nhật {formatDateTime(latestChange.createdAt)}
-            </p>
-          </div>
-        </div>
-      ) : null}
-
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
-        <article className="min-w-0 space-y-6">
-          <div className="relative overflow-hidden rounded-card">
-            <>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-5">
+          <div className="relative overflow-hidden rounded-card border border-border">
+            {!listed ? (
+              <div className="aspect-[16/9] sm:aspect-[21/9]">
+                <EventCover
+                  coverUrl={event.coverUrl}
+                  name={event.name}
+                  organizerName={event.organizer.name}
+                />
+              </div>
+            ) : (
+              <>
                 {/* The tint block holds the space while the poster loads and
                     stays as the fallback when it fails, so a broken image never
                     flashes its icon. */}
@@ -485,9 +375,13 @@ export default function EventDetailPage() {
                     onError={() => setPosterState("error")}
                   />
                 ) : null}
-            </>
+              </>
+            )}
             <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
-              {event.status === "ONGOING" ? (
+              {listed && event.phase === "ENDED" ? (
+                <Badge variant="neutral">Đã diễn ra</Badge>
+              ) : null}
+              {event.status === "ONGOING" && (!listed || event.phase !== "ENDED") ? (
                 <Badge variant="success">Đang diễn ra</Badge>
               ) : null}
               {event.status === "DRAFT" ? <Badge variant="warning">Bản nháp</Badge> : null}
@@ -497,124 +391,175 @@ export default function EventDetailPage() {
             </div>
           </div>
 
-          <header className="min-w-0">
-            <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
-              {organizerLabel}
-            </p>
-            <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               {event.name}
             </h1>
+            <p className="mt-2 text-sm text-muted-foreground">
+              Tổ chức bởi{" "}
+              <span className="font-medium text-foreground">{organizerLabel}</span>
+            </p>
             {partnerLine ? (
-              <p className="mt-2 text-meta text-muted-foreground">{partnerLine}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{partnerLine}</p>
+            ) : null}
+          </div>
+
+          <dl className="grid gap-4 rounded-card border border-border bg-card p-5 sm:grid-cols-2">
+            <div className="flex gap-3">
+              <CalendarIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Thời gian</dt>
+                <dd className="mt-0.5 text-sm text-foreground">
+                  {listed
+                    ? formatDateTime(event.startTime)
+                    : formatEventTime(event.startTime, event.endTime)}
+                </dd>
+                {listed && event.phase === "ENDED" ? (
+                  <dd className="mt-0.5 text-sm text-muted-foreground">Sự kiện đã diễn ra</dd>
+                ) : null}
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <MapPinIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+              <div>
+                <dt className="text-xs text-muted-foreground">Địa điểm</dt>
+                <dd className="mt-0.5 text-sm text-foreground">{event.location}</dd>
+              </div>
+            </div>
+
+            {event.speaker ? (
+              <div className="flex gap-3">
+                <UserIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <dt className="text-xs text-muted-foreground">Diễn giả</dt>
+                  <dd className="mt-0.5 text-sm text-foreground">{event.speaker}</dd>
+                </div>
+              </div>
             ) : null}
 
-            {event.tags.length > 0 ? (
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                {event.tags.map((tag) => (
-                  <Link
-                    key={tag.id}
-                    to={`/events?tag=${encodeURIComponent(tag.slug)}`}
-                    className="inline-flex min-h-9 items-center rounded-full border border-border px-3 text-meta font-medium text-foreground hover:border-primary/40 hover:text-primary"
-                  >
-                    {tag.name}
-                  </Link>
-                ))}
-                <Link
-                  to="/topics"
-                  className="inline-flex min-h-9 items-center rounded-chip px-2 text-meta text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-                >
-                  Theo dõi chủ đề để nhận thông báo
-                </Link>
+            {!listed ? (
+              <div className="flex gap-3">
+                <TicketIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <dt className="text-xs text-muted-foreground">Hạn đăng ký</dt>
+                  <dd className="mt-0.5 text-sm text-foreground">
+                    {formatDateTime(event.registrationDeadline)}
+                  </dd>
+                </div>
               </div>
-            ) : (
-              <p className="mt-4 text-meta text-muted-foreground">
-                <Link to="/topics" className="underline-offset-4 hover:text-foreground hover:underline">
-                  Theo dõi chủ đề, câu lạc bộ hoặc khoa
-                </Link>{" "}
-                để nhận thông báo khi có sự kiện mới.
-              </p>
-            )}
-          </header>
+            ) : null}
 
-          <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
-            {facts.map((fact) => (
-              <div
-                key={fact.label}
-                className={cn("min-w-0 border-t border-border pt-3", fact.wide && "sm:col-span-2")}
-              >
-                <dt className="flex items-start gap-2 text-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                  <span className="mt-0.5 shrink-0" aria-hidden="true">
-                    {fact.icon}
-                  </span>
-                  {fact.label}
-                </dt>
-                <dd className="mt-1.5 min-w-0 pl-6 text-body text-foreground">{fact.value}</dd>
+            {!listed ? (
+              <div className="flex gap-3">
+                <AwardIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <dt className="text-xs text-muted-foreground">{school.labels.trainingPoints}</dt>
+                  <dd className="mt-0.5 text-sm text-foreground">
+                    {event.trainingPoints && event.trainingPoints > 0
+                      ? formatPoints(event.trainingPoints)
+                      : "Không có"}
+                  </dd>
+                </div>
               </div>
-            ))}
+            ) : null}
+
+            {!listed ? (
+              <div className="flex gap-3">
+                <UserIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div>
+                  <dt className="text-xs text-muted-foreground">Chỗ ngồi</dt>
+                  <dd className="mt-0.5 text-sm text-foreground">
+                    {event.seatsLeft === null || event.isFull === null
+                      ? "Không giới hạn chỗ"
+                      : formatSeats(event.seatsLeft, event.isFull)}{" "}
+                    · {event.registeredCount ?? 0}/{event.capacity ?? "∞"} đã đăng ký
+                    {(event.waitlistCount ?? 0) > 0 ? ` · ${event.waitlistCount} người chờ` : ""}
+                  </dd>
+                </div>
+              </div>
+            ) : null}
+
+            {listed && event.sourceUrl ? (
+              <div className="flex gap-3 sm:col-span-2">
+                <CalendarIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+                <div className="min-w-0">
+                  <dt className="text-xs text-muted-foreground">Nguồn</dt>
+                  <dd className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    <a
+                      href={event.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-4 hover:underline"
+                    >
+                      {sourceHost ?? "Bài thông báo gốc"}
+                    </a>
+                    {event.sourceCheckedAt ? (
+                      <span className="text-meta text-muted-foreground">
+                        Cập nhật lần cuối: {formatDate(event.sourceCheckedAt)}
+                      </span>
+                    ) : null}
+                  </dd>
+                </div>
+              </div>
+            ) : null}
           </dl>
 
-          <section aria-labelledby="event-about" className="border-t border-border pt-6">
-            <h2
-              id="event-about"
-              className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground"
-            >
-              Nội dung sự kiện
-            </h2>
-            <p className="mt-3 whitespace-pre-line text-body leading-relaxed text-foreground">
+          <AddToCalendar
+            event={event}
+            registered={!listed && ticket?.status === "REGISTERED"}
+            waitlisted={!listed && ticket?.status === "WAITLISTED"}
+          />
+
+          {listed ? (
+            <div className="lg:hidden">
+              <ListedPanel event={event} />
+            </div>
+          ) : null}
+
+          <section className="rounded-card border border-border bg-card p-5">
+            <h2 className="text-sm font-semibold text-foreground">Giới thiệu</h2>
+            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">
               {event.description ?? "Ban tổ chức chưa thêm mô tả cho sự kiện này."}
             </p>
           </section>
 
-          {canAdd ? (
-            <div className="lg:hidden">
-              <AddToCalendar
-                event={event}
-                registered={ticket?.status === "REGISTERED"}
-                waitlisted={ticket?.status === "WAITLISTED"}
-              />
-            </div>
-          ) : null}
-        </article>
+
+        </div>
 
         <aside className="hidden lg:block">
-          <div className="sticky top-24 space-y-8">
-            <RegistrationPanel
-              event={event}
-              action={action}
-              busy={busy}
-              onRegister={handleRegister}
-              onCancel={() => setCancelOpen(true)}
-              onLogin={() => navigate("/login", { state: { from: location.pathname } })}
-            />
-
-            {canAdd ? (
-              <AddToCalendar
+          <div className="sticky top-24">
+            {listed ? (
+              <ListedPanel event={event} />
+            ) : (
+              <RegistrationPanel
                 event={event}
-                registered={ticket?.status === "REGISTERED"}
-                waitlisted={ticket?.status === "WAITLISTED"}
+                action={action}
+                busy={busy}
+                onRegister={handleRegister}
+                onCancel={() => setCancelOpen(true)}
+                onLogin={() =>
+                  navigate("/login", { state: { from: location.pathname } })
+                }
               />
-            ) : null}
-
-            <OrganiserCard
-              event={event}
-              organizerLabel={organizerLabel}
-              partnerLine={partnerLine}
-            />
+            )}
           </div>
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
-        <RegistrationPanel
-          compact
-          event={event}
-          action={action}
-          busy={busy}
-          onRegister={handleRegister}
-          onCancel={() => setCancelOpen(true)}
-          onLogin={() => navigate("/login", { state: { from: location.pathname } })}
-        />
-      </div>
+      {listed ? null : (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
+          <RegistrationPanel
+            compact
+            event={event}
+            action={action}
+            busy={busy}
+            onRegister={handleRegister}
+            onCancel={() => setCancelOpen(true)}
+            onLogin={() => navigate("/login", { state: { from: location.pathname } })}
+          />
+        </div>
+      )}
 
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent>
@@ -641,69 +586,44 @@ export default function EventDetailPage() {
   );
 }
 
-/** Organiser identity card, with a link to the club page when there is one. */
-function OrganiserCard({
-  event,
-  organizerLabel,
-  partnerLine,
-}: {
-  event: ApiEvent;
-  organizerLabel: string;
-  partnerLine: string | null;
-}) {
-  const tint = coverTint(event.organizer.name);
-  const typeLabel =
-    event.organizer.name === school.labels.externalPartnerUnit
-      ? "Đối tác"
-      : event.organizer.type === "CLUB"
-        ? "Câu lạc bộ"
-        : event.organizer.type === "DEPARTMENT"
-          ? "Khoa"
-          : "Cá nhân";
-
-  return (
-    <section aria-labelledby="organizer-heading" className="space-y-3 border-t border-border pt-5">
-      <h2
-        id="organizer-heading"
-        className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground"
-      >
-        Ban tổ chức
-      </h2>
-
-      <div className="mt-3 flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-control text-base font-semibold",
-            tint.bg,
-            tint.text,
-          )}
-        >
-          {organizerLabel.trim().charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-body font-medium text-foreground">{organizerLabel}</p>
-          <p className="text-meta text-muted-foreground">{typeLabel}</p>
-        </div>
-      </div>
-
-      {partnerLine ? (
-        <p className="mt-3 text-meta text-muted-foreground">{partnerLine}</p>
-      ) : null}
-
-      {event.organizer.type === "CLUB" ? (
-        <Link
-          to={`/clubs/${event.organizer.id}`}
-          className="mt-2 inline-flex min-h-11 items-center rounded-control text-meta font-medium text-primary hover:underline"
-        >
-          Trang câu lạc bộ →
-        </Link>
-      ) : null}
-    </section>
-  );
-}
-
 /**
  * Actions for a LISTED event: registration happens on the official page, never
  * inside UITivity, so there is no ticket, waitlist, seat count or points here.
  */
+function ListedPanel({ event }: { event: ApiEvent }) {
+  const canRegister = event.phase !== "ENDED" && Boolean(event.registrationUrl);
+
+  return (
+    <Card>
+      <CardContent className="space-y-3 p-5">
+        <p className="text-sm text-muted-foreground">
+          Việc đăng ký do đơn vị tổ chức quản lý.
+        </p>
+
+        {canRegister ? (
+          <Button asChild className="w-full">
+            <a
+              href={event.registrationUrl ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Đăng ký tại trang chính thức
+            </a>
+          </Button>
+        ) : null}
+
+        {event.sourceUrl ? (
+          <Button asChild variant="secondary" className="w-full">
+            <a href={event.sourceUrl} target="_blank" rel="noopener noreferrer">
+              Xem bài thông báo gốc
+            </a>
+          </Button>
+        ) : null}
+
+        {event.phase === "ENDED" ? (
+          <p className="text-meta text-muted-foreground">Sự kiện đã diễn ra.</p>
+        ) : null}
+      </CardContent>
+    </Card>
+  );
+}

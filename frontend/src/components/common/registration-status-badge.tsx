@@ -1,4 +1,4 @@
-import { RegistrationStatusMark } from "@/components/ui/status-mark.tsx";
+import { Badge } from "@/components/ui/badge.tsx";
 import type { RegistrationStatus } from "@/types/api.ts";
 
 type RegistrationStatusBadgeProps = {
@@ -12,14 +12,21 @@ export function RegistrationStatusBadge({
   checkedInAt,
   waitlistPosition,
 }: RegistrationStatusBadgeProps) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <RegistrationStatusMark status={status} checkedIn={Boolean(checkedInAt)} />
-      {status === "WAITLISTED" && waitlistPosition ? (
-        <span className="text-caption tabular-nums text-muted-foreground">
-          #{waitlistPosition}
-        </span>
-      ) : null}
-    </span>
-  );
+  if (checkedInAt) {
+    return <Badge variant="primary">Đã điểm danh</Badge>;
+  }
+
+  if (status === "WAITLISTED") {
+    return (
+      <Badge variant="warning">
+        Danh sách chờ{waitlistPosition ? ` · #${waitlistPosition}` : ""}
+      </Badge>
+    );
+  }
+
+  if (status === "CANCELLED") {
+    return <Badge variant="neutral">Đã huỷ</Badge>;
+  }
+
+  return <Badge variant="success">Đã đăng ký</Badge>;
 }

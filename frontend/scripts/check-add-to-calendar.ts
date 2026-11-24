@@ -22,7 +22,7 @@ const baseEvent: CalendarEventInput = {
   endTime: "2026-12-01T14:00:00.000Z",
   location: "Phòng B1.02",
   speaker: "Thầy Nguyễn Văn A",
-  organizer: { name: "CLB Lập trình Web – WebDev Studios" },
+  organizer: { name: "CLB Lập trình UIT" },
 };
 
 function paramsOf(url: string): URLSearchParams {

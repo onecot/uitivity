@@ -1,9 +1,3 @@
-> Status: this file documents the **destructive demo reset** (`npm run db:seed`).
-> The database used for the release holds the real dataset described in
-> [release-notes.md](release-notes.md): 16 managed events imported from official
-> UIT sources, 20 clubs and 60 student accounts. Running the seed replaces that
-> data with the mock set below.
-
 # Seed Data Spec
 
 > **Mục đích:** dữ liệu demo cố định, đủ để chạy hết luồng chính (§6) mà không phải nhập tay.
@@ -37,14 +31,11 @@ All three accounts use the password from `SEED_DEMO_PASSWORD`.
 | 2 | `staff@uit.edu.vn` | `STAFF` | Quét QR check-in |
 | 3 | `admin@uit.edu.vn` | `ADMIN` | Duyệt CLB, khoa |
 
-**Hồ sơ sinh viên của id 1:** `student_id = "25521234"`, `class_name = "KTMT2022"`,
+**Hồ sơ sinh viên của id 1:** `student_id = "22520001"`, `class_name = "KTMT2022"`,
 `department_id = 1`.
 
-**50 sinh viên giả:** `sv001@uit.edu.vn` … `sv050@uit.edu.vn`, MSSV 8 số sinh tự động,
-đầu số xoay vòng `2552` / `2556` / `2652` / `2656` (13/13/13/12) và 4 số cuối
-deterministic từ `mssvFor()` trong seed, nên reseed không đổi số.
-`class_name` suy ra từ đầu số: `2552`/`2652` → `KTPM2025`/`KTPM2026`, `2556`/`2656` → `KHMT2025`/`KHMT2026`
-(map `classNameByPrefix` trong seed). Không cần hồ sơ chi tiết.
+**50 sinh viên giả:** `sv001@uit.edu.vn` … `sv050@uit.edu.vn`, `student_id = 22520002` … `22520051`,
+`class_name` xoay vòng `KTMT2022` / `KTPM2022` / `ATTT2022`. Không cần hồ sơ chi tiết.
 
 **Thành viên CLB:**
 
@@ -56,29 +47,11 @@ deterministic từ `mssvFor()` trong seed, nên reseed không đổi số.
 
 ## 3. Khoa
 
-Tên theo danh mục "Khoa - Bộ môn" trên uit.edu.vn (kiểm 2026-11-24).
-
 | id | Tên |
 |---|---|
 | 1 | Khoa Khoa học Máy tính |
 | 2 | Khoa Hệ thống Thông tin |
-| 3 | Khoa Mạng máy tính và Truyền thông |
-| 4 | Khoa Công nghệ Phần mềm |
-| 5 | Khoa Kỹ thuật Máy tính |
-| 6 | Khoa Khoa học và Kỹ thuật Thông tin |
-| 7 | Phòng Đào tạo Đại học |
-| 8 | Phòng Công tác Sinh viên |
-| 9 | Phòng Kế hoạch Tài chính |
-| 10 | Văn phòng Các chương trình Đặc biệt (OEP) |
-| 11 | Phòng Khoa học Công nghệ, Đối ngoại và Sau đại học |
-| 12 | Phòng Truyền thông và Tư vấn tuyển sinh |
-| 13 | Văn phòng Đảng - Đoàn thể |
-| 14 | Phòng Tổ chức - Hành chính |
-
-8 đơn vị 7–14 là phòng/ban thật của UIT, cùng bảng `departments` để có thể gán
-quyền quản lý sự kiện như khoa. 6 khoa có `logo_url` trỏ file trong
-`frontend/public/khoa/` (`khmt.png`, `httt.png`, `mmtt.png`, `cnpm.png`,
-`ktmt.png`, `khkttt.jpg`); phòng/ban không có logo riêng.
+| 3 | Khoa Mạng máy tính & Truyền thông |
 
 `department_staff`: id 2 (STAFF) thuộc khoa 1.
 
@@ -86,20 +59,17 @@ quyền quản lý sự kiện như khoa. 6 khoa có `logo_url` trỏ file trong
 
 ## 4. CLB (6)
 
-Tên và mô tả lấy từ danh mục CLB - Đội - Nhóm chính thức của UIT.
-
 | id | Tên | Status | Thành viên |
 |---|---|---|---|
-| 1 | CLB Lập trình Web – WebDev Studios | `APPROVED` | 11 |
-| 2 | CS-UIT AI Club | `APPROVED` | 8 |
-| 3 | CLB An toàn thông tin UIT (W1 – UIT InSecLab) | `APPROVED` | 6 |
-| 4 | UIT Open English Club (OEC) | `APPROVED` | 5 |
-| 5 | UIT Media | `APPROVED` | 7 |
-| 6 | CLB Sách và Hành động UIT (BAIT) | `PENDING` | 0 |
+| 1 | CLB Lập trình UIT | `APPROVED` | 11 |
+| 2 | CLB AI & Data Science | `APPROVED` | 8 |
+| 3 | CLB An toàn thông tin | `APPROVED` | 6 |
+| 4 | CLB Tiếng Anh UIT | `APPROVED` | 5 |
+| 5 | CLB Truyền thông & Sự kiện | `APPROVED` | 7 |
+| 6 | CLB Robotics | `PENDING` | 0 |
 
 CLB 6 là đơn chờ duyệt để demo trang `/admin/clubs`. Mỗi CLB có `description` 1–2 câu (không để
-trống, vì card và trang chi tiết cần nội dung). Cả 6 CLB đều có `logoUrl`: 1–3 trỏ tới
-site chính thức của CLB, 4–6 trỏ file trong `frontend/public/` (OEC, UIT Media, BAIT).
+trống, vì card và trang chi tiết cần nội dung).
 
 `organizers`: one `type=CLUB` organizer per club, plus one `type=DEPARTMENT`
 organizer for department 1. There is no `type=USER` organizer.
@@ -114,18 +84,18 @@ organizer for department 1. There is no `type=USER` organizer.
 |---|---|---|---|---|---|---|---|
 | 1 | Workshop Git & GitHub | CLB 1 | `PUBLISHED` | +5 | 100 | 5 | Vé QR của id 1 |
 | 2 | Talkshow: AI trong học tập | CLB 2 | `PUBLISHED` | +12 | 200 | 4 | |
-| 3 | Workshop Kiểm thử phần mềm | CLB 1 | `PUBLISHED` | +20 | 30 | 8 | **Đầy** → waitlist |
+| 3 | Cuộc thi Codeathon 2026 | CLB 1 | `PUBLISHED` | +20 | 30 | 8 | **Đầy** → waitlist |
 | 4 | Ngày hội CLB UIT | Khoa 1 | `ENDED` | −2 | 500 | 6 | Đã kết thúc, có check-in |
 | 5 | Seminar: An toàn thông tin | CLB 3 | `PUBLISHED` | +34 | 1 | 4 | Còn đúng 1 chỗ |
 | 6 | Lớp học Python cơ bản | CLB 1 | `DRAFT` | +40 | 40 | 2 | DRAFT của CLB 1; officer demo thấy và công bố được |
 | 7 | Gala Kết nối UIT | CLB 5 | `PUBLISHED` | +50 | 300 | 10 | |
 | 8 | Hội thảo Khoa học sinh viên | Khoa 1 | `ENDED` | −19 | 150 | 6 | Đã có điểm |
-| 9 | Seminar: Bảo mật ứng dụng web | CLB 3 | `PUBLISHED` | +8 | 60 | 7 | |
+| 9 | CTF Nội bộ UIT | CLB 3 | `PUBLISHED` | +8 | 60 | 7 | |
 | 10 | Chia sẻ du học & thực tập | CLB 4 | `PUBLISHED` | +15 | 80 | 3 | |
 | 11 | Workshop UI/UX cơ bản | CLB 5 | `PUBLISHED` | +18 | 50 | 4 | |
-| 12 | Workshop Xây dựng mô hình AI | CLB 2 | `PUBLISHED` | +26 | 40 | 8 | |
+| 12 | Hackathon AI mùa 1 | CLB 2 | `PUBLISHED` | +26 | 40 | 8 | |
 | 13 | Workshop Kỹ năng thuyết trình | CLB 1 | `CANCELLED` | +7 | 100 | 5 | Để test badge "Đã huỷ" |
-| 14 | Workshop: Kỹ năng đọc sách hiệu quả | CLB 6 | `DRAFT` | +30 | 70 | 5 | CLB chưa duyệt |
+| 14 | Robotics Demo Day | CLB 6 | `DRAFT` | +30 | 70 | 5 | CLB chưa duyệt |
 
 **Đăng ký cần có sẵn:**
 

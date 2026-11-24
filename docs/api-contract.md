@@ -1,6 +1,3 @@
-> Historical note: the LISTED event kind was removed on 2026-11-24. Every event
-> is managed now; sections below that mention LISTED describe the earlier design.
-
 # UITivity — API Contract (FE ⇄ BE)
 
 > **Trạng thái:** đã chốt 2026-10-29 (FE duyệt; B đọc lại trước khi viết API).
@@ -205,7 +202,7 @@ No `passwordHash` or `password_hash` ever appears in an API response.
 `GET /api/clubs?search=&status=APPROVED&page=1&limit=20`
 
 ```jsonc
-{ "data": [ { "id": 3, "name": "CLB Lập trình Web – WebDev Studios", "logoUrl": "…",
+{ "data": [ { "id": 3, "name": "CLB Lập trình UIT", "logoUrl": "…",
               "description": "…", "memberCount": 42, "status": "APPROVED" } ],
   "meta": { "page": 1, "limit": 20, "total": 6, "totalPages": 1 } }
 ```
@@ -260,7 +257,7 @@ gọi CLB B trả `403 FORBIDDEN`.
 ```jsonc
 { "data": [ { "id": 10, "name": "Workshop Git", "status": "PUBLISHED",
               "listingType": "MANAGED", "phase": "UPCOMING",
-              "organizer": { "type": "CLUB", "id": 3, "name": "CLB Lập trình Web – WebDev Studios" },
+              "organizer": { "type": "CLUB", "id": 3, "name": "CLB Lập trình UIT" },
               "startTime": "…", "endTime": "…", "location": "…",
               "trainingPoints": 5, "capacity": 100,
               "registeredCount": 87, "seatsLeft": 13, "isFull": false,
@@ -336,7 +333,7 @@ Both endpoints require a Bearer token. Authority is the same `canManageEvent` ru
 
 ```jsonc
 { "data": [ { "id": 6, "name": "Lớp học Python cơ bản", "status": "DRAFT",
-              "organizer": { "type": "CLUB", "id": 1, "name": "CLB Lập trình Web – WebDev Studios" },
+              "organizer": { "type": "CLUB", "id": 1, "name": "CLB Lập trình UIT" },
               "startTime": "…", "endTime": "…", "location": "Phòng B2.04",
               "trainingPoints": 2, "capacity": 40,
               "registeredCount": 0, "waitlistCount": 0, "seatsLeft": 40,
@@ -349,7 +346,7 @@ Errors: `400 VALIDATION_ERROR` for an unknown status; `401 UNAUTHENTICATED`.
 `GET /api/v1/me/organizers`
 
 ```jsonc
-{ "data": [ { "type": "CLUB", "id": 1, "name": "CLB Lập trình Web – WebDev Studios" },
+{ "data": [ { "type": "CLUB", "id": 1, "name": "CLB Lập trình UIT" },
             { "type": "DEPARTMENT", "id": 1, "name": "Khoa Khoa học Máy tính" } ] }
 ```
 
@@ -525,45 +522,6 @@ statistics. Department management remains reference material for a later slice.
 
 > [CUT: out of scope for this delivery] The club approval endpoints above are
 > not delivered; demo clubs come from seed.
-
-### 3.8. Chủ đề, theo dõi, thông báo (đã triển khai ở `/api/v1`)
-
-| Method | Path | Quyền | Mô tả |
-|---|---|---|---|
-| GET | `/api/v1/tags` | công khai | Danh sách chủ đề + `eventCount` (chỉ sự kiện công khai) |
-| GET | `/api/v1/departments` | công khai | Khoa để theo dõi |
-| GET | `/api/v1/clubs` | công khai | CLB để theo dõi (đã phân trang) |
-| GET | `/api/v1/events?tag=<slug>` | công khai | Lọc danh sách/lịch theo chủ đề; slug lạ → danh sách rỗng |
-| GET | `/api/v1/me/follows` | đăng nhập | `{ tags, clubs, departments }` đang theo dõi |
-| PUT/DELETE | `/api/v1/me/tags/:tagId` | đăng nhập | Theo dõi / bỏ theo dõi (idempotent) |
-| PUT/DELETE | `/api/v1/me/units/:type/:id` | đăng nhập | `type` = `club` hoặc `department` (idempotent) |
-| GET | `/api/v1/me/notifications` | đăng nhập | Feed tính tại thời điểm đọc, xem ADR 003 |
-| POST | `/api/v1/me/notifications/seen` | đăng nhập | Đặt `notifications_seen_at = now` |
-| GET/PATCH | `/api/v1/me/settings/notifications` | đăng nhập | `reminderHoursBefore` 1..72 (mặc định 24), `reminderRepeats` 0..3, `notifyNewEvents`, `notifyChanges` |
-| POST | `/api/v1/events/:id/reschedule` | quản lý sự kiện/ADMIN | `{ startTime, endTime?, location? }`; chỉ trước giờ bắt đầu, không sớm hơn hạn đăng ký; ghi `event_changes` |
-| GET/POST/PATCH/DELETE | `/api/v1/admin/tags...` | ADMIN | Tạo/đổi tên/xoá chủ đề; xoá bị chặn khi còn dùng (`TAG_IN_USE`) |
-
-`GET /me/notifications` trả về:
-
-```json
-{
-  "data": {
-    "newEvents": [ { "id": 12, "name": "…", "organizer": { "club": { "name": "…" } } } ],
-    "changes":   [ { "id": 3, "type": "RESCHEDULED", "oldStart": "…", "newStart": "…",
-                     "event": { "id": 5, "name": "…" } } ],
-    "reminders": [ { "registrationId": 40, "reminderNumber": 2, "dueAt": "…",
-                     "startsInMs": 10800000, "event": { "id": 5, "name": "…" } } ],
-    "unreadCount": 2,
-    "seenAt": "…",
-    "settings": { "reminderHoursBefore": 24, "reminderRepeats": 0,
-                  "notifyNewEvents": true, "notifyChanges": true }
-  }
-}
-```
-
-`unreadCount` = `newEvents.length + changes.length`; nhắc lịch không cộng vào badge.
-`ApiEvent` có thêm `tags: [{ id, name, slug }]`; `GET /api/v1/events/:id` có thêm
-`changes` (tối đa 3 dòng mới nhất) cho banner huỷ/dời.
 
 ---
 

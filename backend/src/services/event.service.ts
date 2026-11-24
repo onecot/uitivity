@@ -2,8 +2,6 @@ import type { Role } from "../../generated/prisma/client.ts";
 import { ApiError } from "../middlewares/error-handler.ts";
 import { findDepartmentStaff } from "../models/department-staff.model.ts";
 import * as eventModel from "../models/event.model.ts";
-import * as topicModel from "../models/topic.model.ts";
-import * as topicService from "./topic.service.ts";
 import { findMembership, isManagerPosition } from "../models/club-member.model.ts";
 import {
   findOrganizerForClub,
@@ -12,7 +10,6 @@ import {
 } from "../models/organizer.model.ts";
 import type {
   EventCreateInput,
-  EventRescheduleInput,
   EventUpdateInput,
   ListEventsQuery,
 } from "../validators/event.ts";
@@ -32,11 +29,9 @@ export type EventPhase = "UPCOMING" | "ONGOING" | "ENDED";
 
 export type EventResponse = Omit<
   eventModel.EventRecord,
-  "organizer" | "trainingPoints" | "tags"
+  "organizer" | "trainingPoints"
 > & {
   organizer: OrganizerReference;
-  /** Curated topics, already flat for the client. */
-  tags: topicModel.TagRow[];
   // Null for LISTED events: they have no seats, tickets or training points.
   registeredCount: number | null;
   waitlistCount: number | null;
@@ -133,20 +128,28 @@ export async function canManageOrganizer(
   return false;
 }
 
-/** Event-level check: the admin console has full authority over every event. */
+/**
+ * Event-level check. LISTED rows belong to no one in this system: they are
+ * curated links, so nobody may manage them through the API.
+ */
 export async function canManageEvent(
-  event: Pick<eventModel.EventRecord, "organizer">,
+  event: Pick<eventModel.EventRecord, "organizer" | "listingType">,
   actor: EventActor,
 ): Promise<boolean> {
+  // The admin console has full authority over every event, listed rows included.
   if (actor.role === "ADMIN") {
     return true;
+  }
+
+  if (event.listingType === "LISTED") {
+    return false;
   }
 
   return canManageOrganizer(event.organizer, actor);
 }
 
 export async function assertCanManageEvent(
-  event: Pick<eventModel.EventRecord, "organizer">,
+  event: Pick<eventModel.EventRecord, "organizer" | "listingType">,
   actor: EventActor,
 ): Promise<void> {
   if (!(await canManageEvent(event, actor))) {
@@ -158,22 +161,38 @@ export function toEventResponse(
   event: eventModel.EventRecord,
   counts: eventModel.EventCounts | undefined,
 ): EventResponse {
+  const listed = event.listingType === "LISTED";
   const registeredCount = counts?.registeredCount ?? 0;
   const waitlistCount = counts?.waitlistCount ?? 0;
-  const { tags, ...rest } = event;
 
   return {
-    ...rest,
-    tags: tags.map((row) => row.tag),
+    ...event,
     organizer: organizerReference(event.organizer),
-    trainingPoints: event.trainingPoints,
-    registeredCount,
-    waitlistCount,
+    trainingPoints: listed ? null : event.trainingPoints,
+    registeredCount: listed ? null : registeredCount,
+    waitlistCount: listed ? null : waitlistCount,
     seatsLeft:
-      event.capacity === null ? null : Math.max(event.capacity - registeredCount, 0),
-    isFull: event.capacity === null ? false : registeredCount >= event.capacity,
+      listed || event.capacity === null ? null : Math.max(event.capacity - registeredCount, 0),
+    isFull: listed ? null : event.capacity === null ? false : registeredCount >= event.capacity,
     phase: eventPhase(event),
   };
+}
+
+/** Management endpoints never touch a LISTED row unless the caller is an admin. */
+function assertManagedEvent(
+  event: Pick<eventModel.EventRecord, "listingType">,
+  actor: EventActor,
+): void {
+  if (actor.role === "ADMIN") {
+    return;
+  }
+  if (event.listingType === "LISTED") {
+    throw new ApiError(
+      409,
+      "EVENT_NOT_MANAGED",
+      "This event is listed from a public announcement and cannot be edited here",
+    );
+  }
 }
 
 async function resolveOrganizer(
@@ -201,14 +220,8 @@ function assertClubCanPublishEvents(organizer: OrganizerRecord): void {
 export async function listEvents(
   query: ListEventsQuery,
 ): Promise<{ data: EventResponse[]; total: number }> {
-  const tag = query.tag ? await topicModel.findTagBySlug(query.tag) : null;
-  if (query.tag && !tag) {
-    return { data: [], total: 0 };
-  }
-
   const [events, total] = await eventModel.listPublicEvents({
     search: query.search,
-    tagId: tag?.id,
     timeframe: query.timeframe,
     skip: (query.page - 1) * query.limit,
     take: query.limit,
@@ -221,24 +234,10 @@ export async function listEvents(
   };
 }
 
-export type EventChangeSummary = {
-  type: "CANCELLED" | "RESCHEDULED";
-  oldStart: Date | null;
-  newStart: Date | null;
-  oldEnd: Date | null;
-  newEnd: Date | null;
-  oldLocation: string | null;
-  newLocation: string | null;
-  createdAt: Date;
-};
-
 export async function getEvent(
   id: number,
   actor: EventActor | undefined,
-): Promise<{
-  data: EventResponse & { changes: EventChangeSummary[] };
-  viewer: { canManage: boolean } | null;
-}> {
+): Promise<{ data: EventResponse; viewer: { canManage: boolean } | null }> {
   const event = await eventModel.findEventById(id);
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
@@ -254,10 +253,8 @@ export async function getEvent(
   }
 
   const counts = await eventModel.getEventCounts([event.id]);
-  const changes = await eventModel.listEventChanges(event.id, 3);
-
   return {
-    data: { ...toEventResponse(event, counts.get(event.id)), changes },
+    data: toEventResponse(event, counts.get(event.id)),
     viewer: actor ? { canManage } : null,
   };
 }
@@ -267,10 +264,10 @@ export async function createEvent(
   actor: EventActor,
 ): Promise<EventResponse> {
   const organizer = await resolveOrganizer(input.organizer);
-  await assertCanManageEvent({ organizer }, actor);
+  await assertCanManageEvent({ organizer, listingType: "MANAGED" }, actor);
   assertClubCanPublishEvents(organizer);
 
-  const created = await eventModel.createEvent(organizer.id, {
+  const event = await eventModel.createEvent(organizer.id, {
     name: input.name,
     description: input.description ?? null,
     coverUrl: input.coverUrl ?? null,
@@ -283,11 +280,6 @@ export async function createEvent(
     registrationDeadline: input.registrationDeadline,
   });
 
-  if (input.tagIds) {
-    await topicService.setEventTags(created.id, input.tagIds);
-  }
-
-  const event = (await eventModel.findEventById(created.id)) ?? created;
   return toEventResponse(event, undefined);
 }
 
@@ -323,6 +315,7 @@ export async function updateEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -330,14 +323,7 @@ export async function updateEvent(
   }
   validateCombinedSchedule(event, input);
 
-  const { tagIds, ...data } = input;
-  await eventModel.updateDraftEvent(id, data);
-
-  if (tagIds) {
-    await topicService.setEventTags(id, tagIds);
-  }
-
-  const updated = (await eventModel.findEventById(id))!;
+  const updated = await eventModel.updateDraftEvent(id, input);
   return toEventResponse(updated, undefined);
 }
 
@@ -349,6 +335,7 @@ export async function publishEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -375,6 +362,7 @@ export async function cancelEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
+  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "PUBLISHED" && event.status !== "ONGOING") {
@@ -385,64 +373,6 @@ export async function cancelEvent(
     );
   }
 
-  const updated = await eventModel.cancelEventWithChange(id, actor.id, {
-    startTime: event.startTime,
-    endTime: event.endTime,
-    location: event.location,
-  });
-
-  return toEventResponse(updated, undefined);
-}
-
-/**
- * Moves a published event. Only before it starts; registrations, tickets and
- * capacity stay untouched. The old and new schedule is written to
- * event_changes, which is what the notification feed and the detail banner read.
- */
-export async function rescheduleEvent(
-  id: number,
-  input: EventRescheduleInput,
-  actor: EventActor,
-): Promise<EventResponse> {
-  const event = await eventModel.findEventById(id);
-  if (!event) {
-    throw new ApiError(404, "NOT_FOUND", "Event not found");
-  }
-  await assertCanManageEvent(event, actor);
-
-  if (event.status !== "PUBLISHED" && event.status !== "ONGOING") {
-    throw new ApiError(409, "EVENT_STATE_CONFLICT", "Only published events can be moved");
-  }
-  if (event.startTime.getTime() <= Date.now()) {
-    throw new ApiError(422, "EVENT_SCHEDULE_INVALID", "This event has already started");
-  }
-
-  const endTime = input.endTime === undefined ? event.endTime : input.endTime;
-  if (endTime !== null && endTime <= input.startTime) {
-    throw new ApiError(422, "EVENT_SCHEDULE_INVALID", "End time must be after the start time");
-  }
-  if (event.registrationDeadline > input.startTime) {
-    throw new ApiError(
-      422,
-      "EVENT_SCHEDULE_INVALID",
-      "The new start time is before the registration deadline",
-    );
-  }
-
-  const updated = await eventModel.rescheduleEventWithChange(
-    id,
-    actor.id,
-    {
-      startTime: event.startTime,
-      endTime: event.endTime,
-      location: event.location,
-    },
-    {
-      startTime: input.startTime,
-      endTime,
-      location: input.location ?? event.location,
-    },
-  );
-
+  const updated = await eventModel.setEventStatus(id, "CANCELLED");
   return toEventResponse(updated, undefined);
 }

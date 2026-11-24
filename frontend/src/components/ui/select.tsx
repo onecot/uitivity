@@ -14,8 +14,7 @@ function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-9 items-center justify-between gap-2 rounded-control border border-input bg-card px-3 text-sm text-foreground transition-colors",
-        "hover:border-strong",
+        "flex h-11 items-center justify-between gap-2 rounded-control border border-input bg-card px-3 text-sm text-foreground",
         "focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
         "disabled:cursor-not-allowed disabled:opacity-60",
         className,
@@ -42,7 +41,7 @@ function SelectContent({
         position={position}
         sideOffset={6}
         className={cn(
-          "z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-card border border-border bg-card p-1 shadow-lg",
+          "z-50 max-h-72 min-w-[8rem] overflow-hidden rounded-control border border-border bg-card p-1 shadow-sm",
           className,
         )}
         {...props}

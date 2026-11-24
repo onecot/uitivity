@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { AuthShell } from "@/components/auth/auth-shell.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { Button } from "@/components/ui/button.tsx";
+import { Card, CardContent } from "@/components/ui/card.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { validateEmail, validatePassword } from "@/lib/validation.ts";
@@ -15,7 +14,6 @@ type Errors = { email?: string; password?: string };
 
 export default function LoginPage() {
   useDocumentTitle("Đăng nhập");
-  const dark = useDarkMode();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,43 +52,29 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthShell
-      aside={
-        <>
-          <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
-            Bản tin {school.shortName}
-          </p>
-          <p className="text-3xl font-semibold leading-[1.15] tracking-tight text-foreground lg:text-4xl">
-            {school.tagline}
-          </p>
-          <p className="max-w-sm text-body text-muted-foreground">
-            Đăng nhập để giữ chỗ sự kiện, mở vé QR và xem điểm rèn luyện của bạn.
-          </p>
-          <p className="text-meta text-muted-foreground">{school.name}</p>
-        </>
-      }
-    >
-      <section>
-          <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
-            Đăng nhập
-          </p>
-          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            Chào mừng trở lại
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Tiếp tục với tài khoản {school.shortName} của bạn.
-          </p>
+    <div className="mx-auto flex w-full max-w-md flex-col justify-center py-6 sm:py-12">
+      <div className="mb-7 text-center">
+        <span className="mx-auto flex size-11 items-center justify-center rounded-control bg-primary text-lg font-semibold text-primary-foreground">
+          {school.appName.charAt(0)}
+        </span>
+        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">Đăng nhập</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          Tiếp tục với tài khoản {school.shortName} của bạn.
+        </p>
+      </div>
 
+      <Card>
+        <CardContent className="space-y-5 p-6">
           {formError ? (
             <p
               role="alert"
-              className="mt-5 rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
+              className="rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
             >
               {formError}
             </p>
           ) : null}
 
-          <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
+          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
             <TextField
               label="Email"
               name="email"
@@ -113,27 +97,12 @@ export default function LoginPage() {
               onChange={(event) => setPassword(event.target.value)}
             />
 
-            <StarBorder
-              type="submit"
-              disabled={submitting}
-              theme={dark ? "dark" : "light"}
-              color={dark ? "#6f9bff" : "#155eef"}
-              trailColor={dark ? "#a78bfa" : "#7c3aed"}
-              backgroundColor={dark ? "#6f9bff" : "#155eef"}
-              textColor={dark ? "#0b0f17" : "#ffffff"}
-              borderColor={dark ? "#6f9bff" : "#155eef"}
-              radius={8}
-              thickness={1}
-              duration={7}
-              glow={0.35}
-              hover="brighten"
-              className="w-full text-sm"
-            >
+            <Button type="submit" className="w-full" disabled={submitting}>
               {submitting ? "Đang đăng nhập…" : "Đăng nhập"}
-            </StarBorder>
+            </Button>
           </form>
 
-          <p className="mt-5 flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+          <p className="flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
             Chưa có tài khoản?
             <Link
               to="/register"
@@ -142,7 +111,8 @@ export default function LoginPage() {
               Đăng ký
             </Link>
           </p>
-      </section>
-    </AuthShell>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

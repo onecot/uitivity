@@ -7,7 +7,6 @@ import { eventRouter } from "./event.routes.ts";
 import { healthRouter } from "./health.routes.ts";
 import { meRouter } from "./me.routes.ts";
 import { registrationRouter } from "./registration.routes.ts";
-import { departmentRouter, tagRouter } from "./topic.routes.ts";
 
 /**
  * Every API module gets its own router file and is mounted here.
@@ -22,5 +21,3 @@ apiRouter.use("/registrations", registrationRouter);
 apiRouter.use("/check-in", checkinRouter);
 apiRouter.use("/me", meRouter);
 apiRouter.use("/admin", adminRouter);
-apiRouter.use("/tags", tagRouter);
-apiRouter.use("/departments", departmentRouter);

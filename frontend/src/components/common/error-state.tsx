@@ -14,7 +14,7 @@ export function ErrorState({ message, onRetry, className }: ErrorStateProps) {
     <div
       role="alert"
       className={cn(
-        "flex flex-col items-center justify-center border-t border-border px-6 py-12 text-center",
+        "flex flex-col items-center justify-center rounded-card border border-border bg-card px-6 py-12 text-center",
         className,
       )}
     >
