@@ -66,7 +66,7 @@ export function EventCard({ event }: { event: ApiEvent }) {
             {event.trainingPoints !== null && event.trainingPoints > 0 ? (
               <Badge variant="primary">{formatPoints(event.trainingPoints)}</Badge>
             ) : null}
-            {event.isFull !== null && event.seatsLeft !== null ? (
+            {event.phase !== "ENDED" && event.isFull !== null && event.seatsLeft !== null ? (
               <Badge variant={event.isFull ? "warning" : "success"}>
                 {formatSeats(event.seatsLeft, event.isFull)}
               </Badge>

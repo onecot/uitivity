@@ -357,20 +357,20 @@ export default function EventDetailPage() {
           },
         ]
       : []),
-    ...[
-          {
-            icon: <TicketIcon className="size-4" />,
-            label: "Hạn đăng ký",
-            value: formatDateTime(event.registrationDeadline),
-          },
-          {
-            icon: <AwardIcon className="size-4" />,
-            label: school.labels.trainingPoints,
-            value:
-              (event.trainingPoints ?? 0) > 0
-                ? formatPoints(event.trainingPoints ?? 0)
-                : "Không có",
-          },
+    {
+      icon: <TicketIcon className="size-4" />,
+      label: "Hạn đăng ký",
+      value: formatDateTime(event.registrationDeadline),
+    },
+    {
+      icon: <AwardIcon className="size-4" />,
+      label: school.labels.trainingPoints,
+      value:
+        (event.trainingPoints ?? 0) > 0 ? formatPoints(event.trainingPoints ?? 0) : "Không có",
+    },
+    ...(event.phase === "ENDED"
+      ? []
+      : [
           {
             icon: <UserIcon className="size-4" />,
             label: "Chỗ ngồi",
@@ -388,7 +388,7 @@ export default function EventDetailPage() {
               </>
             ),
           },
-        ],
+        ]),
     ...(event.sourceUrl
       ? [
           {

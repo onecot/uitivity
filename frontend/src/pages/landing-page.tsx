@@ -290,7 +290,7 @@ function EventRow({ event, index }: { event: ApiEvent; index: number }) {
           </span>
         </span>
         <span className="flex items-center gap-3">
-          {event.isFull ? (
+          {event.phase === "ENDED" ? null : event.isFull ? (
             <Badge variant="warning" className="hidden sm:inline-flex">
               Đã đủ chỗ
             </Badge>

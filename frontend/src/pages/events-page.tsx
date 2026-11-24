@@ -464,11 +464,11 @@ function EventCardRow({ event }: { event: ApiEvent }) {
             {event.location}
           </p>
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 text-meta">
-            {event.isFull ? (
+            {event.phase !== "ENDED" && event.isFull ? (
               <span className="rounded-chip bg-destructive-soft px-2 py-0.5 text-destructive">
                 Hết chỗ
               </span>
-            ) : event.seatsLeft !== null ? (
+            ) : event.phase !== "ENDED" && event.seatsLeft !== null ? (
               <span className="rounded-chip bg-success-soft px-2 py-0.5 text-success">
                 Còn {event.seatsLeft} chỗ
               </span>

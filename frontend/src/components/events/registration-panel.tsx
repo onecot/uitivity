@@ -241,7 +241,7 @@ export function RegistrationPanel({
           />
         ) : action.kind === "waitlisted" ? (
           <RegistrationStatusMark status="WAITLISTED" />
-        ) : event.isFull ? (
+        ) : event.phase === "ENDED" ? null : event.isFull ? (
           <Badge variant="warning">Hết chỗ</Badge>
         ) : (
           <Badge variant="success">
