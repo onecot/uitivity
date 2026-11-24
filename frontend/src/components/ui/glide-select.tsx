@@ -15,9 +15,9 @@ export function GlideSelect({ className, ...props }: GlideSelectFieldProps) {
 
   return (
     <GlideSelectPrimitive
-      className={cn("[&>button]:ring-1 [&>button]:ring-input [&>button]:ring-inset", className)}
-      size="lg"
-      radius={8}
+      className={cn("[&>button]:h-9! [&>button]:ring-1 [&>button]:ring-input [&>button]:ring-inset", className)}
+      size="md"
+      radius={12}
       accentColor={theme.primary}
       surfaceColor={theme.surface}
       highlightColor={theme.track}

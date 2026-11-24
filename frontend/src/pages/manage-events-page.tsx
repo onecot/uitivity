@@ -136,23 +136,23 @@ function EventRow({
       </div>
 
       <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-auto sm:justify-end">
-        <Button asChild variant="secondary" size="sm" className="min-h-10 px-3">
+        <Button asChild variant="secondary" size="sm">
           <Link to={`/events/${event.id}`}>Xem</Link>
         </Button>
 
         {event.status === "DRAFT" ? (
           <>
-            <Button asChild variant="secondary" size="sm" className="min-h-10 px-3">
+            <Button asChild variant="secondary" size="sm">
               <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
             </Button>
-            <Button size="sm" className="min-h-10 px-3" onClick={onPublish}>
+            <Button size="sm" onClick={onPublish}>
               Công bố
             </Button>
           </>
         ) : null}
 
         {canReschedule ? (
-          <Button variant="secondary" size="sm" className="min-h-10 px-3" onClick={onReschedule}>
+          <Button variant="secondary" size="sm" onClick={onReschedule}>
             Dời lịch
           </Button>
         ) : null}
@@ -161,7 +161,6 @@ function EventRow({
           <Button
             variant="ghost"
             size="sm"
-            className="min-h-10 px-3 text-destructive hover:bg-destructive-soft hover:text-destructive"
             onClick={onCancel}
           >
             Huỷ sự kiện
@@ -265,7 +264,7 @@ export default function ManageEventsPage() {
               thickness={1}
               duration={7}
               hover="brighten"
-              className="min-h-11 px-4 text-sm"
+              className="px-3 text-sm"
             >
               Tạo sự kiện
             </StarBorder>

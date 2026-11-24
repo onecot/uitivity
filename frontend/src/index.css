@@ -18,11 +18,15 @@
   --color-muted: #f2f4f7;
   --color-muted-foreground: #667085;
   --color-border: #eaecf0;
+  /* Field border on hover/focus; one step darker than --color-input. */
+  --color-strong: #98a2b3;
   --color-input: #d0d5dd;
   --color-primary: #155eef;
+  --color-primary-hover: #0f4ac4;
   --color-primary-foreground: #ffffff;
   --color-primary-soft: #eff4ff;
   --color-destructive: #d92d20;
+  --color-destructive-hover: #b42318;
   --color-destructive-soft: #fef3f2;
   --color-success: #067647;
   --color-success-soft: #ecfdf3;
@@ -69,11 +73,14 @@
   --color-muted: #1a2030;
   --color-muted-foreground: #9aa4b2;
   --color-border: #232a3a;
+  --color-strong: #667085;
   --color-input: #2c3446;
   --color-primary: #6f9bff;
+  --color-primary-hover: #8bb0ff;
   --color-primary-foreground: #0b0f17;
   --color-primary-soft: #1b2a4a;
   --color-destructive: #f97066;
+  --color-destructive-hover: #ff8f87;
   --color-destructive-soft: #3b1c1c;
   --color-success: #47cd89;
   --color-success-soft: #10301f;

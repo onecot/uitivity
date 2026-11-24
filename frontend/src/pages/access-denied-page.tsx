@@ -33,7 +33,7 @@ export default function AccessDeniedPage() {
         duration={7}
         glow={0.5}
         hover="brighten"
-        className="mt-7 min-h-12 px-5 text-sm"
+        className="mt-7 px-4 text-sm"
       >
         Về danh sách sự kiện
       </StarBorder>

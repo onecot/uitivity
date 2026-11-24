@@ -222,7 +222,7 @@ export default function NotificationSettingsPage() {
               color={dark ? "#6f9bff" : "#155eef"}
               trailColor={dark ? "#a78bfa" : "#7c3aed"}
               borderColor="rgba(255,255,255,0.28)"
-              className="min-h-11 px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background md:order-first"
+              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background md:order-first"
             >
               {saving ? "Đang lưu…" : "Lưu cài đặt"}
             </StarBorder>

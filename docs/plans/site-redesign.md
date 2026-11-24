@@ -202,3 +202,23 @@ Rules now shared by every page and component:
   and falls back to the system face offline.
 - **Cursor**: every enabled button, `[role="button"]`, `summary` and `label[for]`
   shows `cursor: pointer`; disabled controls show `not-allowed`.
+
+### Control system applied (2026-11-24, seventh pass)
+
+`docs/plans/control-system.md` now owns the radius, size, colour and state
+rules. Applied in code:
+
+- `Button`: 36px default (`h-9 px-3`), `sm` 32px, `lg` 44px, `icon` 36px
+  **circular**; primary uses a new `primary-hover` token; secondary is border +
+  `bg-card` with a `strong` border on hover; `destructive-ghost` replaces the
+  ad-hoc red text classes; no shadow, no press transform.
+- `Input` and `Select`: 36px, radius 8, border `input`, hover border `strong`,
+  focus ring unchanged. Dropdown panels are 12px surfaces.
+- `GlideSelect`: forced to the 36px control height with the 8px inner radius,
+  so filters line up with fields.
+- Dialog close is a 36px circle.
+- The square frames around the header icons were the `WarmTooltip` trigger
+  carrying a border and shadow; the tooltip wrapper no longer styles the
+  trigger, so the theme and bell buttons render as plain circles.
+- Admin/manage row actions dropped their 40px overrides and use the standard
+  32px `sm` size.

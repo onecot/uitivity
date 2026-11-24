@@ -403,7 +403,7 @@ export default function ScanPage() {
                           thickness={1}
                           duration={7}
                           hover="brighten"
-                          className="min-h-11 px-4 text-sm"
+                          className="px-3 text-sm"
                           onClick={() => void startCamera()}
                         >
                           Bật camera

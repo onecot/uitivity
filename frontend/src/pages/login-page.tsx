@@ -145,9 +145,9 @@ export default function LoginPage() {
               radius={8}
               thickness={1}
               duration={7}
-              glow={0.5}
+              glow={0.35}
               hover="brighten"
-              className="min-h-12 w-full text-sm"
+              className="w-full text-sm"
             >
               {submitting ? "Đang đăng nhập…" : "Đăng nhập"}
             </StarBorder>

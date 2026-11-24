@@ -429,7 +429,6 @@ function ClubsSection() {
                   <div className="flex flex-wrap gap-2 sm:justify-end">
                     <Button
                       size="sm"
-                      className="min-h-10 px-3"
                       disabled={busyId === club.id}
                       onClick={() => decide(club, "APPROVED")}
                     >
@@ -438,7 +437,6 @@ function ClubsSection() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="min-h-10 px-3"
                       disabled={busyId === club.id}
                       onClick={() => decide(club, "REJECTED")}
                     >
@@ -547,9 +545,8 @@ function DepartmentsSection() {
                     {ROLE_LABEL[user.role]}
                   </Badge>
                   <Button
-                    variant="ghost"
+                    variant="destructive-ghost"
                     size="sm"
-                    className="min-h-10 px-3 text-destructive hover:bg-destructive-soft hover:text-destructive"
                     disabled={busy}
                     onClick={() => removeStaff(department.id, user.id)}
                   >
@@ -723,7 +720,6 @@ function TagsSection() {
                   <>
                     <Button
                       size="sm"
-                      className="min-h-10 px-3"
                       onClick={() => {
                         void rename(tag);
                         setEditing(null);
@@ -732,29 +728,18 @@ function TagsSection() {
                     >
                       Lưu
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="min-h-10 px-3"
-                      onClick={() => setEditing(null)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
                       Huỷ
                     </Button>
                   </>
                 ) : (
                   <>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="min-h-10 px-3 text-muted-foreground hover:text-foreground"
-                      onClick={() => setEditing(tag.id)}
-                    >
+                    <Button variant="ghost" size="sm" onClick={() => setEditing(tag.id)}>
                       Sửa
                     </Button>
                     <Button
-                      variant="ghost"
+                      variant="destructive-ghost"
                       size="sm"
-                      className="min-h-10 px-3 text-destructive hover:bg-destructive-soft hover:text-destructive"
                       onClick={() => setDeleteTarget(tag)}
                     >
                       Xoá
@@ -909,10 +894,10 @@ function EventsSection() {
                 </div>
 
                 <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-auto sm:justify-end">
-                  <Button asChild variant="secondary" size="sm" className="min-h-10 px-3">
+                  <Button asChild variant="secondary" size="sm">
                     <Link to={`/events/${event.id}`}>Xem</Link>
                   </Button>
-                  <Button asChild variant="secondary" size="sm" className="min-h-10 px-3">
+                  <Button asChild variant="secondary" size="sm">
                     <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
                   </Button>
                   {(event.status === "PUBLISHED" || event.status === "ONGOING") &&
@@ -920,7 +905,6 @@ function EventsSection() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      className="min-h-10 px-3"
                       onClick={() => setRescheduleTarget(event)}
                     >
                       Dời lịch
@@ -928,9 +912,8 @@ function EventsSection() {
                   ) : null}
                   {event.status === "CANCELLED" ? null : (
                     <Button
-                      variant="ghost"
+                      variant="destructive-ghost"
                       size="sm"
-                      className="min-h-10 px-3 text-destructive hover:bg-destructive-soft hover:text-destructive"
                       onClick={() => setCancelTarget(event)}
                     >
                       Huỷ
@@ -948,7 +931,6 @@ function EventsSection() {
           <Button
             variant="secondary"
             size="sm"
-            className="min-h-10 px-3"
             disabled={page <= 1}
             onClick={() => setPage((value) => Math.max(1, value - 1))}
           >
@@ -960,7 +942,6 @@ function EventsSection() {
           <Button
             variant="secondary"
             size="sm"
-            className="min-h-10 px-3"
             disabled={page >= state.data.meta.totalPages}
             onClick={() => setPage((value) => value + 1)}
           >

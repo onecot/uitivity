@@ -81,7 +81,7 @@ export default function LandingPage() {
                 thickness={1}
                 duration={7}
                 hover="brighten"
-                className="min-h-12 px-4 text-sm"
+                className="px-4 text-sm"
               >
                 Xem lịch sự kiện
               </StarBorder>
