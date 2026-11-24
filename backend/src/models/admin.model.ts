@@ -89,7 +89,6 @@ export function listAllEvents({
         id: true,
         name: true,
         status: true,
-        listingType: true,
         startTime: true,
         endTime: true,
         location: true,

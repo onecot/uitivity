@@ -1,3 +1,6 @@
+> Historical note: the LISTED event kind was removed on 2026-11-24. Every event
+> is managed now; sections below that mention LISTED describe the earlier design.
+
 # UITivity — API Contract (FE ⇄ BE)
 
 > **Trạng thái:** đã chốt 2026-10-29 (FE duyệt; B đọc lại trước khi viết API).

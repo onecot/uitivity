@@ -15,7 +15,6 @@
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "db:seed": "node prisma/seed.ts",
-    "db:import-events": "node prisma/import-events.ts",
     "db:import-clubs": "node prisma/import-clubs.ts",
     "db:demo-passwords": "node prisma/demo-passwords.ts"
   },

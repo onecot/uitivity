@@ -219,7 +219,7 @@ function TicketStub({ ticket, onOpenQr, onCancel }: TicketRowProps) {
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
           {ticket.status === "REGISTERED" ? (
             <AddToCalendar
-              event={{ ...event, listingType: "MANAGED", phase: "UPCOMING" }}
+              event={event}
               registered
               compact
             />

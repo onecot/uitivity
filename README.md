@@ -134,7 +134,6 @@ point logs, and topic links on the events. Demo password: `UitDemo@2026`.
 
 | Command | What it does |
 |---|---|
-| `npm run db:import-events` | upsert LISTED announcements from `backend/prisma/data/uit-events.json` (`--apply` writes) |
 | `npm run db:import-clubs` | add the clubs in `backend/prisma/data/uit-clubs.json` (`--apply` writes) |
 | `npm run db:demo-passwords` | reset the `<mssv>@gm.uit.edu.vn` accounts to the demo password (`--apply` writes) |
 
@@ -171,7 +170,7 @@ against local MySQL or a disposable CI database, never a shared deployment.
 | `npm run db:up` / `npm run db:down` | start/stop MySQL in Docker |
 | `npm run db:migrate` / `npm run db:deploy` | migrate dev / migrate deploy |
 | `npm run db:seed` | destructive reset to the original mock dataset (needs `SEED_DEMO_PASSWORD` and `SEED_ALLOW_RESET=yes`) |
-| `npm run db:import-events` / `db:import-clubs` | idempotent data imports from `backend/prisma/data/` |
+| `npm run db:import-clubs` | idempotent club import from `backend/prisma/data/` |
 | `npm run db:demo-passwords` | reset the demo student passwords |
 
 ## Domain constraints worth knowing

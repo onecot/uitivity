@@ -328,7 +328,7 @@ export default function EventDetailPage() {
       return null;
     }
   })();
-  const canAdd = canAddToCalendar(event.status, event.listingType, event.phase);
+  const canAdd = canAddToCalendar(event.status);
 
   const facts: Fact[] = [
     {

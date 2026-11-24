@@ -49,8 +49,7 @@ npm run db:up && npm run db:migrate
 npm run dev            # API :3000, web :5173
 ```
 
-Useful data commands: `db:import-events`, `db:import-clubs`,
-`db:demo-passwords` (all dry-run by default, all localhost only, none delete
+Useful data commands: `db:import-clubs`, `db:demo-passwords` (all dry-run by default, all localhost only, none delete
 data). `db:seed` is a **destructive reset**: it deletes every row and recreates
 the old mock dataset, so do not run it on a database holding the real events.
 
@@ -65,9 +64,9 @@ the old mock dataset, so do not run it on a database holding the real events.
 
 ## Known limitations (deferred to the final release)
 
-1. **LISTED is legacy in the schema**: every row is `MANAGED` and no screen
-   branches on it, but the column, the API rule and the importer still exist.
-   Removing them is a migration and a backend refactor.
+1. ~~LISTED is legacy in the schema~~ — **resolved**: the column, the API rules,
+   the importer, its tests and the rollout runbook were removed; every event is
+   managed.
 2. **A >100-event catalogue** would truncate: `/events` loads 100 public events
    once and filters in the browser.
 3. **Fonts differ off Apple**: SF Pro is the system face, Inter is fetched from
@@ -87,5 +86,5 @@ the old mock dataset, so do not run it on a database holding the real events.
 2. Push `feat/reactbits`, open the PR into `dev`, request the peer review.
 3. Re-run typecheck, build, tests; walk the demo script from `AGENTS.md`.
 4. Export the presentation data (16 events, 20 clubs) to the deployment database
-   with the import commands, then run `db:demo-passwords -- --apply` there.
+   (club import + the event rows), then run `db:demo-passwords -- --apply` there.
 5. Update `docs/seed-data.md` and the runbook if the LISTED decision lands.

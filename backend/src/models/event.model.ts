@@ -33,11 +33,8 @@ export const eventSelect = {
   capacity: true,
   registrationDeadline: true,
   createdAt: true,
-  listingType: true,
   sourceUrl: true,
-  registrationUrl: true,
   partnerName: true,
-  sourceChannel: true,
   sourceCheckedAt: true,
   organizer: { select: organizerSelect },
   tags: { select: { tag: { select: tagSelect } } },
@@ -151,8 +148,6 @@ export function listEventsByOrganizers(
 ) {
   const where: Prisma.EventWhereInput = {
     organizerId: { in: organizerIds },
-    // LISTED rows are curated links, not events anyone manages here.
-    listingType: "MANAGED",
     ...(status ? { status } : {}),
   };
 
@@ -174,7 +169,6 @@ export type LockedEventRow = {
   status: EventStatus;
   capacity: number;
   registrationDeadline: Date;
-  listingType: "MANAGED" | "LISTED";
 };
 
 /**
@@ -189,8 +183,7 @@ export function lockEventRow(
   db: Prisma.TransactionClient,
 ): Promise<LockedEventRow[]> {
   return db.$queryRaw<LockedEventRow[]>`
-    SELECT id, status, capacity, registration_deadline AS registrationDeadline,
-           listing_type AS listingType
+    SELECT id, status, capacity, registration_deadline AS registrationDeadline
     FROM events
     WHERE id = ${id}
     FOR UPDATE

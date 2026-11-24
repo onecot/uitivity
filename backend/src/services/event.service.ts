@@ -133,28 +133,20 @@ export async function canManageOrganizer(
   return false;
 }
 
-/**
- * Event-level check. LISTED rows belong to no one in this system: they are
- * curated links, so nobody may manage them through the API.
- */
+/** Event-level check: the admin console has full authority over every event. */
 export async function canManageEvent(
-  event: Pick<eventModel.EventRecord, "organizer" | "listingType">,
+  event: Pick<eventModel.EventRecord, "organizer">,
   actor: EventActor,
 ): Promise<boolean> {
-  // The admin console has full authority over every event, listed rows included.
   if (actor.role === "ADMIN") {
     return true;
-  }
-
-  if (event.listingType === "LISTED") {
-    return false;
   }
 
   return canManageOrganizer(event.organizer, actor);
 }
 
 export async function assertCanManageEvent(
-  event: Pick<eventModel.EventRecord, "organizer" | "listingType">,
+  event: Pick<eventModel.EventRecord, "organizer">,
   actor: EventActor,
 ): Promise<void> {
   if (!(await canManageEvent(event, actor))) {
@@ -166,7 +158,6 @@ export function toEventResponse(
   event: eventModel.EventRecord,
   counts: eventModel.EventCounts | undefined,
 ): EventResponse {
-  const listed = event.listingType === "LISTED";
   const registeredCount = counts?.registeredCount ?? 0;
   const waitlistCount = counts?.waitlistCount ?? 0;
   const { tags, ...rest } = event;
@@ -175,31 +166,14 @@ export function toEventResponse(
     ...rest,
     tags: tags.map((row) => row.tag),
     organizer: organizerReference(event.organizer),
-    trainingPoints: listed ? null : event.trainingPoints,
-    registeredCount: listed ? null : registeredCount,
-    waitlistCount: listed ? null : waitlistCount,
+    trainingPoints: event.trainingPoints,
+    registeredCount,
+    waitlistCount,
     seatsLeft:
-      listed || event.capacity === null ? null : Math.max(event.capacity - registeredCount, 0),
-    isFull: listed ? null : event.capacity === null ? false : registeredCount >= event.capacity,
+      event.capacity === null ? null : Math.max(event.capacity - registeredCount, 0),
+    isFull: event.capacity === null ? false : registeredCount >= event.capacity,
     phase: eventPhase(event),
   };
-}
-
-/** Management endpoints never touch a LISTED row unless the caller is an admin. */
-function assertManagedEvent(
-  event: Pick<eventModel.EventRecord, "listingType">,
-  actor: EventActor,
-): void {
-  if (actor.role === "ADMIN") {
-    return;
-  }
-  if (event.listingType === "LISTED") {
-    throw new ApiError(
-      409,
-      "EVENT_NOT_MANAGED",
-      "This event is listed from a public announcement and cannot be edited here",
-    );
-  }
 }
 
 async function resolveOrganizer(
@@ -293,7 +267,7 @@ export async function createEvent(
   actor: EventActor,
 ): Promise<EventResponse> {
   const organizer = await resolveOrganizer(input.organizer);
-  await assertCanManageEvent({ organizer, listingType: "MANAGED" }, actor);
+  await assertCanManageEvent({ organizer }, actor);
   assertClubCanPublishEvents(organizer);
 
   const created = await eventModel.createEvent(organizer.id, {
@@ -349,7 +323,6 @@ export async function updateEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -376,7 +349,6 @@ export async function publishEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "DRAFT") {
@@ -403,7 +375,6 @@ export async function cancelEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "PUBLISHED" && event.status !== "ONGOING") {
@@ -437,7 +408,6 @@ export async function rescheduleEvent(
   if (!event) {
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
-  assertManagedEvent(event, actor);
   await assertCanManageEvent(event, actor);
 
   if (event.status !== "PUBLISHED" && event.status !== "ONGOING") {

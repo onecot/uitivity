@@ -41,9 +41,7 @@ export type EventOrganizer = {
   name: string;
 };
 
-export type ListingType = "MANAGED" | "LISTED";
 export type EventPhase = "UPCOMING" | "ONGOING" | "ENDED";
-export type SourceChannel = "OFFICIAL_SITE" | "STUDENT_FORUM" | "FACEBOOK_MANUAL";
 
 export type EventTag = {
   id: number;
@@ -62,23 +60,19 @@ export type ApiEvent = {
   // Null when the announcement/creator left the end time open.
   endTime: string | null;
   location: string;
-  // Null for LISTED events: they have no seats, tickets or training points.
-  trainingPoints: number | null;
+  trainingPoints: number;
   // Null means no seat limit.
   capacity: number | null;
   registrationDeadline: string;
   createdAt: string;
   organizer: EventOrganizer;
-  registeredCount: number | null;
-  waitlistCount: number | null;
+  registeredCount: number;
+  waitlistCount: number;
   seatsLeft: number | null;
-  isFull: boolean | null;
-  listingType: ListingType;
+  isFull: boolean;
   phase: EventPhase;
   sourceUrl: string | null;
-  registrationUrl: string | null;
   partnerName: string | null;
-  sourceChannel: SourceChannel | null;
   sourceCheckedAt: string | null;
   tags: EventTag[];
 };
@@ -375,7 +369,6 @@ export type AdminEventRow = {
   id: number;
   name: string;
   status: EventStatus;
-  listingType: ListingType;
   startTime: string;
   endTime: string | null;
   location: string;

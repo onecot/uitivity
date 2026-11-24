@@ -82,7 +82,6 @@ export async function listEvents(query: {
       id: row.id,
       name: row.name,
       status: row.status,
-      listingType: row.listingType,
       startTime: row.startTime,
       endTime: row.endTime,
       location: row.location,
