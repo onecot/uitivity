@@ -119,6 +119,9 @@ export default function UiLabPage() {
               trackColor={p.track}
               trackOnColor={p.primary}
               thumbColor={p.surface}
+              width={52}
+              height={30}
+              radius={15}
             />
           </div>
           <p className="mt-2 text-meta text-muted-foreground">
@@ -144,6 +147,10 @@ export default function UiLabPage() {
               textColor={p.ink}
               activeTextColor={p.surface}
               radius={8}
+              size="sm"
+              swell={0.12}
+              barge={4}
+              className="[&>button]:min-h-11"
             />
           </div>
           <p className="mt-2 text-meta text-muted-foreground">Giá trị: {semester}</p>

@@ -204,6 +204,10 @@ bundled cost is a few KB and will be measured when Phase 1 lands in real pages.
   squashes at the end. Use it for settings that apply immediately (turn a
   notification type on or off). It announces as `switch`, not `checkbox`.
 
+Sizes: SquishSwitch at 52 × 30 (radius 15) with its built-in `after:-inset-2`
+extending the touch area to 46 px; JellyRadio at `size="sm"` with
+`swell={0.12}`, `barge={4}` and a 44 px minimum on each button.
+
 Decision: notification and admin settings use **SquishSwitch**; SpringCheck is
 reserved for checklist-style rows, or for topic multi-select with
 `strike="none"`. The lab page previously passed the border colour as the label
