@@ -36,6 +36,11 @@ type CreateUserData = {
   phone: string | null;
 };
 
+type UpdateUserData = {
+  name?: string;
+  phone?: string | null;
+};
+
 export function emailExists(email: string, db: Prisma.TransactionClient = prisma) {
   return db.user.findUnique({ where: { email }, select: { id: true } });
 }
@@ -53,4 +58,24 @@ export function findPublicUserById(id: number, db: Prisma.TransactionClient = pr
 
 export function findUserForLogin(email: string, db: Prisma.TransactionClient = prisma) {
   return db.user.findUnique({ where: { email }, select: loginUserSelect });
+}
+
+export function findUserPasswordById(id: number, db: Prisma.TransactionClient = prisma) {
+  return db.user.findUnique({ where: { id }, select: { passwordHash: true } });
+}
+
+export function updateUserProfile(
+  id: number,
+  data: Pick<UpdateUserData, "name" | "phone">,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.user.update({ where: { id }, data, select: publicUserSelect });
+}
+
+export function updateUserPassword(
+  id: number,
+  passwordHash: string,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.user.update({ where: { id }, data: { passwordHash }, select: { id: true } });
 }

@@ -226,6 +226,9 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
 
         <div className="mt-4 flex flex-col gap-1">
           <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
+            <Link to="/profile">Hồ sơ của tôi</Link>
+          </Button>
+          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
             <Link to="/topics">Chủ đề quan tâm</Link>
           </Button>
           <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
