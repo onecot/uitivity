@@ -159,21 +159,24 @@ against local MySQL or a disposable CI database, never a shared deployment.
 
 ## Image storage (Vercel Blob)
 
-Uploaded images (event covers now; avatars and club/department logos later) live
-in one public Vercel Blob store, split by prefix: `covers/`, `avatars/`,
-`clubs/`, `departments/`. The database keeps only the returned URL
-(`events.cover_url`, `clubs.logo_url`, `departments.logo_url`).
+Uploaded images (event covers now; avatars and club logos later) live in one
+public Vercel Blob store, split by prefix: `covers/`, `avatars/`, `logos/`. The
+database keeps only the returned URL (`events.cover_url`, `clubs.logo_url`).
 
-Where to copy `BLOB_READ_WRITE_TOKEN`:
+`BLOB_READ_WRITE_TOKEN` is a project environment variable, not a separate
+dashboard tab:
 
-1. **Project → Settings → Environment Variables** — the token is added here
-   automatically when the store is connected to the project.
-2. **Storage → `<store>` → Quickstart** — the `.env.local` snippet contains it.
-3. **Storage → `<store>` → Settings → Tokens → Create token** — issue a new
-   read-write token if none is visible.
+1. Create the store from the project (Storage → Create → Blob, access **Public**)
+   and tick **"Add a read-write token env var to this connection"**; or run
+   `vercel blob create-store uitivity-media --access public --yes`, which
+   connects Production, Preview and Development and adds the variable.
+2. Read it in **Project → Settings → Environment Variables →
+   `BLOB_READ_WRITE_TOKEN`**, or locally with `vercel env pull`.
+3. Put the same value in the API environment (**Render**) and `backend/.env`.
+   Never commit it.
 
-Put it in the API environment (Render) and in `backend/.env` for local work.
-Never commit the token.
+OIDC (`VERCEL_OIDC_TOKEN` + `BLOB_STORE_ID`) only works for code running on
+Vercel; the API runs on Render, so it needs the read-write token.
 
 ## Scripts
 
