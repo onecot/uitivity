@@ -1,3 +1,5 @@
+import type { UploadPurpose, UploadResponse } from "../types/api.ts";
+
 const CONFIGURED_API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.trim();
 const API_BASE_URL = (CONFIGURED_API_BASE_URL ? CONFIGURED_API_BASE_URL : "/api/v1").replace(
   /\/$/,
@@ -81,6 +83,8 @@ function isAbort(error: unknown): boolean {
 type RequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
+  /** Raw body (an image upload): sent as-is with its own Content-Type. */
+  rawBody?: { body: BodyInit; contentType: string };
   signal?: AbortSignal;
 };
 
@@ -93,15 +97,18 @@ type RequestOptions = {
  * failed GET is retried once (reads are safe; writes are not retried so a
  * double click can never create two registrations).
  *
- * A 401 on a request that carried a token clears the session and emits
- * `AUTH_EXPIRED_EVENT`, so an expired token can never keep the UI signed in.
+ * A 401 that says the token is invalid or expired clears the session and emits
+ * `AUTH_EXPIRED_EVENT`. Other 401s (a wrong password on the password form) are
+ * ordinary errors and must not sign the user out.
  */
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const method = options.method ?? "GET";
   const token = getStoredToken();
   const headers: Record<string, string> = { Accept: "application/json" };
 
-  if (options.body !== undefined) {
+  if (options.rawBody) {
+    headers["Content-Type"] = options.rawBody.contentType;
+  } else if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
   }
   if (token) {
@@ -123,7 +130,11 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
         const candidate = await fetch(`${API_BASE_URL}${path}`, {
           method,
           headers,
-          body: options.body === undefined ? undefined : JSON.stringify(options.body),
+          body: options.rawBody
+            ? options.rawBody.body
+            : options.body === undefined
+              ? undefined
+              : JSON.stringify(options.body),
           signal: options.signal,
         });
 
@@ -160,7 +171,11 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     if (!response.ok) {
       const code = payload?.error?.code ?? "UNKNOWN_ERROR";
 
-      if (response.status === 401 && token) {
+      if (
+        response.status === 401 &&
+        token &&
+        (code === "UNAUTHENTICATED" || code === "TOKEN_EXPIRED")
+      ) {
         storeToken(null);
         window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
       }
@@ -184,4 +199,22 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       announceSlow(false);
     }
   }
+}
+
+/**
+ * Sends the file as a raw body to `POST /uploads` and returns the stored image.
+ * `api()` is reused so the token, the 401 sign-out and the slow-server notice
+ * behave exactly like every other call.
+ */
+export async function uploadImage(
+  file: File,
+  purpose: UploadPurpose = "covers",
+): Promise<UploadResponse> {
+  const query = new URLSearchParams({ purpose, filename: file.name });
+  const envelope = await api<{ data: UploadResponse }>(`/uploads?${query.toString()}`, {
+    method: "POST",
+    rawBody: { body: file, contentType: file.type },
+  });
+
+  return envelope.data;
 }
