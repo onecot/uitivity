@@ -131,15 +131,20 @@ export function findEventById(id: number, db: Prisma.TransactionClient = prisma)
   return db.event.findUnique({ where: { id }, select: eventSelect });
 }
 
-/** Organizer-facing list: every status, newest start first. */
+/**
+ * Organizer-facing list: every status, newest start first. A co-manager sees
+ * the same list as the unit manager, so `event_managers` is part of the filter.
+ */
 export function listEventsByOrganizers(
   {
     organizerIds,
+    userId,
     status,
     skip,
     take,
   }: {
     organizerIds: number[];
+    userId: number;
     status?: EventStatus;
     skip: number;
     take: number;
@@ -147,7 +152,10 @@ export function listEventsByOrganizers(
   db: Prisma.TransactionClient = prisma,
 ) {
   const where: Prisma.EventWhereInput = {
-    organizerId: { in: organizerIds },
+    OR: [
+      { organizerId: { in: organizerIds } },
+      { managers: { some: { userId } } },
+    ],
     ...(status ? { status } : {}),
   };
 
@@ -364,6 +372,60 @@ export async function rescheduleEventWithChange(
       },
     });
     return event;
+  });
+}
+
+export type EventManagerUser = { id: number; name: string; email: string };
+
+/** Co-managers of one event, oldest first so the list never reorders. */
+export function listEventManagers(
+  eventId: number,
+  db: Prisma.TransactionClient = prisma,
+): Promise<EventManagerUser[]> {
+  return db.eventManager
+    .findMany({
+      where: { eventId },
+      orderBy: { createdAt: "asc" },
+      select: { user: { select: { id: true, name: true, email: true } } },
+    })
+    .then((rows) => rows.map((row) => row.user));
+}
+
+export function findEventManager(
+  eventId: number,
+  userId: number,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.eventManager.findUnique({
+    where: { eventId_userId: { eventId, userId } },
+    select: { id: true },
+  });
+}
+
+export function addEventManager(
+  eventId: number,
+  userId: number,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.eventManager.create({ data: { eventId, userId }, select: { id: true } });
+}
+
+export function removeEventManager(
+  eventId: number,
+  userId: number,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.eventManager.deleteMany({ where: { eventId, userId } });
+}
+
+/** The account a co-manager invitation resolves to; it must exist first. */
+export function findUserByEmail(
+  email: string,
+  db: Prisma.TransactionClient = prisma,
+): Promise<EventManagerUser | null> {
+  return db.user.findUnique({
+    where: { email },
+    select: { id: true, name: true, email: true },
   });
 }
 

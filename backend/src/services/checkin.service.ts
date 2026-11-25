@@ -36,7 +36,10 @@ export async function checkIn(
 
     // Authority belongs to the event behind the token, never to a role claim.
     if (
-      !(await canManageEvent({ organizer: registration.event.organizer }, actor))
+      !(await canManageEvent(
+        { id: registration.event.id, organizer: registration.event.organizer },
+        actor,
+      ))
     ) {
       throw new ApiError(403, "FORBIDDEN", "Only the event organizer manager can check in tickets");
     }

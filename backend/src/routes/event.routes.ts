@@ -1,4 +1,13 @@
 import { Router } from "express";
+import type { Request } from "express";
+import { z } from "zod";
+import { ApiError } from "../middlewares/error-handler.ts";
+import {
+  addEventManager,
+  listEventManagers,
+  removeEventManager,
+  type EventActor,
+} from "../services/event.service.ts";
 import {
   cancelEventHandler,
   rescheduleEventHandler,
@@ -21,9 +30,25 @@ import {
   eventRescheduleSchema,
   eventUpdateSchema,
   listEventsQuerySchema,
+  type EventIdParams,
 } from "../validators/event.ts";
 
 export const eventRouter = Router();
+
+/** Co-manager routes: the body is one email, the params add the user id. */
+const managerEmailSchema = z
+  .object({ email: z.string().trim().toLowerCase().email().max(191) })
+  .strict();
+const eventManagerParamsSchema = eventIdParamsSchema
+  .extend({ userId: z.coerce.number().int().positive() })
+  .strict();
+
+function actorFrom(req: Request): EventActor {
+  if (!req.auth) {
+    throw new ApiError(401, "UNAUTHENTICATED", "Authentication is required");
+  }
+  return req.auth;
+}
 
 eventRouter.get("/", validate({ query: listEventsQuerySchema }), listEventsHandler);
 eventRouter.get(
@@ -81,4 +106,40 @@ eventRouter.post(
   requireRole("STUDENT"),
   validate({ params: eventIdParamsSchema }),
   registerForEventHandler,
+);
+
+/*
+ * Co-manager routes. Each one is a single service call, so the handler stays
+ * beside the path and its validation.
+ */
+eventRouter.get(
+  "/:id/managers",
+  authenticate,
+  validate({ params: eventIdParamsSchema }),
+  async (req, res) => {
+    const { id } = req.params as unknown as EventIdParams;
+    const data = await listEventManagers(id, actorFrom(req));
+    res.status(200).json({ data });
+  },
+);
+eventRouter.post(
+  "/:id/managers",
+  authenticate,
+  validate({ params: eventIdParamsSchema, body: managerEmailSchema }),
+  async (req, res) => {
+    const { id } = req.params as unknown as EventIdParams;
+    const { email } = req.body as { email: string };
+    const data = await addEventManager(id, email, actorFrom(req));
+    res.status(201).json({ data });
+  },
+);
+eventRouter.delete(
+  "/:id/managers/:userId",
+  authenticate,
+  validate({ params: eventManagerParamsSchema }),
+  async (req, res) => {
+    const { id, userId } = req.params as unknown as EventIdParams & { userId: number };
+    await removeEventManager(id, userId, actorFrom(req));
+    res.status(204).send();
+  },
 );

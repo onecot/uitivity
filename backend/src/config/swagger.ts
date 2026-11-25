@@ -1199,6 +1199,101 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/events/{id}/managers": {
+      get: {
+        tags: ["Events"],
+        summary: "List the co-managers of an event",
+        description:
+          "The unit manager, an admin, or a co-manager may read the list. Co-managers manage the event like the unit manager.",
+        operationId: "listEventManagers",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Co-managers, oldest first",
+            content: {
+              "application/json": {
+                example: {
+                  data: [{ id: 12, name: "Nguyễn Minh Anh", email: "minhanh@uit.edu.vn" }],
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      post: {
+        tags: ["Events"],
+        summary: "Add a co-manager by email",
+        description:
+          "Unit manager or admin only, so authority never spreads by itself. The account must already exist; duplicates return 409.",
+        operationId: "addEventManager",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email"],
+                properties: {
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "minhanh@uit.edu.vn",
+                  },
+                },
+              },
+              example: { email: "minhanh@uit.edu.vn" },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Co-manager added",
+            content: {
+              "application/json": {
+                example: {
+                  data: { id: 12, name: "Nguyễn Minh Anh", email: "minhanh@uit.edu.vn" },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { description: "NOT_FOUND for the event, USER_NOT_FOUND for the email" },
+          "409": { description: "ALREADY_MANAGER" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/managers/{userId}": {
+      delete: {
+        tags: ["Events"],
+        summary: "Remove a co-manager",
+        description: "Unit manager or admin only. The unit manager itself is not a co-manager row.",
+        operationId: "removeEventManager",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "id", in: "path", required: true, schema: { type: "integer" } },
+          { name: "userId", in: "path", required: true, schema: { type: "integer" } },
+        ],
+        responses: {
+          "204": { description: "Co-manager removed" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
     "/events/{id}/registrations": {
       post: {
         tags: ["Registrations"],

@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { EventReportDialog } from "@/components/events/event-report-dialog.tsx";
+import { EventManagersDialog } from "@/components/events/event-managers-dialog.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
 import { CalendarIcon, MapPinIcon, ScanIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
@@ -86,6 +87,7 @@ function EventRow({
   onCancel,
   onReschedule,
   onReport,
+  onManagers,
   onExportCsv,
 }: {
   event: ManagedEvent;
@@ -94,6 +96,7 @@ function EventRow({
   onCancel: () => void;
   onReschedule: () => void;
   onReport: () => void;
+  onManagers: () => void;
   onExportCsv: () => void;
 }) {
   const canReschedule =
@@ -156,6 +159,9 @@ function EventRow({
         <Button variant="secondary" size="sm" onClick={onReport}>
           Báo cáo
         </Button>
+        <Button variant="secondary" size="sm" onClick={onManagers}>
+          Người quản lý
+        </Button>
         <Button variant="secondary" size="sm" onClick={onExportCsv} disabled={exporting}>
           {exporting ? "Đang tải…" : "Xuất CSV"}
         </Button>
@@ -200,6 +206,7 @@ export default function ManageEventsPage() {
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<ManagedEvent | null>(null);
   const [reportTarget, setReportTarget] = useState<ManagedEvent | null>(null);
+  const [managersTarget, setManagersTarget] = useState<ManagedEvent | null>(null);
   const [exportingId, setExportingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<StageKey>("all");
@@ -439,6 +446,7 @@ export default function ManageEventsPage() {
                         onCancel={() => setConfirm({ kind: "cancel", event })}
                         onReschedule={() => setRescheduleTarget(event)}
                         onReport={() => setReportTarget(event)}
+                        onManagers={() => setManagersTarget(event)}
                         onExportCsv={() => handleExportCsv(event)}
                       />
                     </li>
@@ -462,6 +470,11 @@ export default function ManageEventsPage() {
       <EventReportDialog
         event={reportTarget}
         onOpenChange={(open) => !open && setReportTarget(null)}
+      />
+
+      <EventManagersDialog
+        event={managersTarget}
+        onOpenChange={(open) => !open && setManagersTarget(null)}
       />
 
       <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>
