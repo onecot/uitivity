@@ -22,6 +22,7 @@ model User {
   email        String   @unique @db.VarChar(191)
   passwordHash String   @map("password_hash") @db.VarChar(255)
   phone        String?  @db.VarChar(10)
+  avatarUrl    String?  @map("avatar_url") @db.VarChar(500)
   role         Role     @default(STUDENT)
   createdAt    DateTime @default(now()) @map("created_at")
 
@@ -40,6 +41,7 @@ model User {
   followedTags           UserTag[]
   followedUnits          FollowedUnit[]
   checkedInRegistrations Registration[]    @relation("CheckedInBy")
+  managedEvents          EventManager[]
 
   @@map("users")
 }
@@ -198,6 +200,7 @@ model Event {
   trainingPointLogs TrainingPointLog[]
   tags              EventTag[]
   changes           EventChange[]
+  managers          EventManager[]
 
   @@unique([sourceUrl, startTime])
   @@index([startTime])
@@ -332,4 +335,19 @@ model EventChange {
 
   @@index([eventId, createdAt])
   @@map("event_changes")
+}
+
+/// Extra people who may manage one event (co-organizers), besides the unit.
+model EventManager {
+  id        Int      @id @default(autoincrement())
+  eventId   Int      @map("event_id")
+  userId    Int      @map("user_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@index([userId])
+  @@map("event_managers")
 }

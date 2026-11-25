@@ -11,6 +11,7 @@ export type User = {
   name: string;
   email: string;
   phone: string | null;
+  avatarUrl: string | null;
   role: Role;
   createdAt: string;
   studentProfile: StudentProfile | null;
@@ -421,4 +422,5 @@ export type EventReport = {
 export type ProfileUpdateInput = {
   name?: string;
   phone?: string | null;
+  avatarUrl?: string | null;
 };

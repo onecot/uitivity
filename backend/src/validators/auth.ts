@@ -49,6 +49,17 @@ const profilePhoneSchema = z
   .transform((value) => (value === "" ? null : value))
   .nullable();
 
+const profileAvatarSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (value) => value === "" || value.startsWith("https://"),
+    "Avatar must be an https URL",
+  )
+  .transform((value) => (value === "" ? null : value))
+  .nullable();
+
 export const profileUpdateSchema = z
   .object({
     name: z
@@ -58,6 +69,7 @@ export const profileUpdateSchema = z
       .max(120, "Name must be at most 120 characters")
       .optional(),
     phone: profilePhoneSchema.optional(),
+    avatarUrl: profileAvatarSchema.optional(),
   })
   .strict();
 

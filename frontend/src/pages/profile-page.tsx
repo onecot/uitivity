@@ -1,11 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
-import { ApiError, api } from "@/lib/api.ts";
+import { ApiError, api, uploadImage } from "@/lib/api.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { useDarkMode } from "@/lib/use-dark-mode.ts";
@@ -40,6 +40,9 @@ export default function ProfilePage() {
 
   const [name, setName] = useState(user?.name ?? "");
   const [phone, setPhone] = useState(user?.phone ?? "");
+  const [avatarUrl, setAvatarUrl] = useState(user?.avatarUrl ?? "");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInput = useRef<HTMLInputElement>(null);
   const [profileErrors, setProfileErrors] = useState<ProfileErrors>({});
   const [profileFormError, setProfileFormError] = useState<string | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -75,16 +78,44 @@ export default function ProfilePage() {
       const body: ProfileUpdateInput = {
         name: name.trim(),
         phone: phone.trim() || null,
+        avatarUrl: avatarUrl || null,
       };
       const response = await api<{ data: User }>("/auth/profile", { method: "PATCH", body });
       replaceUser(response.data);
       setName(response.data.name);
       setPhone(response.data.phone ?? "");
+      setAvatarUrl(response.data.avatarUrl ?? "");
       toast({ title: "Đã cập nhật hồ sơ", variant: "success" });
     } catch (error) {
       setProfileFormError(messageForError(error));
     } finally {
       setSavingProfile(false);
+    }
+  }
+
+  async function pickAvatar(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) {
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast({ title: "Chỉ nhận ảnh JPG, PNG hoặc WebP.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      toast({ title: "Ảnh phải nhỏ hơn 4 MB.", variant: "destructive" });
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const uploaded = await uploadImage(file, "avatars");
+      setAvatarUrl(uploaded.url);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setUploadingAvatar(false);
     }
   }
 
@@ -149,6 +180,37 @@ export default function ProfilePage() {
         </div>
 
         <div className="space-y-4 pb-5">
+          <div className="flex items-center gap-4">
+            <span className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-lg font-semibold text-muted-foreground">
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="" className="size-full object-cover" />
+              ) : (
+                user.name.slice(0, 1).toUpperCase()
+              )}
+            </span>
+            <div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={uploadingAvatar}
+                onClick={() => avatarInput.current?.click()}
+              >
+                {uploadingAvatar ? "Đang tải ảnh…" : "Đổi ảnh đại diện"}
+              </Button>
+              <p className="mt-1 text-meta text-muted-foreground">
+                JPG, PNG hoặc WebP, tối đa 4 MB. Bấm Lưu hồ sơ sau khi chọn.
+              </p>
+              <input
+                ref={avatarInput}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={pickAvatar}
+              />
+            </div>
+          </div>
+
           <TextField
             label="Họ và tên"
             name="name"

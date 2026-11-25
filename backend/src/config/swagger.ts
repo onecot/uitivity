@@ -1034,6 +1034,11 @@ export const openApiSpec: Record<string, unknown> = {
                 properties: {
                   name: { type: "string", minLength: 2, maxLength: 120 },
                   phone: { type: "string", nullable: true, example: "0901234567" },
+                  avatarUrl: {
+                    type: "string",
+                    nullable: true,
+                    example: "https://example.public.blob.vercel-storage.com/avatars/2026/abc.png",
+                  },
                 },
               },
             },

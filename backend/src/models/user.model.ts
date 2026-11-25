@@ -10,6 +10,7 @@ export const publicUserSelect = {
   name: true,
   email: true,
   phone: true,
+  avatarUrl: true,
   role: true,
   createdAt: true,
   studentProfile: {
@@ -39,6 +40,7 @@ type CreateUserData = {
 type UpdateUserData = {
   name?: string;
   phone?: string | null;
+  avatarUrl?: string | null;
 };
 
 export function emailExists(email: string, db: Prisma.TransactionClient = prisma) {
@@ -66,7 +68,7 @@ export function findUserPasswordById(id: number, db: Prisma.TransactionClient = 
 
 export function updateUserProfile(
   id: number,
-  data: Pick<UpdateUserData, "name" | "phone">,
+  data: Pick<UpdateUserData, "name" | "phone" | "avatarUrl">,
   db: Prisma.TransactionClient = prisma,
 ) {
   return db.user.update({ where: { id }, data, select: publicUserSelect });
