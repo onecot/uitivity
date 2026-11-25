@@ -175,7 +175,67 @@ click shock) on browse pages; `ascii` (GradientASCII, low opacity) on auth and
 404. Always `pointer-events-none fixed inset-0 -z-10`. Admin, manage, scan,
 detail and forms stay plain.
 
-## 6. States and interaction
+## 6. ReactBits components (priority)
+
+React Bits is vendored TS-TW source under `components/reactbits/`, not an npm
+package. Every vendored component has one job; use it before writing a new
+interaction, and never import a new one casually.
+
+### Decision order
+
+1. **Project wrapper** in `components/ui` (`Button`, `Input`, `Badge`,
+   `TextTabs`, `Check`, `Switch`, `Tooltip`, `Toast`, `Dialog`…) — palette and
+   size already correct.
+2. **Vendored React Bits**, through its wrapper when one exists, for the
+   interactions listed below.
+3. **Radix primitive** (`Select`, `Dialog`) where focus and form semantics
+   matter more than the effect.
+4. **Native markup with tokens** only when none of the above fits.
+5. A **new React Bits component** needs: vendoring the TS-TW build, a wrapper in
+   `components/ui` that owns palette/size via `useControlTheme`, a row in the
+   table below, and a note in the PR.
+
+Never use React Bits Pro source (licence) and never import a component listed as
+removed. AI Canvas components are available through a global MCP but are **not**
+part of this product's design system; adding them needs a team decision, not an
+agent decision.
+
+### Inventory and when to use it
+
+| Component | Wrapper / entry | Use it for | Priority | Rules |
+| --- | --- | --- | --- | --- |
+| `StarBorder` | direct | the one primary CTA per screen | **must** | `radius 8`, `thickness 1`, `glow 0.35`, `hover="brighten"`; the only animated element |
+| `TearTicket` | direct | QR ticket in `/tickets` and the ticket dialog | **must** | 560×320 desktop / 343×392 mobile with 108px stub |
+| `StatusMark` | `ui/status-mark` | registration/check-in status | **must** | pairs with `Badge`; never invent a new status dot |
+| `SwipeToast` | `ui/toast` | every toast | **must** | 12px surface, top-right under the header |
+| `LatticeLoader` | `ui/lattice` | boot/session loader only | **must** | not for content loading; use skeletons there |
+| `WarmTooltip` | `ui/tooltip` | icon-only controls | high | never for text that can be visible |
+| `CountUp` | `ui/counter` | headline numbers (landing stats, points total) | high | not for table cells or every list number |
+| `GlideSelect` | `ui/glide-select` | filter selects in a toolbar/rail | high | forms keep Radix `Select` for semantics |
+| `GradientASCII` | direct | landing hero, auth backdrop, 404 | high | never behind dense content or tables |
+| `DotGrid` | `layout/page-backdrop` | `dots` texture on browse pages | high | 22% opacity, no click shock, `pointer-events-none` |
+| `SpringCheck` | `ui/check` | checkbox rows in forms | medium | not for filters; filters are chips |
+| `SquishSwitch` | `ui/switch` | on/off settings | medium | one per setting row |
+| `JellyRadio` | `ui/radio-chips` | small value pickers (semester) | medium | not for navigation or list filters |
+| `LineSidebar` | direct | admin rail only | medium | keep the focusable link list beside it |
+| `RubberSegment` | none | the `/labs/ui` component lab only | **low / lab** | list filters use `TextTabs`; do not use for navigation |
+
+### Removed — do not reintroduce without an ADR
+
+- `PillNav` — header uses plain links split by nothing, active in primary.
+- `BorderGlow` — dialogs use the standard `bg-card` + border surface.
+- `GlassSurface` — auth uses a plain card; the ASCII field stays behind it.
+- `ui/segment` (RubberSegment wrapper) — every filter uses `TextTabs`.
+
+### Priority ladder for a new feature
+
+Ask in this order: *does a wrapper already do this? → does a vendored component
+do this? → does Radix do this with correct focus? → can tokens plus native
+markup do this?* If the answer needs a visually new interaction, prefer adapting
+parameters of an existing component over adding another one.
+
+
+## 7. States and interaction
 
 | State | Rule |
 | --- | --- |
@@ -191,7 +251,7 @@ detail and forms stay plain.
 Cursor: pointer for every enabled button, `[role=button]`, `summary` and
 `label[for]`.
 
-## 7. Content rules
+## 8. Content rules
 
 - Sentence case. Only eyebrows and table labels are uppercase.
 - Dates `dd/mm/yyyy · HH:mm`; time ranges `HH:mm – HH:mm`; always add
@@ -201,7 +261,7 @@ Cursor: pointer for every enabled button, `[role=button]`, `summary` and
 - Empty-state copy names the cause and the next step, not "Không có dữ liệu".
 - Links to external sources say where they go: "Xem trên forum.uit.edu.vn".
 
-## 8. New feature checklist
+## 9. New feature checklist
 
 Copy this into the pull request:
 
@@ -214,12 +274,14 @@ Copy this into the pull request:
 - [ ] Works at 375px and 1280px, light and dark, keyboard focus visible.
 - [ ] Amount of motion respects `prefers-reduced-motion` (no new animation
       besides the primary CTA).
+- [ ] If the feature needs a motion or visual pattern, section 6 was checked
+      before writing CSS, and any new vendored component got a row there.
 - [ ] Lists truncate or clamp titles so a long string cannot widen a column
       (`min-w-0` on grid/flex children).
 - [ ] If it adds a data field: Swagger, `types/api.ts`, and the docs updated.
 - [ ] Screenshot taken in both themes before handing over.
 
-## 9. File map
+## 10. File map
 
 | Need | File |
 | --- | --- |
@@ -232,7 +294,7 @@ Copy this into the pull request:
 | Theme palette for React Bits | `lib/use-control-theme.ts` |
 | Dates, points, seats copy | `lib/format.ts` |
 
-## 10. Known exceptions (accepted, do not copy blindly)
+## 11. Known exceptions (accepted, do not copy blindly)
 
 - Admin/manage row actions use `size="sm"` (32px) inside dense tables.
 - `StarBorder` is ~42px tall; it is the one emphasised action.
