@@ -1,3 +1,6 @@
+> Historical note: the LISTED event kind was removed on 2026-11-24. Every event
+> is managed now; sections below that mention LISTED describe the earlier design.
+
 # UITivity — Project Spec (bản hiện hành)
 
 > **Trạng thái:** schema đã chốt, đủ 10 bảng; auth đã triển khai — tiếp theo là business API.

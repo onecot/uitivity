@@ -1,6 +1,10 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
+import { RegistrationStatusMark } from "@/components/ui/status-mark.tsx";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent, RegistrationStatus } from "@/types/api.ts";
 
@@ -56,36 +60,87 @@ function statusLine(event: ApiEvent, action: RegistrationAction): string {
   }
 }
 
+type CtaProps = {
+  children: ReactNode;
+  /** The desktop panel carries the one StarBorder CTA of the screen. */
+  starred: boolean;
+  onClick?: () => void;
+  disabled?: boolean;
+  to?: string;
+};
+
+function Cta({ children, starred, onClick, disabled, to }: CtaProps) {
+  const dark = useDarkMode();
+
+  if (!starred) {
+    return to ? (
+      <Button asChild className="w-full">
+        <Link to={to}>{children}</Link>
+      </Button>
+    ) : (
+      <Button onClick={onClick} disabled={disabled} className="w-full">
+        {children}
+      </Button>
+    );
+  }
+
+  const star = {
+    color: dark ? "#6f9bff" : "#155eef",
+    trailColor: dark ? "#a78bfa" : "#7c3aed",
+    backgroundColor: "var(--color-primary)",
+    textColor: "var(--color-primary-foreground)",
+    borderColor: "rgba(255,255,255,0.28)",
+    radius: 8,
+    thickness: 1,
+    duration: 7,
+    hover: "brighten" as const,
+    className: "min-h-11 w-full px-4 text-sm",
+  };
+
+  return to ? (
+    <StarBorder as={Link} to={to} {...star}>
+      {children}
+    </StarBorder>
+  ) : (
+    <StarBorder onClick={onClick} disabled={disabled} {...star}>
+      {children}
+    </StarBorder>
+  );
+}
+
 function PrimaryButton({
   action,
   busy,
+  starred,
   onRegister,
   onLogin,
-}: Pick<RegistrationPanelProps, "action" | "busy" | "onRegister" | "onLogin">) {
+}: Pick<RegistrationPanelProps, "action" | "busy" | "onRegister" | "onLogin"> & {
+  starred: boolean;
+}) {
   switch (action.kind) {
     case "login":
       return (
-        <Button onClick={onLogin} className="w-full">
+        <Cta starred={starred} onClick={onLogin}>
           Đăng nhập để đăng ký
-        </Button>
+        </Cta>
       );
     case "not-student":
       return (
-        <Button disabled className="w-full">
+        <Cta starred={false} disabled>
           Không thể đăng ký
-        </Button>
+        </Cta>
       );
     case "closed":
       return (
-        <Button disabled className="w-full">
+        <Cta starred={false} disabled>
           Không thể đăng ký
-        </Button>
+        </Cta>
       );
     case "registered":
       return (
-        <Button asChild className="w-full">
-          <Link to="/tickets">Xem vé QR</Link>
-        </Button>
+        <Cta starred={starred} to="/tickets">
+          Xem vé QR
+        </Cta>
       );
     case "waitlisted":
       return (
@@ -95,15 +150,15 @@ function PrimaryButton({
       );
     case "waitlist":
       return (
-        <Button onClick={onRegister} disabled={busy} className="w-full">
+        <Cta starred={starred} onClick={onRegister} disabled={busy}>
           {busy ? "Đang xử lý…" : "Vào danh sách chờ"}
-        </Button>
+        </Cta>
       );
     case "register":
       return (
-        <Button onClick={onRegister} disabled={busy} className="w-full">
+        <Cta starred={starred} onClick={onRegister} disabled={busy}>
           {busy ? "Đang đăng ký…" : "Đăng ký tham gia"}
-        </Button>
+        </Cta>
       );
   }
 }
@@ -142,10 +197,21 @@ export function RegistrationPanel({
   if (compact) {
     return (
       <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">{line}</p>
-        <div className={cn("flex gap-2", action.kind === "registered" || action.kind === "waitlisted" ? "items-stretch" : "")}>
+        <p className="text-meta text-muted-foreground">{line}</p>
+        <div
+          className={cn(
+            "flex gap-2",
+            action.kind === "registered" || action.kind === "waitlisted" ? "items-stretch" : "",
+          )}
+        >
           <div className="min-w-0 flex-1">
-            <PrimaryButton action={action} busy={busy} onRegister={onRegister} onLogin={onLogin} />
+            <PrimaryButton
+              action={action}
+              busy={busy}
+              starred={false}
+              onRegister={onRegister}
+              onLogin={onLogin}
+            />
           </div>
           {action.kind === "registered" || action.kind === "waitlisted" ? (
             <Button
@@ -163,14 +229,19 @@ export function RegistrationPanel({
   }
 
   return (
-    <div className="space-y-3 rounded-card border border-border bg-card p-5">
+    <section aria-labelledby="registration-heading" className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-semibold text-foreground">Đăng ký tham gia</h2>
+        <h2 id="registration-heading" className="text-lg font-semibold tracking-tight">
+          Đăng ký tham gia
+        </h2>
         {action.kind === "registered" ? (
-          <Badge variant="success">Đã đăng ký</Badge>
+          <RegistrationStatusMark
+            status="REGISTERED"
+            checkedIn={Boolean(action.ticket.checkedInAt)}
+          />
         ) : action.kind === "waitlisted" ? (
-          <Badge variant="warning">Đang chờ</Badge>
-        ) : event.isFull ? (
+          <RegistrationStatusMark status="WAITLISTED" />
+        ) : event.phase === "ENDED" ? null : event.isFull ? (
           <Badge variant="warning">Hết chỗ</Badge>
         ) : (
           <Badge variant="success">
@@ -179,12 +250,20 @@ export function RegistrationPanel({
         )}
       </div>
 
-      <p className="text-sm text-muted-foreground">{line}</p>
+      <div className="space-y-3">
+        <p className="text-meta text-muted-foreground">{line}</p>
 
-      <div className="space-y-2 pt-1">
-        <PrimaryButton action={action} busy={busy} onRegister={onRegister} onLogin={onLogin} />
-        <CancelButton action={action} busy={busy} onCancel={onCancel} />
+        <div className="space-y-2">
+          <PrimaryButton
+            action={action}
+            busy={busy}
+            starred
+            onRegister={onRegister}
+            onLogin={onLogin}
+          />
+          <CancelButton action={action} busy={busy} onCancel={onCancel} />
+        </div>
       </div>
-    </div>
+    </section>
   );
 }

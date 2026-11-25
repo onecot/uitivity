@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
+import { Logo } from "@/components/common/logo.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
-import { UsersIcon } from "@/components/icons.tsx";
+import { ArrowLeftIcon, CalendarIcon, UsersIcon } from "@/components/icons.tsx";
+import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -18,17 +20,22 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { ApiError, api } from "@/lib/api.ts";
+import { coverTint } from "@/lib/cover-tint.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
-import { formatDate } from "@/lib/format.ts";
+import { formatDate, formatDayMonth, formatTime } from "@/lib/format.ts";
+import { cn } from "@/lib/utils.ts";
 import type {
+  ApiEvent,
   ClubDetail,
   ClubDetailResponse,
   ClubMember,
   ClubMembersResponse,
   ClubPosition,
   JoinClubResponse,
+  ListEventsResponse,
 } from "@/types/api.ts";
 
 const POSITION_LABEL: Record<ClubPosition, string> = {
@@ -54,15 +61,47 @@ type PendingState =
   | { status: "ready"; members: ClubMember[] }
   | { status: "error"; message: string };
 
+type EventsState =
+  | { status: "loading" }
+  | { status: "ready"; events: ApiEvent[] }
+  | { status: "error"; message: string };
+
 type ConfirmState =
   | { kind: "leave" }
   | { kind: "decide"; member: ClubMember; action: "APPROVE" | "REJECT" };
 
+function SectionHeading({
+  id,
+  index,
+  title,
+  meta,
+}: {
+  id: string;
+  index: string;
+  title: string;
+  meta?: string;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-border pb-2">
+      <h2
+        id={id}
+        className="flex items-baseline gap-2 text-lg font-semibold tracking-tight text-foreground"
+      >
+        <span className="text-caption font-semibold tabular-nums text-muted-foreground">
+          {index}
+        </span>
+        {title}
+      </h2>
+      {meta ? <p className="text-meta text-muted-foreground">{meta}</p> : null}
+    </div>
+  );
+}
+
 function MemberListSkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="space-y-2" aria-hidden="true">
+    <div className="space-y-3 py-3" aria-hidden="true">
       {Array.from({ length: rows }).map((_, index) => (
-        <Skeleton key={index} className="h-14 w-full rounded-card" />
+        <Skeleton key={index} className="h-10 w-full" />
       ))}
     </div>
   );
@@ -70,11 +109,11 @@ function MemberListSkeleton({ rows = 4 }: { rows?: number }) {
 
 function MemberRow({ member, showStudentId }: { member: ClubMember; showStudentId: boolean }) {
   return (
-    <li className="flex items-center justify-between gap-3 rounded-card border border-border bg-card px-4 py-3">
+    <li className="flex items-center justify-between gap-3 py-3">
       <div className="min-w-0">
         <p className="truncate text-sm font-medium text-foreground">{member.name}</p>
         {showStudentId && member.studentId ? (
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          <p className="mt-0.5 text-meta text-muted-foreground">
             {school.labels.studentId} {member.studentId}
             {member.className ? ` · ${member.className}` : ""}
           </p>
@@ -87,6 +126,40 @@ function MemberRow({ member, showStudentId }: { member: ClubMember; showStudentI
   );
 }
 
+function ClubEventRow({ event }: { event: ApiEvent }) {
+  return (
+    <li>
+      <Link
+        to={`/events/${event.id}`}
+        className="group flex items-center gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        <span className="w-14 shrink-0 border-r border-border pr-3 text-right">
+          <span className="block text-sm font-semibold tabular-nums text-foreground">
+            {formatDayMonth(event.startTime)}
+          </span>
+          <span className="block text-caption uppercase tracking-wide text-muted-foreground">
+            {formatTime(event.startTime)}
+          </span>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium text-foreground group-hover:text-primary">
+            {event.name}
+          </span>
+          <span className="block truncate text-meta text-muted-foreground">
+            {event.location}
+          </span>
+        </span>
+        <span
+          aria-hidden="true"
+          className="text-muted-foreground transition-transform group-hover:translate-x-1"
+        >
+          →
+        </span>
+      </Link>
+    </li>
+  );
+}
+
 export default function ClubDetailPage() {
   const { id } = useParams<{ id: string }>();
   const clubId = Number(id);
@@ -94,13 +167,16 @@ export default function ClubDetailPage() {
 
   const { status: authStatus, user } = useAuth();
   const { toast } = useToast();
+  const dark = useDarkMode();
 
   const [club, setClub] = useState<ClubState>({ status: "loading" });
   const [members, setMembers] = useState<MembersState>({ status: "loading" });
   const [pending, setPending] = useState<PendingState>({ status: "idle" });
+  const [events, setEvents] = useState<EventsState>({ status: "loading" });
 
   const [clubReload, setClubReload] = useState(0);
   const [membersReload, setMembersReload] = useState(0);
+  const [eventsReload, setEventsReload] = useState(0);
 
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
@@ -158,6 +234,36 @@ export default function ClubDetailPage() {
 
     return () => controller.abort();
   }, [clubId, isValidId, membersReload]);
+
+  // The events API has no club filter, so the upcoming feed is filtered here.
+  // shortcut: only the first 100 upcoming events are considered; add a server
+  // filter when a single club can outgrow that page.
+  useEffect(() => {
+    if (!isValidId) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setEvents({ status: "loading" });
+
+    api<ListEventsResponse>("/events?timeframe=upcoming&limit=100", { signal: controller.signal })
+      .then((response) => {
+        setEvents({
+          status: "ready",
+          events: response.data.filter(
+            (event) => event.organizer.type === "CLUB" && event.organizer.id === clubId,
+          ),
+        });
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        setEvents({ status: "error", message: messageForError(error) });
+      });
+
+    return () => controller.abort();
+  }, [clubId, isValidId, eventsReload]);
 
   // The pending queue is only meaningful for a manager; the server re-checks it.
   const canManage = club.status === "ready" && club.club.viewer?.canManage === true;
@@ -260,13 +366,20 @@ export default function ClubDetailPage() {
     return (
       <div className="space-y-6">
         <SlowServerNotice />
-        <div className="space-y-3">
+        <div className="space-y-4 rounded-card border border-border bg-card p-5 sm:p-8">
+          <Skeleton className="size-16 rounded-card" />
           <Skeleton className="h-8 w-2/3" />
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-4 w-4/5" />
-          <Skeleton className="h-10 w-40 rounded-control" />
+          <Skeleton className="h-4 w-40" />
         </div>
-        <MemberListSkeleton />
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="space-y-3">
+            <Skeleton className="h-4 w-32" />
+            <MemberListSkeleton />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-4/5" />
+          </div>
+          <Skeleton className="h-44 w-full rounded-card" />
+        </div>
       </div>
     );
   }
@@ -309,21 +422,39 @@ export default function ClubDetailPage() {
   const membership = detail.viewer?.myMembership ?? null;
   const isManager = detail.viewer?.canManage === true;
   const pendingRows = pending.status === "ready" ? pending.members : [];
+  const upcoming = events.status === "ready" ? events.events : [];
+  const tint = coverTint(detail.name);
+  const initial = detail.name.trim().charAt(0).toUpperCase();
+
+  const joinCtaClassName =
+    "min-h-11 w-full px-4 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
   function renderMembershipAction() {
     if (detail.viewer === null) {
       return (
-        <Button asChild className="w-full sm:w-auto">
-          <Link to="/login" state={{ from: `/clubs/${clubId}` }}>
-            Đăng nhập để xin gia nhập
-          </Link>
-        </Button>
+        <StarBorder
+          as={Link}
+          to="/login"
+          state={{ from: `/clubs/${clubId}` }}
+          radius={8}
+          thickness={1}
+          duration={7}
+          hover="brighten"
+          backgroundColor="var(--color-primary)"
+          textColor="var(--color-primary-foreground)"
+          color={dark ? "#6f9bff" : "#155eef"}
+          trailColor={dark ? "#a78bfa" : "#7c3aed"}
+          borderColor="rgba(255,255,255,0.28)"
+          className={joinCtaClassName}
+        >
+          Đăng nhập để xin gia nhập
+        </StarBorder>
       );
     }
 
     if (membership?.status === "PENDING") {
       return (
-        <Button disabled variant="secondary" className="w-full sm:w-auto">
+        <Button disabled variant="secondary" className="w-full">
           Đang chờ duyệt
         </Button>
       );
@@ -333,7 +464,7 @@ export default function ClubDetailPage() {
       return (
         <Button
           variant="destructive"
-          className="w-full sm:w-auto"
+          className="w-full"
           onClick={() => setConfirm({ kind: "leave" })}
           disabled={busy}
         >
@@ -344,139 +475,280 @@ export default function ClubDetailPage() {
 
     if (authStatus === "authenticated" && user && user.role !== "STUDENT") {
       return (
-        <Button disabled variant="secondary" className="w-full sm:w-auto">
-          Chỉ sinh viên có thể tham gia câu lạc bộ
+        <Button disabled variant="secondary" className="w-full">
+          Chỉ sinh viên có thể tham gia
         </Button>
       );
     }
 
     return (
-      <Button className="w-full sm:w-auto" onClick={handleJoin} disabled={busy}>
+      <StarBorder
+        onClick={handleJoin}
+        disabled={busy}
+        radius={8}
+        thickness={1}
+        duration={7}
+        hover="brighten"
+        backgroundColor="var(--color-primary)"
+        textColor="var(--color-primary-foreground)"
+        color={dark ? "#6f9bff" : "#155eef"}
+        trailColor={dark ? "#a78bfa" : "#7c3aed"}
+        borderColor="rgba(255,255,255,0.28)"
+        className={joinCtaClassName}
+      >
         {busy ? "Đang gửi…" : "Xin gia nhập"}
-      </Button>
+      </StarBorder>
     );
   }
 
+  function membershipNote() {
+    if (detail.viewer === null) {
+      return "Bạn cần đăng nhập để gửi đơn xin gia nhập.";
+    }
+    if (membership?.status === "PENDING") {
+      return "Đơn của bạn đang chờ ban điều hành duyệt.";
+    }
+    if (membership?.status === "ACTIVE") {
+      return `Vai trò của bạn: ${POSITION_LABEL[membership.position]}.`;
+    }
+    return "Sinh viên UIT có thể gửi đơn xin gia nhập.";
+  }
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <SlowServerNotice />
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
+      <Link
+        to="/clubs"
+        className="inline-flex items-center gap-1.5 rounded-control text-meta font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        <ArrowLeftIcon className="size-4" />
+        Danh sách câu lạc bộ
+      </Link>
+
+      <section className={cn("overflow-hidden rounded-card", tint.bg)}>
+        <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:gap-6 sm:p-8">
+          {detail.logoUrl ? (
+            <Logo src={detail.logoUrl} tile className="size-16 rounded-card sm:size-20" />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="flex size-16 shrink-0 items-center justify-center rounded-card bg-card text-2xl font-semibold text-foreground sm:size-20 sm:text-3xl"
+            >
+              {initial}
+            </span>
+          )}
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+              Câu lạc bộ
+            </p>
             <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               {detail.name}
             </h1>
-            {detail.status !== "APPROVED" ? <Badge variant="warning">Chưa duyệt</Badge> : null}
-          </div>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            {detail.description ?? "Câu lạc bộ này chưa có mô tả."}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge variant="neutral">
-              <UsersIcon className="size-3.5" />
-              {detail.memberCount} thành viên
-            </Badge>
-            <Badge variant="outline">Tạo ngày {formatDate(detail.createdAt)}</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              {detail.status !== "APPROVED" ? <Badge variant="warning">Chưa duyệt</Badge> : null}
+              <Badge variant="neutral">
+                <UsersIcon className="size-3.5" />
+                {detail.memberCount} thành viên
+              </Badge>
+              <Badge variant="outline" className="bg-card">
+                Tạo ngày {formatDate(detail.createdAt)}
+              </Badge>
+            </div>
           </div>
         </div>
-
-        <div className="flex shrink-0 flex-col gap-2 sm:items-end">{renderMembershipAction()}</div>
-      </div>
-
-      <section className="space-y-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-lg font-semibold text-foreground">Thành viên đang hoạt động</h2>
-          {members.status === "ready" ? (
-            <p className="text-sm text-muted-foreground">{members.members.length} người</p>
-          ) : null}
-        </div>
-
-        {members.status === "loading" ? <MemberListSkeleton /> : null}
-
-        {members.status === "error" ? (
-          <ErrorState
-            message={members.message}
-            onRetry={() => setMembersReload((token) => token + 1)}
-          />
-        ) : null}
-
-        {members.status === "ready" && members.members.length === 0 ? (
-          <EmptyState
-            icon={<UsersIcon className="size-5" />}
-            title="Chưa có thành viên đang hoạt động"
-            description="Hãy là người đầu tiên gửi đơn xin gia nhập câu lạc bộ này."
-          />
-        ) : null}
-
-        {members.status === "ready" && members.members.length > 0 ? (
-          <ul className="space-y-2">
-            {members.members.map((member) => (
-              <MemberRow key={member.userId} member={member} showStudentId={isManager} />
-            ))}
-          </ul>
-        ) : null}
       </section>
 
-      {isManager ? (
-        <section className="space-y-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-lg font-semibold text-foreground">Đơn xin gia nhập</h2>
-            {pending.status === "ready" ? (
-              <p className="text-sm text-muted-foreground">{pending.members.length} đơn chờ</p>
-            ) : null}
-          </div>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10">
+        <aside className="lg:order-2">
+          <div className="space-y-4 border-t border-border pt-5 lg:sticky lg:top-24">
+                <div>
+                  <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+                    Tham gia
+                  </p>
+                  <p className="mt-1 text-meta text-muted-foreground">{membershipNote()}</p>
+                </div>
 
-          {pending.status === "loading" ? <MemberListSkeleton rows={3} /> : null}
+                {renderMembershipAction()}
 
-          {pending.status === "error" ? <ErrorState message={pending.message} /> : null}
+                <dl className="space-y-2 border-t border-border pt-4 text-meta">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-muted-foreground">Thành viên</dt>
+                    <dd className="font-medium tabular-nums text-foreground">
+                      {detail.memberCount}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-muted-foreground">Sự kiện sắp tới</dt>
+                    <dd className="font-medium tabular-nums text-foreground">
+                      {events.status === "ready" ? upcoming.length : "—"}
+                    </dd>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <dt className="text-muted-foreground">Thành lập</dt>
+                    <dd className="font-medium text-foreground">{formatDate(detail.createdAt)}</dd>
+                  </div>
+                </dl>
 
-          {pending.status === "ready" && pending.members.length === 0 ? (
-            <EmptyState
-              title="Không có đơn nào đang chờ"
-              description="Khi sinh viên gửi đơn xin gia nhập, đơn sẽ xuất hiện ở đây để bạn duyệt."
-            />
-          ) : null}
-
-          {pendingRows.length > 0 ? (
-            <ul className="space-y-2">
-              {pendingRows.map((member) => (
-                <li
-                  key={member.userId}
-                  className="flex flex-col gap-3 rounded-card border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between"
+                <Link
+                  to="/events"
+                  className="inline-flex min-h-11 w-full items-center justify-between gap-2 rounded-control border border-border px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">{member.name}</p>
-                    {member.studentId ? (
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {school.labels.studentId} {member.studentId}
-                        {member.className ? ` · ${member.className}` : ""}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button
-                      className="flex-1 sm:flex-none"
-                      disabled={decidingId !== null}
-                      onClick={() => setConfirm({ kind: "decide", member, action: "APPROVE" })}
+                  Xem lịch sự kiện
+                  <span aria-hidden="true">→</span>
+                </Link>
+          </div>
+        </aside>
+
+        <div className="space-y-10 lg:order-1">
+          <section aria-labelledby="club-about" className="space-y-3">
+            <SectionHeading id="club-about" index="01" title="Giới thiệu" />
+            <p className="max-w-2xl whitespace-pre-line text-body text-muted-foreground">
+              {detail.description ?? "Câu lạc bộ này chưa có mô tả."}
+            </p>
+          </section>
+
+          <section aria-labelledby="club-events" className="space-y-3">
+            <SectionHeading
+              id="club-events"
+              index="02"
+              title="Sự kiện sắp tới"
+              meta={
+                events.status === "ready"
+                  ? `${upcoming.length} sự kiện`
+                  : events.status === "error"
+                    ? "Không tải được"
+                    : undefined
+              }
+            />
+
+            {events.status === "loading" ? <MemberListSkeleton rows={3} /> : null}
+
+            {events.status === "error" ? (
+              <ErrorState
+                message={events.message}
+                onRetry={() => setEventsReload((token) => token + 1)}
+              />
+            ) : null}
+
+            {events.status === "ready" && upcoming.length === 0 ? (
+              <EmptyState
+                icon={<CalendarIcon className="size-5" />}
+                title="Chưa có sự kiện sắp diễn ra"
+                description="Khi câu lạc bộ công bố sự kiện mới, sự kiện sẽ hiện ở đây."
+                action={
+                  <Button asChild variant="secondary">
+                    <Link to="/events">Xem tất cả sự kiện</Link>
+                  </Button>
+                }
+              />
+            ) : null}
+
+            {upcoming.length > 0 ? (
+              <ul className="divide-y divide-border border-y border-border">
+                {upcoming.map((event) => (
+                  <ClubEventRow key={event.id} event={event} />
+                ))}
+              </ul>
+            ) : null}
+          </section>
+
+          <section aria-labelledby="club-members" className="space-y-3">
+            <SectionHeading
+              id="club-members"
+              index="03"
+              title="Thành viên đang hoạt động"
+              meta={members.status === "ready" ? `${members.members.length} người` : undefined}
+            />
+
+            {members.status === "loading" ? <MemberListSkeleton /> : null}
+
+            {members.status === "error" ? (
+              <ErrorState
+                message={members.message}
+                onRetry={() => setMembersReload((token) => token + 1)}
+              />
+            ) : null}
+
+            {members.status === "ready" && members.members.length === 0 ? (
+              <EmptyState
+                icon={<UsersIcon className="size-5" />}
+                title="Chưa có thành viên đang hoạt động"
+                description="Hãy là người đầu tiên gửi đơn xin gia nhập câu lạc bộ này."
+              />
+            ) : null}
+
+            {members.status === "ready" && members.members.length > 0 ? (
+              <ul className="divide-y divide-border border-y border-border">
+                {members.members.map((member) => (
+                  <MemberRow key={member.userId} member={member} showStudentId={isManager} />
+                ))}
+              </ul>
+            ) : null}
+          </section>
+
+          {isManager ? (
+            <section aria-labelledby="club-pending" className="space-y-3">
+              <SectionHeading
+                id="club-pending"
+                index="04"
+                title="Đơn xin gia nhập"
+                meta={pending.status === "ready" ? `${pending.members.length} đơn chờ` : undefined}
+              />
+
+              {pending.status === "loading" ? <MemberListSkeleton rows={3} /> : null}
+
+              {pending.status === "error" ? <ErrorState message={pending.message} /> : null}
+
+              {pending.status === "ready" && pending.members.length === 0 ? (
+                <EmptyState
+                  title="Không có đơn nào đang chờ"
+                  description="Khi sinh viên gửi đơn xin gia nhập, đơn sẽ xuất hiện ở đây để bạn duyệt."
+                />
+              ) : null}
+
+              {pendingRows.length > 0 ? (
+                <ul className="divide-y divide-border border-y border-border">
+                  {pendingRows.map((member) => (
+                    <li
+                      key={member.userId}
+                      className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      Duyệt
-                    </Button>
-                    <Button
-                      variant="secondary"
-                      className="flex-1 sm:flex-none"
-                      disabled={decidingId !== null}
-                      onClick={() => setConfirm({ kind: "decide", member, action: "REJECT" })}
-                    >
-                      Từ chối
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">{member.name}</p>
+                        {member.studentId ? (
+                          <p className="mt-0.5 text-meta text-muted-foreground">
+                            {school.labels.studentId} {member.studentId}
+                            {member.className ? ` · ${member.className}` : ""}
+                          </p>
+                        ) : null}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          className="flex-1 sm:flex-none"
+                          disabled={decidingId !== null}
+                          onClick={() => setConfirm({ kind: "decide", member, action: "APPROVE" })}
+                        >
+                          Duyệt
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="flex-1 sm:flex-none"
+                          disabled={decidingId !== null}
+                          onClick={() => setConfirm({ kind: "decide", member, action: "REJECT" })}
+                        >
+                          Từ chối
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </section>
           ) : null}
-        </section>
-      ) : null}
+        </div>
+      </div>
 
       <Dialog open={confirm !== null} onOpenChange={(open) => (open ? undefined : setConfirm(null))}>
         <DialogContent>

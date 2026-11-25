@@ -14,7 +14,7 @@ export function EmptyState({ title, description, action, icon, className }: Empt
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-card border border-dashed border-border bg-card px-6 py-14 text-center",
+        "flex flex-col items-center justify-center border-t border-border px-6 py-14 text-center",
         className,
       )}
     >

@@ -1,11 +1,11 @@
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { Lattice } from "@/components/ui/lattice.tsx";
 
-/** Full-page spinner used while the session is being restored. */
+/** Full-page loader used while the session is being restored. */
 export function PageLoader({ label = "Đang tải…" }: { label?: string }) {
   return (
-    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3" role="status">
-      <span className="size-8 animate-spin rounded-full border-2 border-muted border-t-primary" />
-      <p className="text-sm text-muted-foreground">{label}</p>
+    <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+      <Lattice label={label} />
     </div>
   );
 }
@@ -15,7 +15,7 @@ export function EventListSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
       {Array.from({ length: count }).map((_, index) => (
-        <div key={index} className="overflow-hidden rounded-card border border-border bg-card">
+        <div key={index} className="overflow-hidden rounded-card bg-card">
           <Skeleton className="aspect-[16/9] rounded-none" />
           <div className="space-y-3 p-5">
             <Skeleton className="h-3.5 w-2/5" />

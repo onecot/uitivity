@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
+import { NotificationBell } from "@/components/layout/notification-bell.tsx";
+import { ThemeToggle } from "@/components/layout/theme-toggle.tsx";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { cn } from "@/lib/utils.ts";
 
@@ -99,7 +101,8 @@ type SiteHeaderProps = {
 export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
   const { status, user, canManage } = useAuth();
   const authenticated = status === "authenticated";
-  const items = visibleItems(authenticated, canManage);
+  const isAdmin = user?.role === "ADMIN";
+  const items = visibleItems(authenticated, canManage, isAdmin);
   const [accountOpen, setAccountOpen] = useState(false);
 
   return (
@@ -107,7 +110,7 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
       <div
         className={cn(
           "mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 sm:px-6",
-          showMobileNav ? "py-3 md:h-16 md:py-0" : "h-16",
+          showMobileNav ? "py-3 md:min-h-16 md:py-0" : "min-h-16",
         )}
       >
         <Link to="/" className="flex min-h-11 items-center gap-2 rounded-control">
@@ -117,15 +120,33 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           </span>
         </Link>
 
-        <nav
-          aria-label="Điều hướng chính"
-          className={cn(
-            "items-center gap-1",
-            showMobileNav
-              ? "order-3 flex w-full border-t border-border pt-2 md:order-none md:w-auto md:border-0 md:pt-0"
-              : "hidden md:flex",
-          )}
-        >
+        {showMobileNav ? (
+          <nav
+            aria-label="Điều hướng chính"
+            className="order-3 flex w-full flex-nowrap overflow-x-auto border-t border-border pt-2 md:hidden"
+          >
+            {items.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  cn(
+                    "flex min-h-11 shrink-0 items-center whitespace-nowrap px-3 text-sm transition-colors",
+                    isActive
+                      ? "font-semibold text-primary"
+                      : "font-medium text-muted-foreground hover:text-foreground",
+                  )
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+        ) : null}
+
+        {/* No dividers or pill: only the current page carries the accent colour. */}
+        <nav aria-label="Điều hướng chính" className="hidden items-center gap-1 md:flex">
           {items.map((item) => (
             <NavLink
               key={item.to}
@@ -133,10 +154,10 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  "flex min-h-11 items-center rounded-control px-3 text-sm font-medium transition-colors",
+                  "flex min-h-11 items-center px-3 text-sm transition-colors",
                   isActive
-                    ? "bg-primary-soft text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "font-semibold text-primary"
+                    : "font-medium text-muted-foreground hover:text-foreground",
                 )
               }
             >
@@ -146,11 +167,13 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
+          {authenticated ? <NotificationBell /> : null}
           {authenticated ? (
             <Button variant="ghost" onClick={() => setAccountOpen(true)} className="px-3">
               <UserIcon />
-              <span className="hidden max-w-40 truncate sm:inline">{user?.name}</span>
-              <span className="sr-only sm:hidden">Tài khoản</span>
+              <span className="hidden max-w-40 truncate lg:inline">{user?.name}</span>
+              <span className="sr-only lg:hidden">Tài khoản</span>
             </Button>
           ) : (
             <>
@@ -199,6 +222,15 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
             </Badge>
           ) : null}
           {canManage ? <Badge variant="primary">Có quyền quản lý sự kiện</Badge> : null}
+        </div>
+
+        <div className="mt-4 flex flex-col gap-1">
+          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
+            <Link to="/topics">Chủ đề quan tâm</Link>
+          </Button>
+          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
+            <Link to="/settings/notifications">Cài đặt nhắc lịch</Link>
+          </Button>
         </div>
 
         <DialogFooter>

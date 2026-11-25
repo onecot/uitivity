@@ -15,12 +15,31 @@
       content="Tìm câu lạc bộ, đăng ký sự kiện, nhận vé QR và theo dõi điểm rèn luyện trong một ứng dụng."
     />
     <meta name="theme-color" content="#f7f8fa" />
+    <script>
+      // Applies the stored theme before the first paint; light is the default.
+      (function () {
+        try {
+          var preference = localStorage.getItem("uitivity.theme");
+          if (preference !== "light" && preference !== "dark" && preference !== "system") {
+            preference = "light";
+          }
+          var dark =
+            preference === "dark" ||
+            (preference === "system" &&
+              window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+          document.documentElement.setAttribute("data-theme", preference);
+        } catch (error) {
+          document.documentElement.setAttribute("data-theme", "light");
+        }
+      })();
+    </script>
     <meta name="application-name" content="UITivity" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap"
       rel="stylesheet"
     />
     <title>UITivity — CLB & sự kiện UIT</title>

@@ -62,7 +62,6 @@ export const checkInRegistrationSelect = {
       status: true,
       startTime: true,
       trainingPoints: true,
-      listingType: true,
       organizer: { select: organizerSelect },
     },
   },

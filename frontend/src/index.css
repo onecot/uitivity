@@ -5,7 +5,12 @@
  * (bg-background, rounded-card, ...) instead of repeating hex values.
  */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* SF Pro ships with macOS/iOS; other platforms fall back to their system UI face. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Segoe UI Variable", "Segoe UI", Roboto, ui-sans-serif, system-ui, sans-serif;
+  /* Headings only; body copy stays SF Pro. Falls back to the body face offline. */
+  --font-heading: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Segoe UI Variable", "Segoe UI", Roboto, sans-serif;
 
   --color-background: #f7f8fa;
   --color-foreground: #101828;
@@ -13,11 +18,15 @@
   --color-muted: #f2f4f7;
   --color-muted-foreground: #667085;
   --color-border: #eaecf0;
+  /* Field border on hover/focus; one step darker than --color-input. */
+  --color-strong: #98a2b3;
   --color-input: #d0d5dd;
   --color-primary: #155eef;
+  --color-primary-hover: #0f4ac4;
   --color-primary-foreground: #ffffff;
   --color-primary-soft: #eff4ff;
   --color-destructive: #d92d20;
+  --color-destructive-hover: #b42318;
   --color-destructive-soft: #fef3f2;
   --color-success: #067647;
   --color-success-soft: #ecfdf3;
@@ -47,6 +56,49 @@
   /* The QR ticket must stay pure black on white to scan reliably. */
   --color-qr-ink: #101828;
   --color-qr-paper: #ffffff;
+
+  /* Backdrop behind dialogs; it must darken in both themes. */
+  --color-overlay: rgb(16 24 40 / 0.4);
+}
+
+/*
+ * Dark theme. Same tokens, other values, so every screen follows without a
+ * single component change. `color-scheme` also fixes native controls.
+ */
+.dark {
+  color-scheme: dark;
+  --color-background: #0b0f17;
+  --color-foreground: #e6e9ef;
+  --color-card: #121826;
+  --color-muted: #1a2030;
+  --color-muted-foreground: #9aa4b2;
+  --color-border: #232a3a;
+  --color-strong: #667085;
+  --color-input: #2c3446;
+  --color-primary: #6f9bff;
+  --color-primary-hover: #8bb0ff;
+  --color-primary-foreground: #0b0f17;
+  --color-primary-soft: #1b2a4a;
+  --color-destructive: #f97066;
+  --color-destructive-hover: #ff8f87;
+  --color-destructive-soft: #3b1c1c;
+  --color-success: #47cd89;
+  --color-success-soft: #10301f;
+  --color-warning: #fdb022;
+  --color-warning-soft: #33260f;
+  --color-cover-1: #1b2a4a;
+  --color-cover-1-foreground: #9db4ff;
+  --color-cover-2: #10301f;
+  --color-cover-2-foreground: #7bdba5;
+  --color-cover-3: #33260f;
+  --color-cover-3-foreground: #f7c95c;
+  --color-cover-4: #112c2a;
+  --color-cover-4-foreground: #5fd6c8;
+  --color-overlay: rgb(0 0 0 / 0.6);
+}
+
+:root {
+  color-scheme: light;
 }
 
 @layer base {
@@ -68,5 +120,42 @@
   /* The mobile bottom bar must clear the iPhone home indicator. */
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/*
+ * Headings keep one voice: Inter bold. This sits outside @layer so it wins over
+ * per-component weight utilities (font-semibold), which stay for body copy.
+ */
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Anything clickable shows the hand cursor, including native buttons. */
+button:not(:disabled),
+[role="button"]:not(:disabled),
+summary,
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+/* Motion is decoration here; respect the OS preference for every animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

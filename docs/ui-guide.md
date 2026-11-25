@@ -11,7 +11,7 @@ inside `@theme`. Changing a token changes every screen.
 
 | Token | What it controls |
 | --- | --- |
-| `--font-sans` | The single app font (Inter, then system fallbacks) |
+| `--font-sans` | The single app font: SF Pro via the Apple system stack, then Segoe UI, Roboto, system UI |
 | `--color-background`, `--color-card` | Page and card surfaces |
 | `--color-foreground`, `--color-muted-foreground` | Primary and secondary text |
 | `--color-border`, `--color-input` | Borders and input outlines |
@@ -25,6 +25,25 @@ inside `@theme`. Changing a token changes every screen.
 | `--color-cover-1..4`, `--color-cover-1..4-foreground` | Fallback cover palette (event + club) |
 | `--color-qr-ink`, `--color-qr-paper` | QR code colours, kept high-contrast so tickets scan |
 
+## 1a. Theme, topics and notifications
+
+- **Theme** – see the `.dark` bullet below; the header button cycles
+  Sáng → Tối → Theo hệ thống.
+- **Topics** – chips on `/events` only filter (`?tag=<slug>`); follows live on
+  `/topics`, one row per topic/club/department with an `aria-pressed` toggle.
+  Never put a follow action on a chip: the same pill cannot mean both
+  "filter" and "subscribe".
+- **Notification bell** – `notification-bell.tsx` in the header, only for signed
+  in users. The badge is `unreadCount` (new events + host changes); reminders
+  appear in the panel but never in the badge. The panel is a drop-down under the
+  bell (a plain positioned `div`, not the modal `Dialog`): it anchors to the
+  button rect, closes on outside click, Escape and navigation, and holds three
+  sections plus an empty state that links to `/topics` and
+  `/settings/notifications`.
+- **Reminder settings** – `/settings/notifications`: lead time and repeat count
+  use the existing `Select`; toggles are native checkboxes (accessible, no new
+  component).
+
 How to change things:
 
 - **Colour or radius** – edit the token, never a class in a component. Use the
@@ -34,6 +53,20 @@ How to change things:
   `bg-<name>` / `text-<name>` / `border-<name>`.
 - **New size** – add `--text-<name>` and use `text-<name>`. Do not write
   `text-[13px]` in a component.
+- **React Bits** – vendored TS-TW copies live in `frontend/src/components/reactbits/`.
+  `GradientASCII` is the landing hero, the auth page and the 404 backdrop,
+  `DotGrid` the page texture behind the browse screens, `StarBorder` the
+  primary CTA, `LineSidebar` the admin rail, `TearTicket` the upcoming ticket,
+  `StatusMark`
+  event/registration states, `SwipeToast` toasts,
+  `LatticeLoader` the boot screen, `CountUp` numbers, and the Micro controls
+  (`RubberSegment`, `GlideSelect`, `SpringCheck`, `SquishSwitch`, `JellyRadio`,
+  `WarmTooltip`) sit behind wrappers in `components/ui` that own the palette and
+  sizes. Radix still owns Select/Dialog focus semantics.
+- **Theme** – `.dark` in `index.css` overrides the same tokens; no component
+  knows about dark mode. The preference (light default, dark, system) is stored
+  per browser in `localStorage["uitivity.theme"]` and applied by an inline script
+  in `index.html` before the first paint; `ThemeToggle` in the header cycles it.
 - **Fallback cover palette** – `coverTint()` in
   `frontend/src/lib/cover-tint.ts` picks `cover-1..4` from a hash of the
   organizer or club name, so the same name always gets the same colour.

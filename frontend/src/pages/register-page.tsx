@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AuthShell } from "@/components/auth/auth-shell.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
-import { Button } from "@/components/ui/button.tsx";
-import { Card, CardContent } from "@/components/ui/card.tsx";
+import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
+import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import {
@@ -26,6 +27,7 @@ type Errors = {
 
 export default function RegisterPage() {
   useDocumentTitle("Tạo tài khoản");
+  const dark = useDarkMode();
   const { register } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -74,31 +76,44 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col justify-center py-6 sm:py-12">
-      <div className="mb-7 text-center">
-        <span className="mx-auto flex size-11 items-center justify-center rounded-control bg-primary text-lg font-semibold text-primary-foreground">
-          {school.appName.charAt(0)}
-        </span>
-        <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground">
-          Tạo tài khoản
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground">
-          Dùng {school.labels.studentId} của bạn để nhận điểm rèn luyện sau mỗi sự kiện.
-        </p>
-      </div>
+    <AuthShell
+      aside={
+        <>
+          <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+            Gia nhập {school.appName}
+          </p>
+          <p className="text-3xl font-semibold leading-[1.15] tracking-tight text-foreground lg:text-4xl">
+            Một tài khoản, mọi hoạt động UIT.
+          </p>
+          <p className="max-w-sm text-body text-muted-foreground">
+            {school.labels.studentId} gắn với vé QR và điểm rèn luyện của bạn ngay từ lần đăng ký
+            đầu tiên.
+          </p>
+          <p className="text-meta text-muted-foreground">{school.name}</p>
+        </>
+      }
+    >
+      <section>
+          <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+            Tạo tài khoản
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+            Bắt đầu với {school.shortName}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Dùng {school.labels.studentId} của bạn để nhận điểm rèn luyện sau mỗi sự kiện.
+          </p>
 
-      <Card>
-        <CardContent className="space-y-5 p-6">
           {formError ? (
             <p
               role="alert"
-              className="rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
+              className="mt-5 rounded-control bg-destructive-soft px-3 py-2.5 text-sm text-destructive"
             >
               {formError}
             </p>
           ) : null}
 
-          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+          <form className="mt-6 space-y-4" onSubmit={handleSubmit} noValidate>
             <TextField
               label="Họ và tên"
               name="name"
@@ -114,7 +129,7 @@ export default function RegisterPage() {
               name="studentId"
               inputMode="numeric"
               autoComplete="off"
-              placeholder="22520001"
+              placeholder="25521234"
               hint="Gồm đúng 8 chữ số."
               value={studentId}
               error={errors.studentId}
@@ -154,12 +169,27 @@ export default function RegisterPage() {
               onChange={(event) => setPhone(event.target.value)}
             />
 
-            <Button type="submit" className="w-full" disabled={submitting}>
+            <StarBorder
+              type="submit"
+              disabled={submitting}
+              theme={dark ? "dark" : "light"}
+              color={dark ? "#6f9bff" : "#155eef"}
+              trailColor={dark ? "#a78bfa" : "#7c3aed"}
+              backgroundColor={dark ? "#6f9bff" : "#155eef"}
+              textColor={dark ? "#0b0f17" : "#ffffff"}
+              borderColor={dark ? "#6f9bff" : "#155eef"}
+              radius={8}
+              thickness={1}
+              duration={7}
+              glow={0.35}
+              hover="brighten"
+              className="w-full text-sm"
+            >
               {submitting ? "Đang tạo tài khoản…" : "Đăng ký"}
-            </Button>
+            </StarBorder>
           </form>
 
-          <p className="flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
+          <p className="mt-5 flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">
             Đã có tài khoản?
             <Link
               to="/login"
@@ -168,8 +198,7 @@ export default function RegisterPage() {
               Đăng nhập
             </Link>
           </p>
-        </CardContent>
-      </Card>
-    </div>
+      </section>
+    </AuthShell>
   );
 }
