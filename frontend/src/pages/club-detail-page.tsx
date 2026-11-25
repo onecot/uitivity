@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
@@ -19,7 +19,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
-import { ApiError, api } from "@/lib/api.ts";
+import { ApiError, api, uploadImage } from "@/lib/api.ts";
 import { coverTint } from "@/lib/cover-tint.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useDarkMode } from "@/lib/use-dark-mode.ts";
@@ -181,6 +181,8 @@ export default function ClubDetailPage() {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [decidingId, setDecidingId] = useState<number | null>(null);
+  const [logoBusy, setLogoBusy] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
 
   useDocumentTitle(club.status === "ready" ? club.club.name : "Câu lạc bộ");
 
@@ -329,6 +331,40 @@ export default function ClubDetailPage() {
     }
   }
 
+  async function handleLogoFile(file: File | undefined) {
+    if (!file || logoBusy) {
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast({ title: "Chỉ nhận ảnh JPG, PNG hoặc WebP.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      toast({ title: "Ảnh vượt quá 4 MB. Chọn ảnh nhỏ hơn.", variant: "destructive" });
+      return;
+    }
+
+    setLogoBusy(true);
+    try {
+      const image = await uploadImage(file, "logos");
+      const response = await api<{ data: { id: number; logoUrl: string | null } }>(
+        `/clubs/${clubId}`,
+        { method: "PATCH", body: { logoUrl: image.url } },
+      );
+      // Patch the loaded club instead of refetching: the logo is the only change.
+      setClub((current) =>
+        current.status === "ready"
+          ? { status: "ready", club: { ...current.club, logoUrl: response.data.logoUrl } }
+          : current,
+      );
+      toast({ title: "Đã cập nhật logo câu lạc bộ", variant: "success" });
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setLogoBusy(false);
+    }
+  }
+
   async function handleDecide(member: ClubMember, action: "APPROVE" | "REJECT") {
     setDecidingId(member.userId);
     try {
@@ -421,6 +457,7 @@ export default function ClubDetailPage() {
   const detail = club.club;
   const membership = detail.viewer?.myMembership ?? null;
   const isManager = detail.viewer?.canManage === true;
+  const canEditLogo = isManager || user?.role === "ADMIN";
   const pendingRows = pending.status === "ready" ? pending.members : [];
   const upcoming = events.status === "ready" ? events.events : [];
   const tint = coverTint(detail.name);
@@ -557,6 +594,32 @@ export default function ClubDetailPage() {
               </Badge>
             </div>
           </div>
+
+          {canEditLogo ? (
+            <div className="sm:ml-auto">
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                tabIndex={-1}
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  // Reset so picking the same file twice still fires onChange.
+                  event.target.value = "";
+                  void handleLogoFile(file);
+                }}
+              />
+              <Button
+                variant="secondary"
+                className="w-full sm:w-auto"
+                disabled={logoBusy}
+                onClick={() => logoInputRef.current?.click()}
+              >
+                {logoBusy ? "Đang tải ảnh…" : "Đổi logo"}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </section>
 

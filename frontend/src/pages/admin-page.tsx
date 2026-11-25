@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { Logo } from "@/components/common/logo.tsx";
@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/select.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
-import { api } from "@/lib/api.ts";
+import { api, uploadImage } from "@/lib/api.ts";
 import { school } from "@/config/school.ts";
 import { useControlTheme } from "@/lib/use-control-theme.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
@@ -459,6 +459,38 @@ function DepartmentsSection() {
   const state = useApi<AdminDepartment[]>("/admin/departments", reload);
   const [emails, setEmails] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
+  const [logoBusyId, setLogoBusyId] = useState<number | null>(null);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const logoTarget = useRef<number | null>(null);
+
+  async function changeLogo(departmentId: number, file: File | undefined) {
+    if (!file || logoBusyId !== null) {
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast({ title: "Chỉ nhận ảnh JPG, PNG hoặc WebP.", variant: "destructive" });
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      toast({ title: "Ảnh vượt quá 4 MB. Chọn ảnh nhỏ hơn.", variant: "destructive" });
+      return;
+    }
+
+    setLogoBusyId(departmentId);
+    try {
+      const image = await uploadImage(file, "logos");
+      await api(`/admin/departments/${departmentId}`, {
+        method: "PATCH",
+        body: { logoUrl: image.url },
+      });
+      toast({ title: "Đã cập nhật logo khoa", variant: "success" });
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setLogoBusyId(null);
+    }
+  }
 
   async function addStaff(departmentId: number) {
     const email = (emails[departmentId] ?? "").trim();
@@ -508,22 +540,48 @@ function DepartmentsSection() {
   }
 
   return (
-    <ul className="divide-y divide-border border-y border-border">
-      {state.data.map((department) => (
-        <li key={department.id} className="py-5">
-          <div className="flex flex-wrap items-center gap-3">
-            {department.logoUrl ? (
-              <Logo tile src={department.logoUrl} className="size-10" />
-            ) : (
-              <InitialTile name={department.name} />
-            )}
-            <div className="min-w-0">
-              <p className="truncate font-medium text-foreground">{department.name}</p>
-              <p className="text-meta text-muted-foreground">
-                {department.staff.length} cán bộ quản lý
-              </p>
+    <>
+      <input
+        ref={logoInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        tabIndex={-1}
+        className="sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          const departmentId = logoTarget.current;
+          event.target.value = "";
+          if (departmentId !== null) {
+            void changeLogo(departmentId, file);
+          }
+        }}
+      />
+      <ul className="divide-y divide-border border-y border-border">
+        {state.data.map((department) => (
+          <li key={department.id} className="py-5">
+            <div className="flex flex-wrap items-center gap-3">
+              {department.logoUrl ? (
+                <Logo tile src={department.logoUrl} className="size-10" />
+              ) : (
+                <InitialTile name={department.name} />
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-foreground">{department.name}</p>
+                <p className="text-meta text-muted-foreground">
+                  {department.staff.length} cán bộ quản lý
+                </p>
+              </div>
+              <Button
+                variant="secondary"
+                disabled={logoBusyId !== null}
+                onClick={() => {
+                  logoTarget.current = department.id;
+                  logoInputRef.current?.click();
+                }}
+              >
+                {logoBusyId === department.id ? "Đang tải ảnh…" : "Đổi logo"}
+              </Button>
             </div>
-          </div>
 
           {department.staff.length === 0 ? (
             <p className="mt-3 text-meta text-muted-foreground">
@@ -578,7 +636,8 @@ function DepartmentsSection() {
           </div>
         </li>
       ))}
-    </ul>
+      </ul>
+    </>
   );
 }
 

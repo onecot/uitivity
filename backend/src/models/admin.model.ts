@@ -44,6 +44,14 @@ export function findDepartment(id: number) {
   return prisma.department.findUnique({ where: { id }, select: { id: true, name: true } });
 }
 
+export function setDepartmentLogo(id: number, logoUrl: string | null) {
+  return prisma.department.update({
+    where: { id },
+    data: { logoUrl },
+    select: { id: true, logoUrl: true },
+  });
+}
+
 export function findUserByEmail(email: string) {
   return prisma.user.findUnique({
     where: { email },

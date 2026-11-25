@@ -28,6 +28,15 @@ export function listDepartments() {
   return adminModel.listDepartments();
 }
 
+/** `logoUrl: null` clears the logo. A missing department is a 404. */
+export async function setDepartmentLogo(id: number, logoUrl: string | null) {
+  try {
+    return await adminModel.setDepartmentLogo(id, logoUrl);
+  } catch {
+    throw new ApiError(404, "NOT_FOUND", "Department not found");
+  }
+}
+
 /**
  * Assigning a department staff row is what grants organizer rights, so the
  * account is promoted to STAFF at the same time (a student role never passes
