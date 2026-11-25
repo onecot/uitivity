@@ -918,6 +918,165 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/uploads": {
+      post: {
+        tags: ["Uploads"],
+        summary: "Upload an image",
+        description:
+          "Raw image body (image/jpeg, image/png or image/webp, max 4 MB). Requires a signed-in account. Returns the public URL to save on the event cover, club logo or avatar.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "purpose",
+            in: "query",
+            schema: { type: "string", enum: ["covers", "avatars", "logos"], default: "covers" },
+          },
+          {
+            name: "filename",
+            in: "query",
+            schema: { type: "string" },
+            description: "Original file name, sanitised into the pathname.",
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "image/jpeg": { schema: { type: "string", format: "binary" } },
+            "image/png": { schema: { type: "string", format: "binary" } },
+            "image/webp": { schema: { type: "string", format: "binary" } },
+          },
+        },
+        responses: {
+          201: {
+            description: "Uploaded",
+            content: {
+              "application/json": {
+                example: {
+                  data: {
+                    url: "https://example.public.blob.vercel-storage.com/covers/2026/abc-photo.png",
+                    pathname: "covers/2026/abc-photo.png",
+                    contentType: "image/png",
+                    size: 204800,
+                  },
+                },
+              },
+            },
+          },
+          400: { description: "UPLOAD_INVALID_TYPE or UPLOAD_EMPTY" },
+          401: { description: "UNAUTHENTICATED" },
+          413: { description: "UPLOAD_TOO_LARGE" },
+          503: { description: "UPLOAD_NOT_CONFIGURED when the Blob token is missing" },
+        },
+      },
+    },
+    "/events/{id}/report": {
+      get: {
+        tags: ["Events"],
+        summary: "Registration and attendance summary",
+        description: "Organizer manager or admin only. Counts exclude cancelled registrations from the seat total.",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          200: {
+            description: "Report",
+            content: {
+              "application/json": {
+                example: {
+                  data: {
+                    eventId: 137,
+                    eventName: "Software Development beyond technology",
+                    capacity: 40,
+                    registered: 40,
+                    waitlisted: 8,
+                    cancelled: 2,
+                    checkedIn: 12,
+                    attendanceRate: 30,
+                    pointsAwarded: 60,
+                  },
+                },
+              },
+            },
+          },
+          403: { description: "FORBIDDEN" },
+          404: { description: "NOT_FOUND" },
+        },
+      },
+    },
+    "/events/{id}/registrations.csv": {
+      get: {
+        tags: ["Events"],
+        summary: "Registrations as CSV",
+        description: "Organizer manager or admin only. UTF-8 with BOM so Excel keeps Vietnamese diacritics.",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          200: {
+            description: "CSV file",
+            content: { "text/csv": { schema: { type: "string" } } },
+          },
+          403: { description: "FORBIDDEN" },
+          404: { description: "NOT_FOUND" },
+        },
+      },
+    },
+    "/auth/profile": {
+      patch: {
+        tags: ["Auth"],
+        summary: "Update own profile",
+        description: "Name and phone only; email, student ID and role cannot change here.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: "string", minLength: 2, maxLength: 120 },
+                  phone: { type: "string", nullable: true, example: "0901234567" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Updated",
+            content: { "application/json": { schema: { type: "object", properties: { data: { $ref: "#/components/schemas/User" } } } } },
+          },
+          400: { $ref: "#/components/responses/ValidationError" },
+          401: { description: "UNAUTHENTICATED" },
+        },
+      },
+    },
+    "/auth/password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Change own password",
+        description: "Requires the current password; the new one must be at least 8 characters.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["currentPassword", "newPassword"],
+                properties: {
+                  currentPassword: { type: "string", format: "password" },
+                  newPassword: { type: "string", format: "password", minLength: 8 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          204: { description: "Password changed" },
+          400: { $ref: "#/components/responses/ValidationError" },
+          401: { description: "INVALID_CREDENTIALS" },
+        },
+      },
+    },
     "/events/{id}": {
       get: {
         tags: ["Events"],

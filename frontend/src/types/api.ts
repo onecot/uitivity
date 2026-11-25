@@ -395,3 +395,30 @@ export type AdminListResponse<T> = {
   data: T[];
   meta: PaginationMeta;
 };
+
+export type UploadPurpose = "covers" | "avatars" | "logos";
+
+export type UploadResponse = {
+  url: string;
+  pathname: string;
+  contentType: string;
+  size: number;
+};
+
+export type EventReport = {
+  eventId: number;
+  eventName: string;
+  capacity: number | null;
+  registered: number;
+  waitlisted: number;
+  cancelled: number;
+  checkedIn: number;
+  /** Whole percentage of registered attendees who checked in. */
+  attendanceRate: number;
+  pointsAwarded: number;
+};
+
+export type ProfileUpdateInput = {
+  name?: string;
+  phone?: string | null;
+};
