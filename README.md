@@ -157,6 +157,24 @@ the script exits **before** touching the database. It prints the target host and
 database before deleting anything and never prints the password. Run it only
 against local MySQL or a disposable CI database, never a shared deployment.
 
+## Image storage (Vercel Blob)
+
+Uploaded images (event covers now; avatars and club/department logos later) live
+in one public Vercel Blob store, split by prefix: `covers/`, `avatars/`,
+`clubs/`, `departments/`. The database keeps only the returned URL
+(`events.cover_url`, `clubs.logo_url`, `departments.logo_url`).
+
+Where to copy `BLOB_READ_WRITE_TOKEN`:
+
+1. **Project → Settings → Environment Variables** — the token is added here
+   automatically when the store is connected to the project.
+2. **Storage → `<store>` → Quickstart** — the `.env.local` snippet contains it.
+3. **Storage → `<store>` → Settings → Tokens → Create token** — issue a new
+   read-write token if none is visible.
+
+Put it in the API environment (Render) and in `backend/.env` for local work.
+Never commit the token.
+
 ## Scripts
 
 | Command | What it does |
