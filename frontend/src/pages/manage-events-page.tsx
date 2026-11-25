@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
+import { EventReportDialog } from "@/components/events/event-report-dialog.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
 import { CalendarIcon, MapPinIcon, ScanIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
@@ -19,7 +20,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
-import { api } from "@/lib/api.ts";
+import { ApiError, api, getStoredToken, storeToken, AUTH_EXPIRED_EVENT } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDayMonth, formatTime } from "@/lib/format.ts";
@@ -55,6 +56,12 @@ const FILTERS: { key: StageKey; label: string }[] = [
   { key: "cancelled", label: "Đã huỷ" },
 ];
 
+/** Same base the JSON client uses; the CSV download needs the raw response. */
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL?.trim() || "/api/v1").replace(
+  /\/$/,
+  "",
+);
+
 function ListSkeleton() {
   return (
     <div className="divide-y divide-border border-y border-border" aria-hidden="true">
@@ -74,14 +81,20 @@ function ListSkeleton() {
 
 function EventRow({
   event,
+  exporting,
   onPublish,
   onCancel,
   onReschedule,
+  onReport,
+  onExportCsv,
 }: {
   event: ManagedEvent;
+  exporting: boolean;
   onPublish: () => void;
   onCancel: () => void;
   onReschedule: () => void;
+  onReport: () => void;
+  onExportCsv: () => void;
 }) {
   const canReschedule =
     (event.status === "PUBLISHED" || event.status === "ONGOING") &&
@@ -140,6 +153,13 @@ function EventRow({
           <Link to={`/events/${event.id}`}>Xem</Link>
         </Button>
 
+        <Button variant="secondary" size="sm" onClick={onReport}>
+          Báo cáo
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onExportCsv} disabled={exporting}>
+          {exporting ? "Đang tải…" : "Xuất CSV"}
+        </Button>
+
         {event.status === "DRAFT" ? (
           <>
             <Button asChild variant="secondary" size="sm">
@@ -179,6 +199,8 @@ export default function ManageEventsPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<ManagedEvent | null>(null);
+  const [reportTarget, setReportTarget] = useState<ManagedEvent | null>(null);
+  const [exportingId, setExportingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<StageKey>("all");
 
@@ -223,6 +245,48 @@ export default function ManageEventsPage() {
       toast({ title: messageForError(error), variant: "destructive" });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleExportCsv(event: ManagedEvent) {
+    if (exportingId !== null) {
+      return;
+    }
+
+    setExportingId(event.id);
+    try {
+      const token = getStoredToken();
+      const response = await fetch(
+        `${API_BASE_URL}/events/${event.id}/registrations.csv`,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+      );
+
+      if (!response.ok) {
+        if (response.status === 401 && token) {
+          storeToken(null);
+          window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+        }
+        const payload = (await response.json().catch(() => null)) as {
+          error?: { code?: string; message?: string };
+        } | null;
+        throw new ApiError(
+          response.status,
+          payload?.error?.code ?? "UNKNOWN_ERROR",
+          payload?.error?.message ?? "Request failed",
+        );
+      }
+
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `event-${event.id}-registrations.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast({ title: "Đã tải danh sách đăng ký", variant: "success" });
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setExportingId(null);
     }
   }
 
@@ -370,9 +434,12 @@ export default function ManageEventsPage() {
                     <li key={event.id}>
                       <EventRow
                         event={event}
+                        exporting={exportingId === event.id}
                         onPublish={() => setConfirm({ kind: "publish", event })}
                         onCancel={() => setConfirm({ kind: "cancel", event })}
                         onReschedule={() => setRescheduleTarget(event)}
+                        onReport={() => setReportTarget(event)}
+                        onExportCsv={() => handleExportCsv(event)}
                       />
                     </li>
                   ))}
@@ -390,6 +457,11 @@ export default function ManageEventsPage() {
           setRescheduleTarget(null);
           setReloadToken((token) => token + 1);
         }}
+      />
+
+      <EventReportDialog
+        event={reportTarget}
+        onOpenChange={(open) => !open && setReportTarget(null)}
       />
 
       <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>

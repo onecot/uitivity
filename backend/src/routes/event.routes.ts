@@ -9,6 +9,10 @@ import {
   updateEventHandler,
 } from "../controllers/event.controller.ts";
 import { registerForEventHandler } from "../controllers/registration.controller.ts";
+import {
+  downloadRegistrationsCsvHandler,
+  getEventReportHandler,
+} from "../controllers/report.controller.ts";
 import { authenticate, optionalAuthenticate, requireRole } from "../middlewares/auth.ts";
 import { validate } from "../middlewares/validate.ts";
 import {
@@ -27,6 +31,18 @@ eventRouter.get(
   optionalAuthenticate,
   validate({ params: eventIdParamsSchema }),
   getEventHandler,
+);
+eventRouter.get(
+  "/:id/report",
+  authenticate,
+  validate({ params: eventIdParamsSchema }),
+  getEventReportHandler,
+);
+eventRouter.get(
+  "/:id/registrations.csv",
+  authenticate,
+  validate({ params: eventIdParamsSchema }),
+  downloadRegistrationsCsvHandler,
 );
 
 eventRouter.post(
