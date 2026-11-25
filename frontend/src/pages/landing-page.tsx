@@ -53,8 +53,8 @@ export default function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-background/80" />
         </div>
 
-        <section className="relative mx-auto grid w-full max-w-5xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.35fr_.65fr] lg:gap-14">
-          <div>
+        <section className="relative mx-auto grid w-full max-w-5xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:gap-14">
+          <div className="min-w-0">
             <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
               Bản tin {school.shortName} · {monthLabel(new Date().toISOString())}
             </p>
@@ -114,7 +114,7 @@ export default function LandingPage() {
             </dl>
           </div>
 
-          <aside className="lg:border-l lg:border-border lg:pl-8">
+          <aside className="min-w-0 lg:border-l lg:border-border lg:pl-8">
             <h2 className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground">
               Gần nhất
             </h2>
@@ -148,7 +148,7 @@ export default function LandingPage() {
                           {dayMonth(event.startTime)}
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate font-medium">{event.name}</span>
+                          <span className="line-clamp-2 font-medium">{event.name}</span>
                           <span className="block truncate text-meta text-muted-foreground">
                             {event.organizer.name}
                           </span>
