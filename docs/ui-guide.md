@@ -6,6 +6,10 @@ rewritten.
 
 ## 1. Design tokens
 
+> The current component and layout rules live in [ui-spec.md](ui-spec.md).
+> This guide stays the token reference.
+
+
 All colours, radii, type sizes and the font live in `frontend/src/index.css`
 inside `@theme`. Changing a token changes every screen.
 
