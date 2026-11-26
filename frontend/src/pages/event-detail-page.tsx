@@ -49,6 +49,8 @@ import {
 } from "@/lib/format.ts";
 import type {
   ApiEvent,
+  EventAnnouncement,
+  EventAnnouncementsResponse,
   EventChange,
   EventDetailResponse,
   MyRegistrationsResponse,
@@ -151,6 +153,7 @@ export default function EventDetailPage() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [event, setEvent] = useState<ApiEvent | null>(null);
   const [changes, setChanges] = useState<EventChange[]>([]);
+  const [announcements, setAnnouncements] = useState<EventAnnouncement[]>([]);
   const [ticket, setTicket] = useState<ViewerTicket | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -187,6 +190,18 @@ export default function EventDetailPage() {
         setEvent(detail.data);
         setChanges(detail.data.changes ?? []);
         setTicket(nextTicket);
+
+        // Announcements are optional detail: a failure must not hide the event.
+        try {
+          const listed = await api<EventAnnouncementsResponse>(
+            `/events/${eventId}/announcements`,
+            { signal: controller.signal },
+          );
+          setAnnouncements(listed.data);
+        } catch {
+          setAnnouncements([]);
+        }
+
         setState({ status: "ready" });
       } catch (error) {
         if (error instanceof DOMException && error.name === "AbortError") {
@@ -564,6 +579,29 @@ export default function EventDetailPage() {
               {event.description ?? "Ban tổ chức chưa thêm mô tả cho sự kiện này."}
             </p>
           </section>
+
+          {announcements.length > 0 ? (
+            <section aria-labelledby="event-announcements" className="border-t border-border pt-6">
+              <h2
+                id="event-announcements"
+                className="text-caption font-semibold uppercase tracking-[0.18em] text-muted-foreground"
+              >
+                Thông báo từ ban tổ chức
+              </h2>
+              <ul className="mt-3 divide-y divide-border">
+                {announcements.map((announcement) => (
+                  <li key={announcement.id} className="py-3 first:pt-0 last:pb-0">
+                    <p className="whitespace-pre-line text-body leading-relaxed text-foreground">
+                      {announcement.message}
+                    </p>
+                    <p className="mt-1.5 text-meta text-muted-foreground">
+                      {formatDateTime(announcement.createdAt)} · {announcement.author.name}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           {canAdd ? (
             <div className="lg:hidden">

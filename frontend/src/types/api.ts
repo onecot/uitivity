@@ -200,6 +200,17 @@ export type EventDetailResponse = {
   viewer: { canManage: boolean } | null;
 };
 
+export type EventAnnouncementsResponse = {
+  data: EventAnnouncement[];
+};
+
+export type EventAnnouncement = {
+  id: number;
+  message: string;
+  createdAt: string;
+  author: { id: number; name: string };
+};
+
 export type TopicTag = EventTag & { eventCount: number; sortOrder?: number };
 
 export type TopicTagsResponse = {
@@ -257,9 +268,17 @@ export type ReminderNotification = {
   event: { id: number; name: string; startTime: string; endTime: string | null; location: string };
 };
 
+export type AnnouncementNotification = {
+  id: number;
+  message: string;
+  createdAt: string;
+  event: { id: number; name: string };
+};
+
 export type NotificationFeed = {
   newEvents: NewEventNotification[];
   changes: ChangeNotification[];
+  announcements: AnnouncementNotification[];
   reminders: ReminderNotification[];
   unreadCount: number;
   seenAt: string | null;

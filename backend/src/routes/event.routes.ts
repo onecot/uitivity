@@ -17,6 +17,10 @@ import {
   publishEventHandler,
   updateEventHandler,
 } from "../controllers/event.controller.ts";
+import {
+  createAnnouncementHandler,
+  listAnnouncementsHandler,
+} from "../controllers/announcement.controller.ts";
 import { registerForEventHandler } from "../controllers/registration.controller.ts";
 import {
   downloadRegistrationsCsvHandler,
@@ -41,6 +45,10 @@ const managerEmailSchema = z
   .strict();
 const eventManagerParamsSchema = eventIdParamsSchema
   .extend({ userId: z.coerce.number().int().positive() })
+  .strict();
+/** One organizer message to the ticket holders, 1–500 characters. */
+const announcementBodySchema = z
+  .object({ message: z.string().trim().min(1).max(500) })
   .strict();
 
 function actorFrom(req: Request): EventActor {
@@ -106,6 +114,23 @@ eventRouter.post(
   requireRole("STUDENT"),
   validate({ params: eventIdParamsSchema }),
   registerForEventHandler,
+);
+
+/*
+ * Announcement routes. Reading is public like the event detail; sending is
+ * limited to whoever may manage the event.
+ */
+eventRouter.get(
+  "/:id/announcements",
+  optionalAuthenticate,
+  validate({ params: eventIdParamsSchema }),
+  listAnnouncementsHandler,
+);
+eventRouter.post(
+  "/:id/announcements",
+  authenticate,
+  validate({ params: eventIdParamsSchema, body: announcementBodySchema }),
+  createAnnouncementHandler,
 );
 
 /*

@@ -5,6 +5,7 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { EventReportDialog } from "@/components/events/event-report-dialog.tsx";
 import { EventManagersDialog } from "@/components/events/event-managers-dialog.tsx";
+import { AnnouncementDialog } from "@/components/events/announcement-dialog.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
 import { CalendarIcon, MapPinIcon, ScanIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
@@ -88,6 +89,7 @@ function EventRow({
   onReschedule,
   onReport,
   onManagers,
+  onAnnounce,
   onExportCsv,
 }: {
   event: ManagedEvent;
@@ -97,6 +99,7 @@ function EventRow({
   onReschedule: () => void;
   onReport: () => void;
   onManagers: () => void;
+  onAnnounce: () => void;
   onExportCsv: () => void;
 }) {
   const canReschedule =
@@ -159,6 +162,9 @@ function EventRow({
         <Button variant="secondary" size="sm" onClick={onReport}>
           Báo cáo
         </Button>
+        <Button variant="secondary" size="sm" onClick={onAnnounce}>
+          Gửi thông báo
+        </Button>
         <Button variant="secondary" size="sm" onClick={onManagers}>
           Người quản lý
         </Button>
@@ -207,6 +213,7 @@ export default function ManageEventsPage() {
   const [rescheduleTarget, setRescheduleTarget] = useState<ManagedEvent | null>(null);
   const [reportTarget, setReportTarget] = useState<ManagedEvent | null>(null);
   const [managersTarget, setManagersTarget] = useState<ManagedEvent | null>(null);
+  const [announcementTarget, setAnnouncementTarget] = useState<ManagedEvent | null>(null);
   const [exportingId, setExportingId] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<StageKey>("all");
@@ -447,6 +454,7 @@ export default function ManageEventsPage() {
                         onReschedule={() => setRescheduleTarget(event)}
                         onReport={() => setReportTarget(event)}
                         onManagers={() => setManagersTarget(event)}
+                        onAnnounce={() => setAnnouncementTarget(event)}
                         onExportCsv={() => handleExportCsv(event)}
                       />
                     </li>
@@ -475,6 +483,15 @@ export default function ManageEventsPage() {
       <EventManagersDialog
         event={managersTarget}
         onOpenChange={(open) => !open && setManagersTarget(null)}
+      />
+
+      <AnnouncementDialog
+        event={announcementTarget}
+        onOpenChange={(open) => !open && setAnnouncementTarget(null)}
+        onSent={() => {
+          setAnnouncementTarget(null);
+          setReloadToken((token) => token + 1);
+        }}
       />
 
       <Dialog open={confirm !== null} onOpenChange={(open) => !open && setConfirm(null)}>

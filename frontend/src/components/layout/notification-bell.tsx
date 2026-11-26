@@ -114,7 +114,7 @@ export function NotificationBell() {
       await api<void>("/me/notifications/seen", { method: "POST" });
       setUnread(0);
       setFeed((current) =>
-        current ? { ...current, newEvents: [], changes: [], unreadCount: 0 } : current,
+        current ? { ...current, newEvents: [], changes: [], announcements: [], unreadCount: 0 } : current,
       );
       toast({ title: "Đã đánh dấu tất cả là đã đọc", variant: "success" });
     } catch {
@@ -126,7 +126,10 @@ export function NotificationBell() {
 
   const isEmpty =
     !feed ||
-    (feed.newEvents.length === 0 && feed.changes.length === 0 && feed.reminders.length === 0);
+    (feed.newEvents.length === 0 &&
+      feed.changes.length === 0 &&
+      feed.announcements.length === 0 &&
+      feed.reminders.length === 0);
   const hasUnread = unread > 0;
 
   return (
@@ -226,6 +229,38 @@ export function NotificationBell() {
                             </span>
                             <span className="mt-1 block text-meta text-muted-foreground">
                               {changeSummary(change)}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null}
+
+                {feed && feed.announcements.length > 0 ? (
+                  <section aria-labelledby="notif-announcements" className="space-y-1">
+                    <h3
+                      id="notif-announcements"
+                      className="px-1 text-caption font-semibold uppercase tracking-wide text-muted-foreground"
+                    >
+                      Thông báo từ ban tổ chức
+                    </h3>
+                    <ul>
+                      {feed.announcements.map((announcement) => (
+                        <li key={`announcement-${announcement.id}`}>
+                          <Link
+                            to={`/events/${announcement.event.id}`}
+                            onClick={() => setOpen(false)}
+                            className="block rounded-control p-2 transition-colors hover:bg-muted"
+                          >
+                            <span className="block text-sm font-medium text-foreground">
+                              {announcement.event.name}
+                            </span>
+                            <span className="mt-1 line-clamp-2 block text-meta text-foreground/80">
+                              {announcement.message}
+                            </span>
+                            <span className="mt-1 block text-meta text-muted-foreground">
+                              {formatDateTime(announcement.createdAt)}
                             </span>
                           </Link>
                         </li>

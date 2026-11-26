@@ -146,6 +146,21 @@ export function changesSince(eventIds: number[], since: Date) {
   });
 }
 
+/** Announcements the caller receives: only events they hold a ticket for. */
+export function announcementsSince(eventIds: number[], since: Date) {
+  return prisma.eventAnnouncement.findMany({
+    where: { eventId: { in: eventIds }, createdAt: { gt: since } },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+    select: {
+      id: true,
+      message: true,
+      createdAt: true,
+      event: { select: { id: true, name: true } },
+    },
+  });
+}
+
 /** Active tickets, for the reminder window. */
 export function upcomingRegistrations(userId: number, now: Date) {
   return prisma.registration.findMany({
