@@ -96,6 +96,69 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/admin/departments/{id}": {
+      patch: {
+        tags: ["Admin"],
+        summary: "Set or clear a department logo",
+        description:
+          "ADMIN only. `logoUrl: null` (or an empty string) clears the logo. The URL comes from `POST /uploads?purpose=logos` and must start with `https://`.",
+        operationId: "setDepartmentLogo",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["logoUrl"],
+                properties: {
+                  logoUrl: {
+                    type: "string",
+                    nullable: true,
+                    maxLength: 500,
+                    example: "https://example.public.blob.vercel-storage.com/logos/2026/abc.png",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Updated department logo",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: {
+                      type: "object",
+                      required: ["id", "logoUrl"],
+                      properties: {
+                        id: { type: "integer", example: 1 },
+                        logoUrl: {
+                          type: "string",
+                          nullable: true,
+                          example:
+                            "https://example.public.blob.vercel-storage.com/logos/2026/abc.png",
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+    },
     "/admin/departments/{id}/staff": {
       post: {
         tags: ["Admin"],
@@ -558,6 +621,67 @@ export const openApiSpec: Record<string, unknown> = {
           "400": { $ref: "#/components/responses/ValidationError" },
           "404": { $ref: "#/components/responses/NotFound" },
           "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      patch: {
+        tags: ["Clubs"],
+        summary: "Set or clear a club logo",
+        description:
+          "An ADMIN passes everywhere; anyone else must be an ACTIVE owner or officer of that club. `logoUrl: null` (or an empty string) clears the logo. The URL comes from `POST /uploads?purpose=logos` and must start with `https://`.",
+        operationId: "updateClubLogo",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["logoUrl"],
+                properties: {
+                  logoUrl: {
+                    type: "string",
+                    nullable: true,
+                    maxLength: 500,
+                    example: "https://example.public.blob.vercel-storage.com/logos/2026/abc.png",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Updated club logo",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: {
+                      type: "object",
+                      required: ["id", "logoUrl"],
+                      properties: {
+                        id: { type: "integer", example: 3 },
+                        logoUrl: {
+                          type: "string",
+                          nullable: true,
+                          example:
+                            "https://example.public.blob.vercel-storage.com/logos/2026/abc.png",
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
         },
       },
     },
@@ -1291,6 +1415,90 @@ export const openApiSpec: Record<string, unknown> = {
           "403": { $ref: "#/components/responses/Forbidden" },
           "404": { $ref: "#/components/responses/NotFound" },
           "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/announcements": {
+      get: {
+        tags: ["Events"],
+        summary: "List an event's announcements",
+        description:
+          "Public. Returns the 20 newest announcements of the event, newest first. A missing event returns 404.",
+        operationId: "listEventAnnouncements",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Announcements, newest first",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: {
+                      type: "array",
+                      maxItems: 20,
+                      items: { $ref: "#/components/schemas/EventAnnouncement" },
+                    },
+                  },
+                },
+                example: {
+                  data: [
+                    {
+                      id: 7,
+                      message: "Phòng học đổi sang B3.102.",
+                      createdAt: "2026-11-25T03:00:00.000Z",
+                      author: { id: 12, name: "Nguyễn Minh Anh" },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+      post: {
+        tags: ["Events"],
+        summary: "Announce something to an event's registrants",
+        description:
+          "Only the organizer manager (ACTIVE club OWNER/OFFICER, matching department STAFF, or ADMIN) may post. The message is 1–500 characters after trimming.",
+        operationId: "createEventAnnouncement",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["message"],
+                properties: {
+                  message: { type: "string", minLength: 1, maxLength: 500 },
+                },
+              },
+              example: { message: "Phòng học đổi sang B3.102." },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Announcement created",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: { data: { $ref: "#/components/schemas/EventAnnouncement" } },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
         },
       },
     },
@@ -2393,6 +2601,23 @@ export const openApiSpec: Record<string, unknown> = {
               name: { type: "string", example: "CLB Lap trinh UIT" },
               logoUrl: { type: "string", nullable: true },
               status: { type: "string", enum: ["PENDING", "APPROVED", "REJECTED"] },
+            },
+          },
+        },
+      },
+      EventAnnouncement: {
+        type: "object",
+        required: ["id", "message", "createdAt", "author"],
+        properties: {
+          id: { type: "integer", example: 7 },
+          message: { type: "string", maxLength: 500 },
+          createdAt: { type: "string", format: "date-time" },
+          author: {
+            type: "object",
+            required: ["id", "name"],
+            properties: {
+              id: { type: "integer", example: 12 },
+              name: { type: "string", example: "Nguyễn Minh Anh" },
             },
           },
         },
