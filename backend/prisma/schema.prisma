@@ -42,6 +42,7 @@ model User {
   followedUnits          FollowedUnit[]
   checkedInRegistrations Registration[]    @relation("CheckedInBy")
   managedEvents          EventManager[]
+  announcements           EventAnnouncement[]
 
   @@map("users")
 }
@@ -201,6 +202,7 @@ model Event {
   tags              EventTag[]
   changes           EventChange[]
   managers          EventManager[]
+  announcements     EventAnnouncement[]
 
   @@unique([sourceUrl, startTime])
   @@index([startTime])
@@ -350,4 +352,19 @@ model EventManager {
   @@unique([eventId, userId])
   @@index([userId])
   @@map("event_managers")
+}
+
+/// One message an organizer sends to the people registered for an event.
+model EventAnnouncement {
+  id        Int      @id @default(autoincrement())
+  eventId   Int      @map("event_id")
+  authorId  Int      @map("author_id")
+  message   String   @db.VarChar(500)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  event  Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  author User  @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, createdAt])
+  @@map("event_announcements")
 }
