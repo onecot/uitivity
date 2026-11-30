@@ -13,11 +13,14 @@
  * Run: npm run db:migrate-images            (dry run)
  *      npm run db:migrate-images -- --apply (write)
  */
+import "dotenv/config";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { put } from "@vercel/blob";
-import { prisma } from "../src/config/prisma.ts";
+import { PrismaClient } from "../generated/prisma/client.ts";
 
 const BACKEND_DIR = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC_DIR = join(BACKEND_DIR, "..", "frontend", "public");
@@ -29,6 +32,35 @@ const TYPES: Record<string, string> = {
   "image/webp": "webp",
 };
 const MAX_BYTES = 5 * 1024 * 1024;
+
+/**
+ * A dedicated client: the API's adapter keeps a 1s connect timeout for the
+ * health probe, which is too tight for a managed MySQL reached over the
+ * internet. TLS is taken from DATABASE_SSL_CA when the host requires it.
+ */
+const databaseUrl = new URL(process.env.DATABASE_URL ?? "");
+const caValue = process.env.DATABASE_SSL_CA;
+const ssl = caValue
+  ? {
+      ca: caValue.includes("BEGIN CERTIFICATE")
+        ? caValue
+        : readFileSync(caValue, "utf8").toString(),
+      rejectUnauthorized: true,
+    }
+  : undefined;
+const prisma = new PrismaClient({
+  adapter: new PrismaMariaDb({
+    host: databaseUrl.hostname,
+    port: Number(databaseUrl.port || 3306),
+    user: decodeURIComponent(databaseUrl.username),
+    password: decodeURIComponent(databaseUrl.password),
+    database: databaseUrl.pathname.replace(/^\//, ""),
+    connectionLimit: 2,
+    connectTimeout: 15_000,
+    acquireTimeout: 15_000,
+    ...(ssl ? { ssl } : {}),
+  }),
+});
 
 const apply = new Set(process.argv.slice(2)).has("--apply");
 
