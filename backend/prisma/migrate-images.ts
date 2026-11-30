@@ -87,8 +87,11 @@ async function main(): Promise<void> {
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     throw new Error("BLOB_READ_WRITE_TOKEN is required");
   }
-  if (!LOCAL_HOSTS.has(host) && !(apply && process.env.MIGRATE_ALLOW_REMOTE === "yes")) {
+  if (!LOCAL_HOSTS.has(host) && apply && process.env.MIGRATE_ALLOW_REMOTE !== "yes") {
     throw new Error(`remote host ${host}: set MIGRATE_ALLOW_REMOTE=yes and pass --apply to write`);
+  }
+  if (!LOCAL_HOSTS.has(host) && !apply) {
+    console.log("[migrate-images] remote dry run: reads only, nothing will be written");
   }
 
   console.log(`[migrate-images] target ${target} (${apply ? "apply" : "dry run"})`);
