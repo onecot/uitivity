@@ -30,6 +30,18 @@ export async function listDepartmentsHandler(_req: Request, res: Response, next:
   }
 }
 
+export async function setDepartmentLogoHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await adminService.setDepartmentLogo(
+      Number(req.params.id),
+      req.body.logoUrl as string | null,
+    );
+    res.json({ data });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function assignStaffHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const data = await adminService.assignStaff(Number(req.params.id), String(req.body.email));

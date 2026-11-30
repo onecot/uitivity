@@ -56,12 +56,10 @@ export async function listManagedEvents(
 ): Promise<{ data: ManagedEvent[]; total: number }> {
   const organizers = await managedOrganizers(actor);
 
-  if (organizers.length === 0) {
-    return { data: [], total: 0 };
-  }
-
   const [events, total] = await eventModel.listEventsByOrganizers({
     organizerIds: organizers.map((organizer) => organizer.id),
+    // Co-managed events are in the same list, even with no unit authority.
+    userId: actor.id,
     status: query.status,
     skip: query.skip,
     take: query.take,

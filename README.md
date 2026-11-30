@@ -157,6 +157,27 @@ the script exits **before** touching the database. It prints the target host and
 database before deleting anything and never prints the password. Run it only
 against local MySQL or a disposable CI database, never a shared deployment.
 
+## Image storage (Vercel Blob)
+
+Uploaded images (event covers now; avatars and club logos later) live in one
+public Vercel Blob store, split by prefix: `covers/`, `avatars/`, `logos/`. The
+database keeps only the returned URL (`events.cover_url`, `clubs.logo_url`).
+
+`BLOB_READ_WRITE_TOKEN` is a project environment variable, not a separate
+dashboard tab:
+
+1. Create the store from the project (Storage → Create → Blob, access **Public**)
+   and tick **"Add a read-write token env var to this connection"**; or run
+   `vercel blob create-store uitivity-media --access public --yes`, which
+   connects Production, Preview and Development and adds the variable.
+2. Read it in **Project → Settings → Environment Variables →
+   `BLOB_READ_WRITE_TOKEN`**, or locally with `vercel env pull`.
+3. Put the same value in the API environment (**Render**) and `backend/.env`.
+   Never commit it.
+
+OIDC (`VERCEL_OIDC_TOKEN` + `BLOB_STORE_ID`) only works for code running on
+Vercel; the API runs on Render, so it needs the read-write token.
+
 ## Scripts
 
 | Command | What it does |

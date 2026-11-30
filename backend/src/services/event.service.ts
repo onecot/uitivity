@@ -5,6 +5,7 @@ import * as eventModel from "../models/event.model.ts";
 import * as topicModel from "../models/topic.model.ts";
 import * as topicService from "./topic.service.ts";
 import { findMembership, isManagerPosition } from "../models/club-member.model.ts";
+import { isUniqueConstraintError } from "../models/prisma-errors.ts";
 import {
   findOrganizerForClub,
   findOrganizerForDepartment,
@@ -133,8 +134,24 @@ export async function canManageOrganizer(
   return false;
 }
 
-/** Event-level check: the admin console has full authority over every event. */
+/** Event-level check: an admin, the unit manager, or a listed co-manager. */
 export async function canManageEvent(
+  // `id` is absent only before the event exists (create), where no co-manager can be.
+  event: Pick<eventModel.EventRecord, "organizer"> & { id?: number },
+  actor: EventActor,
+): Promise<boolean> {
+  if (await canManageUnit(event, actor)) {
+    return true;
+  }
+
+  return (
+    event.id !== undefined &&
+    (await eventModel.findEventManager(event.id, actor.id)) !== null
+  );
+}
+
+/** Unit-manager authority alone: only this may hand out event authority. */
+export async function canManageUnit(
   event: Pick<eventModel.EventRecord, "organizer">,
   actor: EventActor,
 ): Promise<boolean> {
@@ -146,7 +163,7 @@ export async function canManageEvent(
 }
 
 export async function assertCanManageEvent(
-  event: Pick<eventModel.EventRecord, "organizer">,
+  event: Pick<eventModel.EventRecord, "organizer"> & { id?: number },
   actor: EventActor,
 ): Promise<void> {
   if (!(await canManageEvent(event, actor))) {
@@ -445,4 +462,70 @@ export async function rescheduleEvent(
   );
 
   return toEventResponse(updated, undefined);
+}
+
+async function findEventOr404(id: number): Promise<eventModel.EventRecord> {
+  const event = await eventModel.findEventById(id);
+  if (!event) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+  return event;
+}
+
+/**
+ * Co-managers. Anyone who may manage the event may read the list; only the
+ * unit manager or an admin may change it, so authority cannot spread by itself.
+ */
+export async function listEventManagers(
+  eventId: number,
+  actor: EventActor,
+): Promise<eventModel.EventManagerUser[]> {
+  const event = await findEventOr404(eventId);
+  await assertCanManageEvent(event, actor);
+
+  return eventModel.listEventManagers(eventId);
+}
+
+export async function addEventManager(
+  eventId: number,
+  email: string,
+  actor: EventActor,
+): Promise<eventModel.EventManagerUser> {
+  const event = await findEventOr404(eventId);
+  if (!(await canManageUnit(event, actor))) {
+    throw new ApiError(403, "FORBIDDEN", "Only the event organizer manager can add co-managers");
+  }
+
+  const user = await eventModel.findUserByEmail(email);
+  if (!user) {
+    throw new ApiError(404, "USER_NOT_FOUND", "No account uses this email");
+  }
+
+  try {
+    await eventModel.addEventManager(eventId, user.id);
+  } catch (error) {
+    // The unique (event_id, user_id) index rejects a second row for one user.
+    if (isUniqueConstraintError(error, "event_id", "eventId")) {
+      throw new ApiError(409, "ALREADY_MANAGER", "This user already manages the event");
+    }
+    throw error;
+  }
+
+  return user;
+}
+
+export async function removeEventManager(
+  eventId: number,
+  userId: number,
+  actor: EventActor,
+): Promise<void> {
+  const event = await findEventOr404(eventId);
+  if (!(await canManageUnit(event, actor))) {
+    throw new ApiError(403, "FORBIDDEN", "Only the event organizer manager can remove co-managers");
+  }
+
+  const { count } = await eventModel.removeEventManager(eventId, userId);
+  if (count === 0) {
+    throw new ApiError(404, "NOT_FOUND", "This user does not manage the event");
+  }
 }

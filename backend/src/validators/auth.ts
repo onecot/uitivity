@@ -41,5 +41,46 @@ export const loginSchema = z
   })
   .strict();
 
+// An empty phone means "no phone number", so it is stored as NULL.
+const profilePhoneSchema = z
+  .string()
+  .trim()
+  .refine((value) => value === "" || /^\d{10}$/.test(value), "Phone must be exactly 10 digits")
+  .transform((value) => (value === "" ? null : value))
+  .nullable();
+
+const profileAvatarSchema = z
+  .string()
+  .trim()
+  .max(500)
+  .refine(
+    (value) => value === "" || value.startsWith("https://"),
+    "Avatar must be an https URL",
+  )
+  .transform((value) => (value === "" ? null : value))
+  .nullable();
+
+export const profileUpdateSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Name must be at least 2 characters")
+      .max(120, "Name must be at most 120 characters")
+      .optional(),
+    phone: profilePhoneSchema.optional(),
+    avatarUrl: profileAvatarSchema.optional(),
+  })
+  .strict();
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: loginPasswordSchema,
+    newPassword: passwordSchema,
+  })
+  .strict();
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

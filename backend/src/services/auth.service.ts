@@ -7,7 +7,7 @@ import { prisma } from "../config/prisma.ts";
 import { ApiError } from "../middlewares/error-handler.ts";
 import * as studentProfileModel from "../models/student-profile.model.ts";
 import * as userModel from "../models/user.model.ts";
-import type { LoginInput, RegisterInput } from "../validators/auth.ts";
+import type { ChangePasswordInput, LoginInput, ProfileUpdateInput, RegisterInput } from "../validators/auth.ts";
 
 // Compared against when no account exists, so unknown-email and wrong-password
 // requests take comparable bcrypt time. This literal is not a usable password.
@@ -53,6 +53,37 @@ export async function getCurrentUser(userId: number): Promise<userModel.PublicUs
     throw new ApiError(401, "UNAUTHENTICATED", "Account no longer exists");
   }
   return user;
+}
+
+/** Name and phone only; email, student ID and role never reach this query. */
+export async function updateProfile(
+  userId: number,
+  input: ProfileUpdateInput,
+): Promise<userModel.PublicUser> {
+  try {
+    return await userModel.updateUserProfile(userId, input);
+  } catch (error) {
+    // A valid token can outlive its row; treat that as an ended session.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      throw new ApiError(401, "UNAUTHENTICATED", "Account no longer exists");
+    }
+    throw error;
+  }
+}
+
+export async function changePassword(userId: number, input: ChangePasswordInput): Promise<void> {
+  const stored = await userModel.findUserPasswordById(userId);
+  const passwordMatches = await bcrypt.compare(
+    input.currentPassword,
+    stored?.passwordHash ?? DUMMY_PASSWORD_HASH,
+  );
+
+  if (!stored || !passwordMatches) {
+    throw new ApiError(401, "INVALID_CREDENTIALS", "Current password is incorrect");
+  }
+
+  const passwordHash = await bcrypt.hash(input.newPassword, BCRYPT_COST);
+  await userModel.updateUserPassword(userId, passwordHash);
 }
 
 export async function login(input: LoginInput): Promise<AuthResult> {

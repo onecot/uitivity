@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { z } from "zod";
 import {
   assignStaffHandler,
   createUserHandler,
@@ -8,6 +9,7 @@ import {
   listUsersHandler,
   removeStaffHandler,
   setClubStatusHandler,
+  setDepartmentLogoHandler,
   setUserRoleHandler,
 } from "../controllers/admin.controller.ts";
 import {
@@ -49,6 +51,27 @@ adminRouter.patch(
 );
 
 adminRouter.get("/departments", listDepartmentsHandler);
+// Logo body lives here for the same reason as `clubLogoSchema`; move it to
+// `validators/admin.ts` next time that file is opened.
+const adminDepartmentLogoSchema = z
+  .object({
+    logoUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .refine(
+        (value) => value === "" || value.startsWith("https://"),
+        "Logo must be an https URL",
+      )
+      .transform((value) => (value === "" ? null : value))
+      .nullable(),
+  })
+  .strict();
+adminRouter.patch(
+  "/departments/:id",
+  validate({ params: adminDepartmentParamsSchema, body: adminDepartmentLogoSchema }),
+  setDepartmentLogoHandler,
+);
 adminRouter.post(
   "/departments/:id/staff",
   validate({ params: adminDepartmentParamsSchema, body: adminStaffBodySchema }),

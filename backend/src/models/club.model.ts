@@ -59,3 +59,16 @@ export function findApprovedClubs(
 export function findClubById(id: number, db: Prisma.TransactionClient = prisma) {
   return db.club.findUnique({ where: { id }, select: clubDetailSelect });
 }
+
+/** The logo is the only club field a manager may edit; `null` clears it. */
+export function setClubLogo(
+  id: number,
+  logoUrl: string | null,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.club.update({
+    where: { id },
+    data: { logoUrl },
+    select: { id: true, logoUrl: true },
+  });
+}

@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
+import { CoverUpload } from "@/components/events/cover-upload.tsx";
 import { Check } from "@/components/ui/check.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { school } from "@/config/school.ts";
@@ -568,14 +569,10 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 onChange={(input) => update("speaker", input.target.value)}
                 placeholder="Nguyễn Văn A"
               />
-              <TextField
-                label="Ảnh bìa (không bắt buộc)"
-                name="coverUrl"
-                type="url"
+              <CoverUpload
                 value={form.coverUrl}
                 error={errors.coverUrl}
-                onChange={(input) => update("coverUrl", input.target.value)}
-                placeholder="https://…"
+                onChange={(url) => update("coverUrl", url)}
               />
             </div>
 

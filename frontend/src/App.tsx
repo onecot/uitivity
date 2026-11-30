@@ -33,6 +33,7 @@ const TopicsPage = lazy(() => import("@/pages/topics-page.tsx"));
 const NotificationSettingsPage = lazy(
   () => import("@/pages/notification-settings-page.tsx"),
 );
+const ProfilePage = lazy(() => import("@/pages/profile-page.tsx"));
 
 export default function App() {
   return (
@@ -87,6 +88,14 @@ export default function App() {
               element={
                 <RequireAuth>
                   <NotificationSettingsPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="profile"
+              element={
+                <RequireAuth>
+                  <ProfilePage />
                 </RequireAuth>
               }
             />

@@ -171,7 +171,15 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           {authenticated ? <NotificationBell /> : null}
           {authenticated ? (
             <Button variant="ghost" onClick={() => setAccountOpen(true)} className="px-3">
-              <UserIcon />
+              {user?.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt=""
+                  className="size-6 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <UserIcon />
+              )}
               <span className="hidden max-w-40 truncate lg:inline">{user?.name}</span>
               <span className="sr-only lg:hidden">Tài khoản</span>
             </Button>
@@ -225,6 +233,9 @@ function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (o
         </div>
 
         <div className="mt-4 flex flex-col gap-1">
+          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
+            <Link to="/profile">Hồ sơ của tôi</Link>
+          </Button>
           <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
             <Link to="/topics">Chủ đề quan tâm</Link>
           </Button>

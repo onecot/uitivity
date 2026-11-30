@@ -30,6 +30,8 @@ type AuthContextValue = AuthState & {
   login: (payload: LoginPayload) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: () => void;
+  /** Swaps in the user returned by a profile save; the token stays as it is. */
+  replaceUser: (user: User) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -121,9 +123,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState(ANONYMOUS);
   }, []);
 
+  const replaceUser = useCallback((user: User) => {
+    setState((current) => (current.status === "authenticated" ? { ...current, user } : current));
+  }, []);
+
   const value = useMemo<AuthContextValue>(
-    () => ({ ...state, login, register, logout }),
-    [state, login, register, logout],
+    () => ({ ...state, login, register, logout, replaceUser }),
+    [state, login, register, logout, replaceUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

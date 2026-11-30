@@ -11,7 +11,13 @@ import {
   requestToJoin,
   type MembershipRow,
 } from "../models/club-member.model.ts";
-import { findApprovedClubs, findClubById, toClubDetail, toClubSummary } from "../models/club.model.ts";
+import {
+  findApprovedClubs,
+  findClubById,
+  setClubLogo,
+  toClubDetail,
+  toClubSummary,
+} from "../models/club.model.ts";
 import {
   buildPaginationMeta,
   toPrismaPagination,
@@ -119,6 +125,33 @@ export const joinClub: RequestHandler = async (req, res) => {
       position: membership.position,
     },
   });
+};
+
+/**
+ * `PATCH /api/v1/clubs/:id` — the club logo. An ADMIN passes everywhere; anyone
+ * else must be an ACTIVE owner or officer of that club. `logoUrl: null` clears
+ * the logo, the same rule as the avatar.
+ */
+export const updateClubLogo: RequestHandler = async (req, res) => {
+  if (!req.auth) {
+    throw new ApiError(401, "UNAUTHENTICATED", "Authentication is required");
+  }
+
+  const { id } = req.params as unknown as ClubIdParams;
+  const body = req.body as { logoUrl: string | null };
+
+  const club = await findClubById(id);
+  if (!club) {
+    throw new ApiError(404, "NOT_FOUND", "Club not found");
+  }
+
+  if (req.auth.role !== "ADMIN") {
+    await assertClubManager(id, req.auth.id);
+  }
+
+  const updated = await setClubLogo(id, body.logoUrl);
+
+  res.status(200).json({ data: updated });
 };
 
 /**

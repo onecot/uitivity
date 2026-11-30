@@ -16,11 +16,13 @@
     "db:studio": "prisma studio",
     "db:seed": "node prisma/seed.ts",
     "db:import-clubs": "node prisma/import-clubs.ts",
-    "db:demo-passwords": "node prisma/demo-passwords.ts"
+    "db:demo-passwords": "node prisma/demo-passwords.ts",
+    "db:migrate-images": "node prisma/migrate-images.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@vercel/blob": "^2.9.0",
     "bcrypt": "^6.0.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",

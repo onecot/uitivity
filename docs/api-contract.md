@@ -638,3 +638,67 @@ statistics. Department management remains reference material for a later slice.
 - [x] Auth slice implemented from `docs/plans/slice-2-auth.md`.
 - [ ] Confirm endpoint implementation order before the next backend slice.
 - [ ] Chạy `prisma migrate dev` khi MySQL lên để xác nhận migration mới replay được từ đầu.
+
+---
+
+## Uploads (added 2026-11-25)
+
+### `POST /uploads`
+
+Uploads one image and returns its public URL. Raw body, not multipart.
+
+| Item | Rule |
+| --- | --- |
+| Auth | Bearer token, any signed-in account |
+| Query `purpose` | `covers` (default), `avatars`, `logos` |
+| Query `filename` | Original name, sanitised for the path |
+| Body | Raw bytes, `Content-Type` must be `image/jpeg`, `image/png` or `image/webp` |
+| Limit | 4 MB |
+| Storage path | `{purpose}/{yyyy}/{random}-{name}` |
+
+```json
+201 { "data": { "url": "https://…public.blob.vercel-storage.com/covers/2026/abc-photo.png",
+               "pathname": "covers/2026/abc-photo.png", "contentType": "image/png", "size": 204800 } }
+```
+
+Errors: `UPLOAD_INVALID_TYPE` (400), `UPLOAD_EMPTY` (400), `UPLOAD_TOO_LARGE`
+(413), `UPLOAD_NOT_CONFIGURED` (503, missing `BLOB_READ_WRITE_TOKEN`),
+`UNAUTHENTICATED` (401).
+
+## Event report and CSV (added 2026-11-25)
+
+Both require the event organizer manager or an admin; both return
+`FORBIDDEN` 403 otherwise and `NOT_FOUND` 404 for an unknown event.
+
+### `GET /events/{id}/report`
+
+```json
+200 { "data": { "eventId": 137, "eventName": "…", "capacity": 40,
+                "registered": 40, "waitlisted": 8, "cancelled": 2,
+                "checkedIn": 12, "attendanceRate": 30, "pointsAwarded": 60 } }
+```
+
+`registered` counts REGISTERED rows (never CANCELLED), `attendanceRate` is a
+whole percentage of registered, `pointsAwarded` sums the point logs written at
+check-in.
+
+### `GET /events/{id}/registrations.csv`
+
+`Content-Type: text/csv; charset=utf-8`, header row
+`Họ tên,MSSV,Email,Trạng thái,Đăng ký lúc,Điểm danh lúc`, UTF-8 BOM so Excel
+reads the diacritics, one row per registration ordered by `created_at`.
+Status labels: `Đã đăng ký`, `Danh sách chờ`, `Đã huỷ`.
+
+## Profile and password (added 2026-11-25)
+
+### `PATCH /auth/profile` (auth)
+
+Body `{ "name"?: string, "phone"?: string | null }`; name 2–120 characters,
+phone 10 digits or empty. Email, MSSV and role are immutable here. Returns
+`200 { "data": User }` like `GET /auth/me`.
+
+### `POST /auth/password` (auth)
+
+Body `{ "currentPassword": string, "newPassword": string }` (new ≥ 8) → `204`.
+Wrong current password → `401 INVALID_CREDENTIALS`.
+

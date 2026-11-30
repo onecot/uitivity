@@ -11,6 +11,7 @@ export type User = {
   name: string;
   email: string;
   phone: string | null;
+  avatarUrl: string | null;
   role: Role;
   createdAt: string;
   studentProfile: StudentProfile | null;
@@ -199,6 +200,17 @@ export type EventDetailResponse = {
   viewer: { canManage: boolean } | null;
 };
 
+export type EventAnnouncementsResponse = {
+  data: EventAnnouncement[];
+};
+
+export type EventAnnouncement = {
+  id: number;
+  message: string;
+  createdAt: string;
+  author: { id: number; name: string };
+};
+
 export type TopicTag = EventTag & { eventCount: number; sortOrder?: number };
 
 export type TopicTagsResponse = {
@@ -256,9 +268,17 @@ export type ReminderNotification = {
   event: { id: number; name: string; startTime: string; endTime: string | null; location: string };
 };
 
+export type AnnouncementNotification = {
+  id: number;
+  message: string;
+  createdAt: string;
+  event: { id: number; name: string };
+};
+
 export type NotificationFeed = {
   newEvents: NewEventNotification[];
   changes: ChangeNotification[];
+  announcements: AnnouncementNotification[];
   reminders: ReminderNotification[];
   unreadCount: number;
   seenAt: string | null;
@@ -394,4 +414,32 @@ export type AdminUser = {
 export type AdminListResponse<T> = {
   data: T[];
   meta: PaginationMeta;
+};
+
+export type UploadPurpose = "covers" | "avatars" | "logos";
+
+export type UploadResponse = {
+  url: string;
+  pathname: string;
+  contentType: string;
+  size: number;
+};
+
+export type EventReport = {
+  eventId: number;
+  eventName: string;
+  capacity: number | null;
+  registered: number;
+  waitlisted: number;
+  cancelled: number;
+  checkedIn: number;
+  /** Whole percentage of registered attendees who checked in. */
+  attendanceRate: number;
+  pointsAwarded: number;
+};
+
+export type ProfileUpdateInput = {
+  name?: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
 };

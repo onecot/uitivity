@@ -67,6 +67,7 @@ export async function feed(userId: number) {
     : [];
 
   let changes: Awaited<ReturnType<typeof notificationModel.changesSince>> = [];
+  let announcements: Awaited<ReturnType<typeof notificationModel.announcementsSince>> = [];
   if (settings.notifyChanges) {
     const [registrations, tagEvents, organizerEvents] = await Promise.all([
       notificationModel.ticketEventIds(userId),
@@ -84,6 +85,13 @@ export async function feed(userId: number) {
       ]),
     ];
     changes = ids.length > 0 ? await notificationModel.changesSince(ids, since) : [];
+
+    // Announcements reach ticket holders of that event only, never followers.
+    const ticketIds = [...new Set(registrations.map((row) => row.eventId))];
+    announcements =
+      ticketIds.length > 0
+        ? await notificationModel.announcementsSince(ticketIds, since)
+        : [];
   }
 
   // A reminder is due once the user is inside the lead window; repeats add one
@@ -117,8 +125,9 @@ export async function feed(userId: number) {
   return {
     newEvents,
     changes,
+    announcements,
     reminders,
-    unreadCount: newEvents.length + changes.length,
+    unreadCount: newEvents.length + changes.length + announcements.length,
     seenAt: settings.notificationsSeenAt,
     settings: {
       reminderHoursBefore: settings.reminderHoursBefore,

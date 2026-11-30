@@ -96,6 +96,69 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/admin/departments/{id}": {
+      patch: {
+        tags: ["Admin"],
+        summary: "Set or clear a department logo",
+        description:
+          "ADMIN only. `logoUrl: null` (or an empty string) clears the logo. The URL comes from `POST /uploads?purpose=logos` and must start with `https://`.",
+        operationId: "setDepartmentLogo",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["logoUrl"],
+                properties: {
+                  logoUrl: {
+                    type: "string",
+                    nullable: true,
+                    maxLength: 500,
+                    example: "https://example.public.blob.vercel-storage.com/logos/2026/abc.png",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Updated department logo",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: {
+                      type: "object",
+                      required: ["id", "logoUrl"],
+                      properties: {
+                        id: { type: "integer", example: 1 },
+                        logoUrl: {
+                          type: "string",
+                          nullable: true,
+                          example:
+                            "https://example.public.blob.vercel-storage.com/logos/2026/abc.png",
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+    },
     "/admin/departments/{id}/staff": {
       post: {
         tags: ["Admin"],
@@ -560,6 +623,67 @@ export const openApiSpec: Record<string, unknown> = {
           "500": { $ref: "#/components/responses/InternalError" },
         },
       },
+      patch: {
+        tags: ["Clubs"],
+        summary: "Set or clear a club logo",
+        description:
+          "An ADMIN passes everywhere; anyone else must be an ACTIVE owner or officer of that club. `logoUrl: null` (or an empty string) clears the logo. The URL comes from `POST /uploads?purpose=logos` and must start with `https://`.",
+        operationId: "updateClubLogo",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["logoUrl"],
+                properties: {
+                  logoUrl: {
+                    type: "string",
+                    nullable: true,
+                    maxLength: 500,
+                    example: "https://example.public.blob.vercel-storage.com/logos/2026/abc.png",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Updated club logo",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: {
+                      type: "object",
+                      required: ["id", "logoUrl"],
+                      properties: {
+                        id: { type: "integer", example: 3 },
+                        logoUrl: {
+                          type: "string",
+                          nullable: true,
+                          example:
+                            "https://example.public.blob.vercel-storage.com/logos/2026/abc.png",
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
     },
     "/clubs/{id}/join": {
       post: {
@@ -918,6 +1042,170 @@ export const openApiSpec: Record<string, unknown> = {
         },
       },
     },
+    "/uploads": {
+      post: {
+        tags: ["Uploads"],
+        summary: "Upload an image",
+        description:
+          "Raw image body (image/jpeg, image/png or image/webp, max 4 MB). Requires a signed-in account. Returns the public URL to save on the event cover, club logo or avatar.",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: "purpose",
+            in: "query",
+            schema: { type: "string", enum: ["covers", "avatars", "logos"], default: "covers" },
+          },
+          {
+            name: "filename",
+            in: "query",
+            schema: { type: "string" },
+            description: "Original file name, sanitised into the pathname.",
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "image/jpeg": { schema: { type: "string", format: "binary" } },
+            "image/png": { schema: { type: "string", format: "binary" } },
+            "image/webp": { schema: { type: "string", format: "binary" } },
+          },
+        },
+        responses: {
+          201: {
+            description: "Uploaded",
+            content: {
+              "application/json": {
+                example: {
+                  data: {
+                    url: "https://example.public.blob.vercel-storage.com/covers/2026/abc-photo.png",
+                    pathname: "covers/2026/abc-photo.png",
+                    contentType: "image/png",
+                    size: 204800,
+                  },
+                },
+              },
+            },
+          },
+          400: { description: "UPLOAD_INVALID_TYPE or UPLOAD_EMPTY" },
+          401: { description: "UNAUTHENTICATED" },
+          413: { description: "UPLOAD_TOO_LARGE" },
+          503: { description: "UPLOAD_NOT_CONFIGURED when the Blob token is missing" },
+        },
+      },
+    },
+    "/events/{id}/report": {
+      get: {
+        tags: ["Events"],
+        summary: "Registration and attendance summary",
+        description: "Organizer manager or admin only. Counts exclude cancelled registrations from the seat total.",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          200: {
+            description: "Report",
+            content: {
+              "application/json": {
+                example: {
+                  data: {
+                    eventId: 137,
+                    eventName: "Software Development beyond technology",
+                    capacity: 40,
+                    registered: 40,
+                    waitlisted: 8,
+                    cancelled: 2,
+                    checkedIn: 12,
+                    attendanceRate: 30,
+                    pointsAwarded: 60,
+                  },
+                },
+              },
+            },
+          },
+          403: { description: "FORBIDDEN" },
+          404: { description: "NOT_FOUND" },
+        },
+      },
+    },
+    "/events/{id}/registrations.csv": {
+      get: {
+        tags: ["Events"],
+        summary: "Registrations as CSV",
+        description: "Organizer manager or admin only. UTF-8 with BOM so Excel keeps Vietnamese diacritics.",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          200: {
+            description: "CSV file",
+            content: { "text/csv": { schema: { type: "string" } } },
+          },
+          403: { description: "FORBIDDEN" },
+          404: { description: "NOT_FOUND" },
+        },
+      },
+    },
+    "/auth/profile": {
+      patch: {
+        tags: ["Auth"],
+        summary: "Update own profile",
+        description: "Name and phone only; email, student ID and role cannot change here.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  name: { type: "string", minLength: 2, maxLength: 120 },
+                  phone: { type: "string", nullable: true, example: "0901234567" },
+                  avatarUrl: {
+                    type: "string",
+                    nullable: true,
+                    example: "https://example.public.blob.vercel-storage.com/avatars/2026/abc.png",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: "Updated",
+            content: { "application/json": { schema: { type: "object", properties: { data: { $ref: "#/components/schemas/User" } } } } },
+          },
+          400: { $ref: "#/components/responses/ValidationError" },
+          401: { description: "UNAUTHENTICATED" },
+        },
+      },
+    },
+    "/auth/password": {
+      post: {
+        tags: ["Auth"],
+        summary: "Change own password",
+        description: "Requires the current password; the new one must be at least 8 characters.",
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["currentPassword", "newPassword"],
+                properties: {
+                  currentPassword: { type: "string", format: "password" },
+                  newPassword: { type: "string", format: "password", minLength: 8 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          204: { description: "Password changed" },
+          400: { $ref: "#/components/responses/ValidationError" },
+          401: { description: "INVALID_CREDENTIALS" },
+        },
+      },
+    },
     "/events/{id}": {
       get: {
         tags: ["Events"],
@@ -1032,6 +1320,185 @@ export const openApiSpec: Record<string, unknown> = {
           "404": { $ref: "#/components/responses/NotFound" },
           "409": { $ref: "#/components/responses/EventStateConflict" },
           "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/managers": {
+      get: {
+        tags: ["Events"],
+        summary: "List the co-managers of an event",
+        description:
+          "The unit manager, an admin, or a co-manager may read the list. Co-managers manage the event like the unit manager.",
+        operationId: "listEventManagers",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Co-managers, oldest first",
+            content: {
+              "application/json": {
+                example: {
+                  data: [{ id: 12, name: "Nguyễn Minh Anh", email: "minhanh@uit.edu.vn" }],
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+      post: {
+        tags: ["Events"],
+        summary: "Add a co-manager by email",
+        description:
+          "Unit manager or admin only, so authority never spreads by itself. The account must already exist; duplicates return 409.",
+        operationId: "addEventManager",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email"],
+                properties: {
+                  email: {
+                    type: "string",
+                    format: "email",
+                    example: "minhanh@uit.edu.vn",
+                  },
+                },
+              },
+              example: { email: "minhanh@uit.edu.vn" },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Co-manager added",
+            content: {
+              "application/json": {
+                example: {
+                  data: { id: 12, name: "Nguyễn Minh Anh", email: "minhanh@uit.edu.vn" },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { description: "NOT_FOUND for the event, USER_NOT_FOUND for the email" },
+          "409": { description: "ALREADY_MANAGER" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/managers/{userId}": {
+      delete: {
+        tags: ["Events"],
+        summary: "Remove a co-manager",
+        description: "Unit manager or admin only. The unit manager itself is not a co-manager row.",
+        operationId: "removeEventManager",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "id", in: "path", required: true, schema: { type: "integer" } },
+          { name: "userId", in: "path", required: true, schema: { type: "integer" } },
+        ],
+        responses: {
+          "204": { description: "Co-manager removed" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
+    },
+    "/events/{id}/announcements": {
+      get: {
+        tags: ["Events"],
+        summary: "List an event's announcements",
+        description:
+          "Public. Returns the 20 newest announcements of the event, newest first. A missing event returns 404.",
+        operationId: "listEventAnnouncements",
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": {
+            description: "Announcements, newest first",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: {
+                    data: {
+                      type: "array",
+                      maxItems: 20,
+                      items: { $ref: "#/components/schemas/EventAnnouncement" },
+                    },
+                  },
+                },
+                example: {
+                  data: [
+                    {
+                      id: 7,
+                      message: "Phòng học đổi sang B3.102.",
+                      createdAt: "2026-11-25T03:00:00.000Z",
+                      author: { id: 12, name: "Nguyễn Minh Anh" },
+                    },
+                  ],
+                },
+              },
+            },
+          },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+      post: {
+        tags: ["Events"],
+        summary: "Announce something to an event's registrants",
+        description:
+          "Only the organizer manager (ACTIVE club OWNER/OFFICER, matching department STAFF, or ADMIN) may post. The message is 1–500 characters after trimming.",
+        operationId: "createEventAnnouncement",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["message"],
+                properties: {
+                  message: { type: "string", minLength: 1, maxLength: 500 },
+                },
+              },
+              example: { message: "Phòng học đổi sang B3.102." },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Announcement created",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["data"],
+                  properties: { data: { $ref: "#/components/schemas/EventAnnouncement" } },
+                },
+              },
+            },
+          },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
         },
       },
     },
@@ -2134,6 +2601,23 @@ export const openApiSpec: Record<string, unknown> = {
               name: { type: "string", example: "CLB Lap trinh UIT" },
               logoUrl: { type: "string", nullable: true },
               status: { type: "string", enum: ["PENDING", "APPROVED", "REJECTED"] },
+            },
+          },
+        },
+      },
+      EventAnnouncement: {
+        type: "object",
+        required: ["id", "message", "createdAt", "author"],
+        properties: {
+          id: { type: "integer", example: 7 },
+          message: { type: "string", maxLength: 500 },
+          createdAt: { type: "string", format: "date-time" },
+          author: {
+            type: "object",
+            required: ["id", "name"],
+            properties: {
+              id: { type: "integer", example: 12 },
+              name: { type: "string", example: "Nguyễn Minh Anh" },
             },
           },
         },
