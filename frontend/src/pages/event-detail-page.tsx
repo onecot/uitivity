@@ -693,14 +693,6 @@ function OrganiserCard({
   const tint = coverTint(event.organizer.name);
   const isExternalPartner = event.organizer.name === school.labels.externalPartnerUnit;
   const showLogo = !isExternalPartner && Boolean(event.organizer.logoUrl) && !logoFailed;
-  const typeLabel =
-    isExternalPartner
-      ? "Đối tác"
-      : event.organizer.type === "CLUB"
-        ? "Câu lạc bộ"
-        : event.organizer.type === "DEPARTMENT"
-          ? "Khoa"
-          : "Cá nhân";
 
   return (
     <section aria-labelledby="organizer-heading" className="space-y-3 border-t border-border pt-5">
@@ -735,7 +727,9 @@ function OrganiserCard({
         )}
         <div className="min-w-0">
           <p className="truncate text-body font-medium text-foreground">{organizerLabel}</p>
-          <p className="text-meta text-muted-foreground">{typeLabel}</p>
+          {isExternalPartner ? (
+            <p className="text-meta text-muted-foreground">Đối tác</p>
+          ) : null}
         </div>
       </div>
 
