@@ -10,9 +10,13 @@ import {
   ArrowLeftIcon,
   BellIcon,
   CalendarIcon,
+  CheckIcon,
   DownloadIcon,
+  LinkIcon,
   MapPinIcon,
+  PencilIcon,
   UsersIcon,
+  XIcon,
 } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -315,7 +319,10 @@ export default function ManageEventDetailPage() {
 
         <div aria-label="Công cụ quản lý sự kiện" className="flex flex-wrap items-center gap-2">
           <Button asChild variant="secondary" size="sm">
-            <Link to={`/events/${event.id}`}>Trang công khai</Link>
+            <Link to={`/events/${event.id}`}>
+              <LinkIcon className="size-3.5" />
+              Trang công khai
+            </Link>
           </Button>
           {canEdit ? (
             <Button
@@ -324,11 +331,15 @@ export default function ManageEventDetailPage() {
               size="sm"
               className="border-primary/30 bg-primary-soft text-primary hover:bg-primary/15"
             >
-              <Link to={`/manage/events/${event.id}/edit`}>Chỉnh sửa</Link>
+              <Link to={`/manage/events/${event.id}/edit`}>
+                <PencilIcon className="size-3.5" />
+                Chỉnh sửa
+              </Link>
             </Button>
           ) : null}
           {event.status === "DRAFT" ? (
             <Button size="sm" onClick={() => setPublishOpen(true)}>
+              <CheckIcon className="size-3.5" />
               Công bố
             </Button>
           ) : null}
@@ -383,6 +394,7 @@ export default function ManageEventDetailPage() {
               onClick={() => setCancelOpen(true)}
               className="border-destructive/30 bg-destructive-soft text-destructive hover:bg-destructive/15"
             >
+              <XIcon className="size-3.5" />
               Huỷ sự kiện
             </Button>
           ) : null}
