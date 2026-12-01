@@ -97,7 +97,7 @@ const ROWS: Row[] = [
     description:
       "Khóa học 2 ngày về nền tảng bảo mật an toàn lượng tử: các nguy cơ của máy tính lượng tử với mật mã hiện tại, mật mã hậu lượng tử và hướng chuẩn bị cho hệ thống mạng. Hoàn thành khóa học được cấp chứng nhận.",
     capacity: 100,
-    points: 5,
+    points: 0,
     status: "PUBLISHED",
     sourceUrl:
       "https://www.facebook.com/HPTTechForceCenter/posts/pfbid0yWwuhgvUibTKWFZZQU62NKykdy9vo1Zj7kswXSHUsNAPFz9AhghXEL5f4Yzrd6Z9l",
@@ -115,7 +115,7 @@ const ROWS: Row[] = [
     description:
       "Buổi seminar đầu tiên của môn NT409: điện toán lượng tử cho các hệ thống mạng, từ khái niệm cơ bản đến tác động lên giao thức và bảo mật mạng hiện nay.",
     capacity: 60,
-    points: 0,
+    points: 5,
     status: "ENDED",
     sourceUrl:
       "https://www.facebook.com/uit.nc/posts/pfbid02WyxJGbBTz6vVqPD4xz3N6fEETLNjCSJZqHmHth5bZdTkueL52rSZ1UfP5GXzaFeBl",
