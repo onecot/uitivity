@@ -73,24 +73,15 @@ function translateFieldMessage(message: string | undefined): string {
 }
 
 function defaultSchedule(): Pick<FormState, "startTime" | "endTime" | "registrationDeadline"> {
-  const day = toVietnamInputValue(new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString()).slice(
-    0,
-    10,
-  );
-  const start = fromVietnamInput(`${day}T08:00`);
-
-  if (!start) {
-    return { startTime: "", endTime: "", registrationDeadline: "" };
-  }
-
-  const startDate = new Date(start);
-  const end = new Date(startDate.getTime() + 2 * 60 * 60 * 1000).toISOString();
-  const deadline = new Date(startDate.getTime() - 24 * 60 * 60 * 1000).toISOString();
+  const now = Date.now();
+  const startDate = new Date(now + 15 * 60 * 1000);
+  const endDate = new Date(startDate.getTime() + 2 * 60 * 60 * 1000);
+  const deadlineDate = new Date(now + 10 * 60 * 1000);
 
   return {
-    startTime: `${day}T08:00`,
-    endTime: toVietnamInputValue(end),
-    registrationDeadline: toVietnamInputValue(deadline),
+    startTime: toVietnamInputValue(startDate.toISOString()),
+    endTime: toVietnamInputValue(endDate.toISOString()),
+    registrationDeadline: toVietnamInputValue(deadlineDate.toISOString()),
   };
 }
 
