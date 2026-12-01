@@ -17,7 +17,8 @@
     "db:seed": "node prisma/seed.ts",
     "db:import-clubs": "node prisma/import-clubs.ts",
     "db:demo-passwords": "node prisma/demo-passwords.ts",
-    "db:migrate-images": "node prisma/migrate-images.ts"
+    "db:migrate-images": "node prisma/migrate-images.ts",
+    "db:import-new-events": "node prisma/import-new-events.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",
