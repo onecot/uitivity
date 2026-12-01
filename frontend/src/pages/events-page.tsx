@@ -73,6 +73,12 @@ function timeLabel(iso: string): string {
   }).format(new Date(iso));
 }
 
+type HostOption = { key: string; name: string };
+
+function organizerKey(organizer: ApiEvent["organizer"]): string {
+  return `${organizer.type}:${organizer.id}`;
+}
+
 function groupByDay(events: ApiEvent[]): Array<[string, ApiEvent[]]> {
   const groups = new Map<string, ApiEvent[]>();
   for (const event of events) {
@@ -153,7 +159,7 @@ export default function EventsPage() {
           return false;
         }
       }
-      if (host !== "all" && event.organizer.name !== host) {
+      if (host !== "all" && organizerKey(event.organizer) !== host) {
         return false;
       }
       if (selectedTags.length > 0) {
@@ -173,9 +179,13 @@ export default function EventsPage() {
     });
 
   const groups = groupByDay(filtered);
-  const hosts = [...new Set(allEvents.map((event) => event.organizer.name))].sort((a, b) =>
-    a.localeCompare(b, "vi"),
-  );
+  const hostMap = new Map<string, string>();
+  for (const event of allEvents) {
+    hostMap.set(organizerKey(event.organizer), event.organizer.name);
+  }
+  const hosts: HostOption[] = [...hostMap.entries()]
+    .map(([key, name]) => ({ key, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "vi"));
   const visibleGroups = groups.slice(0, visibleDays);
   const hasMore = groups.length > visibleGroups.length;
 
@@ -687,7 +697,7 @@ function HostFilter({
   value,
   onChange,
 }: {
-  hosts: string[];
+  hosts: HostOption[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -717,9 +727,9 @@ function HostFilter({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Tất cả đơn vị</SelectItem>
-          {hosts.map((name) => (
-            <SelectItem key={name} value={name}>
-              {name}
+          {hosts.map((option) => (
+            <SelectItem key={option.key} value={option.key}>
+              {option.name}
             </SelectItem>
           ))}
         </SelectContent>

@@ -3,8 +3,8 @@
 
 # UITivity — Project Spec (bản hiện hành)
 
-> **Trạng thái:** schema đã chốt, đủ 10 bảng; auth đã triển khai — tiếp theo là business API.
-> **Cập nhật:** 2026-11-18
+> **Trạng thái:** schema 17 bảng, toàn bộ API và frontend React đã triển khai (xem `docs/release-notes.md`).
+> **Cập nhật:** 2026-12-01
 > **ERD gốc:** https://drive.google.com/file/d/1fq4m4XkzUZtN8gMSINtp7Xgk2y9Ylc5q/view?usp=sharing
 > **API contract:** `docs/api-contract.md` (endpoint + shape JSON, FE và BE cùng bám vào đây)
 
@@ -42,15 +42,15 @@ Hệ thống thay thế Facebook post + Google Forms rời rạc bằng một h�
 | DB | MySQL 8 |
 | ORM | Prisma 7 (datasource config qua `prisma.config.ts`, driver adapter `@prisma/adapter-mariadb`) |
 | API | Node.js + Express + Zod + JWT |
-| Frontend | React + Vite + TypeScript, native `fetch`; no Tailwind, UI kit, MSW, or state manager |
+| Frontend | React + Vite + TypeScript, Tailwind CSS, shadcn/ui (Radix primitives), React Router, native `fetch` |
 | Real-time | [CUT: out of scope for this delivery] Socket.IO |
 | Test | Jest + Supertest |
 | Docs | Swagger tại `/api/docs` |
 | Repo | Monorepo, npm workspaces (`backend/`, `frontend/`) |
 | Deploy | API on a managed Node host with a managed MySQL database; frontend on Vercel |
 
-> The frontend is a bare React + Vite app. Future UI work uses plain CSS and
-> native `fetch`; no UI kit, Tailwind, or mock server is part of this delivery.
+> The frontend uses React + Vite with Tailwind CSS and shadcn/ui, communicating
+> through `frontend/src/lib/api.ts` using native `fetch` (no Redux/Zustand/TanStack Query).
 
 ---
 
@@ -84,20 +84,27 @@ Khi gán quyền phải kiểm tra `role` **và** `club_members.position`, khôn
 MySQL 8, quản lý bằng Prisma 7. Quy ước: cột và bảng viết `snake_case`, model trong Prisma viết
 `PascalCase` rồi dùng `@@map` / `@map` để map sang tên SQL thật.
 
-**10 bảng:**
+**17 bảng:**
 
 | Bảng | Mục đích |
 |---|---|
 | `users` | Tài khoản đăng nhập |
 | `student_profiles` | Hồ sơ sinh viên (mã SV), tách khỏi `users` |
 | `clubs` | Câu lạc bộ sinh viên |
-| `departments` | Khoa |
-| `department_staff` | Nhân viên/GV thuộc khoa |
+| `departments` | Khoa / phòng ban |
+| `department_staff` | Nhân viên/GV thuộc khoa/đơn vị |
 | `organizers` | Chủ thể tổ chức sự kiện: user / CLB / khoa |
 | `club_members` | Thành viên CLB |
 | `events` | Sự kiện |
 | `registrations` | Đăng ký sự kiện + vé QR + check-in |
 | `training_point_logs` | Lịch sử cộng điểm rèn luyện |
+| `tags` | Chủ đề phân loại sự kiện |
+| `event_tags` | Liên kết sự kiện – chủ đề |
+| `user_tags` | Chủ đề sinh viên theo dõi |
+| `followed_units` | CLB / khoa mà sinh viên theo dõi |
+| `event_changes` | Lịch sử dời lịch / huỷ sự kiện |
+| `event_managers` | Đồng quản lý sự kiện (co-managers) |
+| `event_announcements` | Thông báo từ ban tổ chức tới người đăng ký |
 
 ### 4.1. Cấu trúc chi tiết
 
@@ -110,6 +117,12 @@ MySQL 8, quản lý bằng Prisma 7. Quy ước: cột và bảng viết `snake_
 | | `password_hash` | VarChar(255) | bcrypt |
 | | `phone` | VarChar(10), nullable | **không unique** — tránh chặn oan khi 2 người dùng chung số |
 | | `role` | Enum(`STUDENT`,`STAFF`,`ADMIN`) | default `STUDENT` |
+| | `avatar_url` | VarChar(500), nullable | |
+| | `reminder_hours_before` | Int | default `24` |
+| | `reminder_repeats` | Int | default `1` |
+| | `notify_new_events` | Boolean | default `true` |
+| | `notify_changes` | Boolean | default `true` |
+| | `notifications_seen_at` | DateTime, nullable | |
 | | `created_at` | DateTime | |
 
 **`student_profiles`**
@@ -132,7 +145,7 @@ MySQL 8, quản lý bằng Prisma 7. Quy ước: cột và bảng viết `snake_
 
 Ràng buộc nghiệp vụ: chỉ CLB `APPROVED` mới hiện trong danh sách công khai và mới được tạo sự kiện.
 
-**`departments`**: `id`, `name`, `created_at`
+**`departments`**: `id`, `name`, `logo_url` (nullable), `created_at`
 
 **`department_staff`**: `user_id` → `users.id`, `department_id` → `departments.id`,
 khóa chính composite `(user_id, department_id)`
@@ -176,11 +189,14 @@ Xóa CLB → xóa luôn `club_members` (`ON DELETE CASCADE`).
 | | `status` | Enum(`DRAFT`,`PUBLISHED`,`ONGOING`,`ENDED`,`CANCELLED`) | default `DRAFT` |
 | | `speaker` | VarChar(191), nullable | tên người diễn giả nhập tay (OQ-04) |
 | | `start_time` | DateTime | **index** — truy vấn sự kiện theo khoảng thời gian |
-| | `end_time` | DateTime | |
+| | `end_time` | DateTime, nullable | |
 | | `location` | VarChar(191) | |
-| | `training_points` | Int | điểm cộng khi check-in |
-| | `capacity` | Int | số slot tối đa |
+| | `training_points` | Int | default `0`, điểm cộng khi check-in |
+| | `capacity` | Int, nullable | số slot tối đa (`null` = không giới hạn) |
 | | `registration_deadline` | DateTime | |
+| | `source_url` | VarChar(500), nullable | link thông tin chi tiết ngoài hệ thống |
+| | `partner_name` | VarChar(191), nullable | |
+| | `source_checked_at` | DateTime, nullable | |
 | | `created_at` | DateTime | |
 
 **`registrations`**
@@ -326,7 +342,7 @@ Thêm vì FE không dựng được trang nếu thiếu:
 - [x] Viết đủ 10 bảng trong `schema.prisma` + migration `20261029120000_full_schema_and_oq_decisions`
 - [x] Apply the committed migrations to local and CI MySQL databases
 - [x] Express server, health endpoint, auth slice, and Swagger docs
-- [ ] Seed script, including STAFF/ADMIN accounts
-- [ ] Clubs, events, registration/waitlist, QR tickets, check-in, training points
-- [ ] Minimal React frontend and public HTTPS deployment
+- [x] Seed script, including STAFF/ADMIN accounts
+- [x] Clubs, events, registration/waitlist, QR tickets, check-in, training points
+- [x] React frontend and public HTTPS deployment
 - [ ] Final README, PPT, Word brief, and interview practice
