@@ -221,6 +221,40 @@ export function updateDraftEvent(
   });
 }
 
+export async function updateEventWithOptionalChange(
+  id: number,
+  data: Partial<EventWriteData>,
+  change: {
+    actorId: number;
+    before: { startTime: Date; endTime: Date | null; location: string };
+    after: { startTime: Date; endTime: Date | null; location: string };
+  } | null,
+) {
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.event.update({
+      where: { id },
+      data,
+      select: eventSelect,
+    });
+    if (change) {
+      await tx.eventChange.create({
+        data: {
+          eventId: id,
+          type: "RESCHEDULED",
+          oldStart: change.before.startTime,
+          newStart: change.after.startTime,
+          oldEnd: change.before.endTime,
+          newEnd: change.after.endTime,
+          oldLocation: change.before.location,
+          newLocation: change.after.location,
+          createdBy: change.actorId,
+        },
+      });
+    }
+    return updated;
+  });
+}
+
 export function setEventStatus(
   id: number,
   status: "PUBLISHED" | "CANCELLED",
