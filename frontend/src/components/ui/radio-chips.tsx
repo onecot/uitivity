@@ -20,7 +20,7 @@ export function RadioChips({ className, ...props }: RadioChipsProps) {
       activeColor={theme.primaryFill}
       textColor={theme.ink}
       activeTextColor={theme.primaryForeground}
-      className={cn("[&>button]:min-h-11", className)}
+      className={cn("flex-wrap [&>button]:min-h-11", className)}
       {...props}
     />
   );

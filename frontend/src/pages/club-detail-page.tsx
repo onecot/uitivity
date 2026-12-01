@@ -5,7 +5,7 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { Logo } from "@/components/common/logo.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
 import { ArrowLeftIcon, CalendarIcon, UsersIcon } from "@/components/icons.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -22,7 +22,6 @@ import { school } from "@/config/school.ts";
 import { ApiError, api, uploadImage } from "@/lib/api.ts";
 import { coverTint } from "@/lib/cover-tint.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDate, formatDayMonth, formatTime } from "@/lib/format.ts";
@@ -167,7 +166,6 @@ export default function ClubDetailPage() {
 
   const { status: authStatus, user } = useAuth();
   const { toast } = useToast();
-  const dark = useDarkMode();
 
   const [club, setClub] = useState<ClubState>({ status: "loading" });
   const [members, setMembers] = useState<MembersState>({ status: "loading" });
@@ -469,23 +467,14 @@ export default function ClubDetailPage() {
   function renderMembershipAction() {
     if (detail.viewer === null) {
       return (
-        <StarBorder
+        <PrimaryCta
           as={Link}
           to="/login"
           state={{ from: `/clubs/${clubId}` }}
-          radius={8}
-          thickness={1}
-          duration={7}
-          hover="brighten"
-          backgroundColor="var(--color-primary)"
-          textColor="var(--color-primary-foreground)"
-          color={dark ? "#6f9bff" : "#155eef"}
-          trailColor={dark ? "#a78bfa" : "#7c3aed"}
-          borderColor="rgba(255,255,255,0.28)"
           className={joinCtaClassName}
         >
           Đăng nhập để xin gia nhập
-        </StarBorder>
+        </PrimaryCta>
       );
     }
 
@@ -519,22 +508,9 @@ export default function ClubDetailPage() {
     }
 
     return (
-      <StarBorder
-        onClick={handleJoin}
-        disabled={busy}
-        radius={8}
-        thickness={1}
-        duration={7}
-        hover="brighten"
-        backgroundColor="var(--color-primary)"
-        textColor="var(--color-primary-foreground)"
-        color={dark ? "#6f9bff" : "#155eef"}
-        trailColor={dark ? "#a78bfa" : "#7c3aed"}
-        borderColor="rgba(255,255,255,0.28)"
-        className={joinCtaClassName}
-      >
+      <PrimaryCta onClick={handleJoin} disabled={busy} className={joinCtaClassName}>
         {busy ? "Đang gửi…" : "Xin gia nhập"}
-      </StarBorder>
+      </PrimaryCta>
     );
   }
 

@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { RegistrationStatusMark } from "@/components/ui/status-mark.tsx";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type { ApiEvent, RegistrationStatus } from "@/types/api.ts";
 
@@ -70,8 +69,6 @@ type CtaProps = {
 };
 
 function Cta({ children, starred, onClick, disabled, to }: CtaProps) {
-  const dark = useDarkMode();
-
   if (!starred) {
     return to ? (
       <Button asChild className="w-full">
@@ -84,27 +81,14 @@ function Cta({ children, starred, onClick, disabled, to }: CtaProps) {
     );
   }
 
-  const star = {
-    color: dark ? "#6f9bff" : "#155eef",
-    trailColor: dark ? "#a78bfa" : "#7c3aed",
-    backgroundColor: "var(--color-primary)",
-    textColor: "var(--color-primary-foreground)",
-    borderColor: "rgba(255,255,255,0.28)",
-    radius: 8,
-    thickness: 1,
-    duration: 7,
-    hover: "brighten" as const,
-    className: "min-h-11 w-full px-4 text-sm",
-  };
-
   return to ? (
-    <StarBorder as={Link} to={to} {...star}>
+    <PrimaryCta as={Link} to={to} className="min-h-11 w-full px-4 text-sm">
       {children}
-    </StarBorder>
+    </PrimaryCta>
   ) : (
-    <StarBorder onClick={onClick} disabled={disabled} {...star}>
+    <PrimaryCta onClick={onClick} disabled={disabled} className="min-h-11 w-full px-4 text-sm">
       {children}
-    </StarBorder>
+    </PrimaryCta>
   );
 }
 

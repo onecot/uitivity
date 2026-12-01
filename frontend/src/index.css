@@ -27,8 +27,8 @@
   --color-primary-fill-hover: #0f4ac4;
   --color-primary-foreground: #ffffff;
   --color-primary-soft: #eff4ff;
-  --color-destructive: #d92d20;
-  --color-destructive-hover: #b42318;
+  --color-destructive: #c81e1e;
+  --color-destructive-hover: #a61b1b;
   --color-destructive-soft: #fef3f2;
   --color-success: #067647;
   --color-success-soft: #ecfdf3;
@@ -108,10 +108,11 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    @apply overflow-x-clip;
   }
 
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply overflow-x-clip bg-background font-sans text-foreground antialiased;
   }
 
   /* Keyboard users always see where they are; components may refine this
