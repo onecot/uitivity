@@ -407,8 +407,9 @@ export async function cancelEvent(
     endTime: event.endTime,
     location: event.location,
   });
+  const counts = await eventModel.getEventCounts([updated.id]);
 
-  return toEventResponse(updated, undefined);
+  return toEventResponse(updated, counts.get(updated.id));
 }
 
 /**
@@ -460,8 +461,9 @@ export async function rescheduleEvent(
       location: input.location ?? event.location,
     },
   );
+  const counts = await eventModel.getEventCounts([updated.id]);
 
-  return toEventResponse(updated, undefined);
+  return toEventResponse(updated, counts.get(updated.id));
 }
 
 async function findEventOr404(id: number): Promise<eventModel.EventRecord> {
