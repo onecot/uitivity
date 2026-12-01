@@ -1,10 +1,8 @@
-import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   AwardIcon,
   CalendarIcon,
   LogOutIcon,
-  ScanIcon,
   ShieldIcon,
   TicketIcon,
   UserIcon,
@@ -13,13 +11,12 @@ import {
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog.tsx";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { NotificationBell } from "@/components/layout/notification-bell.tsx";
@@ -35,6 +32,7 @@ export type NavItem = {
   icon: typeof CalendarIcon;
   end?: boolean;
   requiresAuth?: boolean;
+  requiresStudent?: boolean;
   requiresManager?: boolean;
   requiresAdmin?: boolean;
 };
@@ -43,15 +41,21 @@ export type NavItem = {
 export const NAV_ITEMS: NavItem[] = [
   { to: "/events", label: "Sự kiện", icon: CalendarIcon, end: true },
   { to: "/clubs", label: "Câu lạc bộ", shortLabel: "CLB", icon: UsersIcon },
-  { to: "/tickets", label: "Vé của tôi", shortLabel: "Vé", icon: TicketIcon, requiresAuth: true },
-  { to: "/points", label: "Điểm", shortLabel: "Điểm", icon: AwardIcon, requiresAuth: true },
   {
-    to: "/scan",
-    label: "Quét QR",
-    shortLabel: "Quét",
-    icon: ScanIcon,
+    to: "/tickets",
+    label: "Vé của tôi",
+    shortLabel: "Vé",
+    icon: TicketIcon,
     requiresAuth: true,
-    requiresManager: true,
+    requiresStudent: true,
+  },
+  {
+    to: "/points",
+    label: "Điểm",
+    shortLabel: "Điểm",
+    icon: AwardIcon,
+    requiresAuth: true,
+    requiresStudent: true,
   },
   {
     to: "/manage/events",
@@ -74,12 +78,16 @@ export function visibleItems(
   authenticated: boolean,
   canManage: boolean,
   isAdmin = false,
+  isStudent = false,
 ): NavItem[] {
   return NAV_ITEMS.filter((item) => {
     if (item.requiresAdmin && !isAdmin) {
       return false;
     }
     if (item.requiresManager && !canManage) {
+      return false;
+    }
+    if (item.requiresStudent && !isStudent) {
       return false;
     }
     if (item.requiresAuth && !authenticated) {
@@ -99,11 +107,19 @@ type SiteHeaderProps = {
 
 /** The only top bar in the product. */
 export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
-  const { status, user, canManage } = useAuth();
+  const { status, user, canManage, logout } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
   const authenticated = status === "authenticated";
   const isAdmin = user?.role === "ADMIN";
-  const items = visibleItems(authenticated, canManage, isAdmin);
-  const [accountOpen, setAccountOpen] = useState(false);
+  const isStudent = user?.role === "STUDENT";
+  const items = visibleItems(authenticated, canManage, isAdmin, isStudent);
+
+  function handleLogout() {
+    logout();
+    toast({ title: "Đã đăng xuất", variant: "success" });
+    navigate("/");
+  }
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/85 backdrop-blur">
@@ -170,19 +186,54 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           <ThemeToggle />
           {authenticated ? <NotificationBell /> : null}
           {authenticated ? (
-            <Button variant="ghost" onClick={() => setAccountOpen(true)} className="px-3">
-              {user?.avatarUrl ? (
-                <img
-                  src={user.avatarUrl}
-                  alt=""
-                  className="size-6 shrink-0 rounded-full object-cover"
-                />
-              ) : (
-                <UserIcon />
-              )}
-              <span className="hidden max-w-40 truncate lg:inline">{user?.name}</span>
-              <span className="sr-only lg:hidden">Tài khoản</span>
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="px-3">
+                  {user?.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt=""
+                      className="size-6 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <UserIcon />
+                  )}
+                  <span className="hidden max-w-40 truncate lg:inline">{user?.name}</span>
+                  <span className="sr-only lg:hidden">Tài khoản</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 p-1.5">
+                <div className="px-2.5 py-2">
+                  <p className="truncate text-sm font-medium text-foreground">{user?.name}</p>
+                  <p className="truncate text-meta text-muted-foreground">{user?.email}</p>
+                  {(user?.studentProfile || canManage) ? (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {user?.studentProfile ? (
+                        <Badge variant="neutral">
+                          {school.labels.studentId} {user.studentProfile.studentId}
+                        </Badge>
+                      ) : null}
+                      {canManage ? <Badge variant="primary">Ban tổ chức</Badge> : null}
+                    </div>
+                  ) : null}
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem asChild>
+                  <Link to="/profile">Hồ sơ của tôi</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/topics">Chủ đề quan tâm</Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to="/settings/notifications">Cài đặt nhắc lịch</Link>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem destructive onSelect={handleLogout}>
+                  <LogOutIcon className="size-4" />
+                  Đăng xuất
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           ) : (
             <>
               <Button asChild variant="secondary" className="hidden sm:inline-flex">
@@ -195,65 +246,6 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           )}
         </div>
       </div>
-
-      <AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
     </header>
-  );
-}
-
-function AccountDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { user, canManage, logout } = useAuth();
-  const { toast } = useToast();
-  const navigate = useNavigate();
-
-  function handleLogout() {
-    logout();
-    onOpenChange(false);
-    toast({ title: "Đã đăng xuất", variant: "success" });
-    navigate("/");
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Tài khoản</DialogTitle>
-          <DialogDescription>
-            {user?.name} · {user?.email}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="mt-4 flex flex-wrap gap-2">
-          {user?.studentProfile ? (
-            <Badge variant="neutral">
-              {school.labels.studentId} {user.studentProfile.studentId}
-            </Badge>
-          ) : null}
-          {canManage ? <Badge variant="primary">Có quyền quản lý sự kiện</Badge> : null}
-        </div>
-
-        <div className="mt-4 flex flex-col gap-1">
-          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
-            <Link to="/profile">Hồ sơ của tôi</Link>
-          </Button>
-          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
-            <Link to="/topics">Chủ đề quan tâm</Link>
-          </Button>
-          <Button asChild variant="ghost" className="justify-start" onClick={() => onOpenChange(false)}>
-            <Link to="/settings/notifications">Cài đặt nhắc lịch</Link>
-          </Button>
-        </div>
-
-        <DialogFooter>
-          <Button variant="secondary" onClick={() => onOpenChange(false)}>
-            Đóng
-          </Button>
-          <Button variant="destructive" onClick={handleLogout}>
-            <LogOutIcon />
-            Đăng xuất
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   );
 }

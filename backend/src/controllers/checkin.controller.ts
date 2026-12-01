@@ -13,7 +13,7 @@ function actorFrom(req: Request): EventActor {
 
 /** POST /api/v1/check-in */
 export const checkInHandler: RequestHandler = async (req, res) => {
-  const { qrToken } = req.body as CheckInInput;
-  const data = await checkIn(qrToken, actorFrom(req));
+  const { qrToken, eventId } = req.body as CheckInInput;
+  const data = await checkIn(qrToken, actorFrom(req), eventId);
   res.status(200).json({ data });
 };
