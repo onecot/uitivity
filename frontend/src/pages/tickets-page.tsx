@@ -28,6 +28,7 @@ import { api } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
+import { subscribeCheckIn } from "@/lib/realtime.ts";
 import { formatDateTime, formatDayMonth, formatEventTime, formatTime } from "@/lib/format.ts";
 import { useControlTheme } from "@/lib/use-control-theme.ts";
 import type { MyRegistration, MyRegistrationsResponse } from "@/types/api.ts";
@@ -352,6 +353,37 @@ export default function TicketsPage() {
 
     return () => controller.abort();
   }, [reloadToken]);
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+    return subscribeCheckIn((payload) => {
+      if (payload.userId !== user.id) {
+        return;
+      }
+      setTickets((current) =>
+        current.map((item) =>
+          item.id === payload.registrationId
+            ? { ...item, checkedInAt: payload.checkedInAt }
+            : item,
+        ),
+      );
+      setSelected((current) =>
+        current && current.id === payload.registrationId
+          ? { ...current, checkedInAt: payload.checkedInAt }
+          : current,
+      );
+      toast({
+        title: "Điểm danh thành công",
+        description:
+          payload.pointsAwarded > 0
+            ? `${payload.eventName} · +${payload.pointsAwarded} điểm rèn luyện`
+            : payload.eventName,
+        variant: "success",
+      });
+    });
+  }, [user, toast]);
 
   async function confirmCancel() {
     if (!cancelTarget) {

@@ -36,6 +36,7 @@ import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
+import { subscribeCheckIn } from "@/lib/realtime.ts";
 import { coverTint } from "@/lib/cover-tint.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { changeSummary } from "@/lib/notifications.ts";
@@ -225,6 +226,28 @@ export default function EventDetailPage() {
 
     return () => controller.abort();
   }, [eventId, authenticated, reloadToken]);
+
+  useEffect(() => {
+    if (!authenticated || !user) {
+      return;
+    }
+    return subscribeCheckIn((payload) => {
+      if (payload.eventId !== eventId || payload.userId !== user.id) {
+        return;
+      }
+      setTicket((current) =>
+        current ? { ...current, checkedInAt: payload.checkedInAt } : current,
+      );
+      toast({
+        title: "Điểm danh thành công",
+        description:
+          payload.pointsAwarded > 0
+            ? `Đã ghi nhận +${payload.pointsAwarded} điểm rèn luyện.`
+            : "Vé của bạn đã được điểm danh.",
+        variant: "success",
+      });
+    });
+  }, [authenticated, user, eventId, toast]);
 
   async function refreshEvent() {
     try {
