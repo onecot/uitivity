@@ -15,6 +15,7 @@ export type MyOrganizer = {
   type: "CLUB" | "DEPARTMENT";
   id: number;
   name: string;
+  logoUrl: string | null;
 };
 
 /**
@@ -43,7 +44,12 @@ export async function listManagedOrganizers(actor: EventActor): Promise<MyOrgani
   for (const organizer of organizers) {
     const reference = organizerReference(organizer);
     if (reference.type === "CLUB" || reference.type === "DEPARTMENT") {
-      result.push({ type: reference.type, id: reference.id, name: reference.name });
+      result.push({
+        type: reference.type,
+        id: reference.id,
+        name: reference.name,
+        logoUrl: reference.logoUrl,
+      });
     }
   }
 

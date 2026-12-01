@@ -689,9 +689,12 @@ function OrganiserCard({
   organizerLabel: string;
   partnerLine: string | null;
 }) {
+  const [logoFailed, setLogoFailed] = useState(false);
   const tint = coverTint(event.organizer.name);
+  const isExternalPartner = event.organizer.name === school.labels.externalPartnerUnit;
+  const showLogo = !isExternalPartner && Boolean(event.organizer.logoUrl) && !logoFailed;
   const typeLabel =
-    event.organizer.name === school.labels.externalPartnerUnit
+    isExternalPartner
       ? "Đối tác"
       : event.organizer.type === "CLUB"
         ? "Câu lạc bộ"
@@ -709,16 +712,27 @@ function OrganiserCard({
       </h2>
 
       <div className="mt-3 flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-control text-base font-semibold",
-            tint.bg,
-            tint.text,
-          )}
-        >
-          {organizerLabel.trim().charAt(0).toUpperCase()}
-        </span>
+        {showLogo ? (
+          <img
+            src={event.organizer.logoUrl ?? undefined}
+            alt={`Logo ${organizerLabel}`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setLogoFailed(true)}
+            className="size-10 shrink-0 rounded-control border border-border bg-card object-contain p-1"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-control text-base font-semibold",
+              tint.bg,
+              tint.text,
+            )}
+          >
+            {organizerLabel.trim().charAt(0).toUpperCase()}
+          </span>
+        )}
         <div className="min-w-0">
           <p className="truncate text-body font-medium text-foreground">{organizerLabel}</p>
           <p className="text-meta text-muted-foreground">{typeLabel}</p>
