@@ -903,6 +903,8 @@ function EventsSection() {
               <SelectItem value="all">Tất cả trạng thái</SelectItem>
               <SelectItem value="DRAFT">Nháp</SelectItem>
               <SelectItem value="PUBLISHED">Đã công bố</SelectItem>
+              <SelectItem value="ONGOING">Đang diễn ra</SelectItem>
+              <SelectItem value="ENDED">Đã kết thúc</SelectItem>
               <SelectItem value="CANCELLED">Đã huỷ</SelectItem>
             </SelectContent>
           </Select>
@@ -968,7 +970,7 @@ function EventsSection() {
                       Dời lịch
                     </Button>
                   ) : null}
-                  {event.status === "CANCELLED" ? null : (
+                  {event.status === "PUBLISHED" || event.status === "ONGOING" ? (
                     <Button
                       variant="destructive-ghost"
                       size="sm"
@@ -976,7 +978,7 @@ function EventsSection() {
                     >
                       Huỷ
                     </Button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </li>

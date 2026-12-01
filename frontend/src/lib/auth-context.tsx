@@ -40,8 +40,9 @@ const ANONYMOUS: AuthState = { status: "anonymous", user: null, canManage: false
 
 /**
  * Manager access comes from API data: STAFF is a server-side role, and a
- * student officer is proven by an ACTIVE OWNER/OFFICER membership. ADMIN gets
- * no automatic override.
+ * student is a manager if they hold an ACTIVE OWNER/OFFICER club membership
+ * or are assigned as an event co-manager (/me/events). ADMIN gets no
+ * automatic override.
  */
 async function resolveCanManage(role: Role): Promise<boolean> {
   if (role === "STAFF") {
@@ -51,16 +52,27 @@ async function resolveCanManage(role: Role): Promise<boolean> {
     return false;
   }
 
-  try {
-    const response = await api<MyClubsResponse>("/me/clubs");
-    return response.data.some(
+  const [clubsResult, eventsResult] = await Promise.allSettled([
+    api<MyClubsResponse>("/me/clubs"),
+    api<{ data: unknown[] }>("/me/events?limit=1"),
+  ]);
+
+  if (
+    clubsResult.status === "fulfilled" &&
+    clubsResult.value.data.some(
       (membership) =>
         membership.status === "ACTIVE" &&
         (membership.position === "OWNER" || membership.position === "OFFICER"),
-    );
-  } catch {
-    return false;
+    )
+  ) {
+    return true;
   }
+
+  if (eventsResult.status === "fulfilled" && eventsResult.value.data.length > 0) {
+    return true;
+  }
+
+  return false;
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

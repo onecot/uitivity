@@ -109,11 +109,11 @@ export type MyRegistrationEvent = {
   name: string;
   status: EventStatus;
   startTime: string;
-  endTime: string;
+  endTime: string | null;
   location: string;
   coverUrl: string | null;
   trainingPoints: number;
-  capacity: number;
+  capacity: number | null;
   organizer: EventOrganizer;
 };
 
