@@ -318,7 +318,12 @@ export default function ManageEventDetailPage() {
             <Link to={`/events/${event.id}`}>Trang công khai</Link>
           </Button>
           {canEdit ? (
-            <Button asChild variant="secondary" size="sm">
+            <Button
+              asChild
+              variant="secondary"
+              size="sm"
+              className="border-primary/30 bg-primary-soft text-primary hover:bg-primary/15"
+            >
               <Link to={`/manage/events/${event.id}/edit`}>Chỉnh sửa</Link>
             </Button>
           ) : null}
@@ -376,6 +381,7 @@ export default function ManageEventDetailPage() {
             variant="secondary"
             size="sm"
             onClick={() => setAnnounceOpen(true)}
+            className="border-primary/30 bg-primary-soft text-primary hover:bg-primary/15"
           >
             <BellIcon className="size-3.5" />
             Gửi thông báo
@@ -385,6 +391,7 @@ export default function ManageEventDetailPage() {
             variant="secondary"
             size="sm"
             onClick={() => setManagersOpen(true)}
+            className="border-warning/30 bg-warning-soft text-warning hover:bg-warning/15"
           >
             <UsersIcon className="size-3.5" />
             Người quản lý
@@ -395,6 +402,7 @@ export default function ManageEventDetailPage() {
             size="sm"
             onClick={() => void handleExportCsv()}
             disabled={exporting}
+            className="border-success/30 bg-success-soft text-success hover:bg-success/15"
           >
             <DownloadIcon className="size-3.5" />
             {exporting ? "Đang tải CSV…" : "Xuất CSV"}
@@ -409,6 +417,7 @@ export default function ManageEventDetailPage() {
                 variant="secondary"
                 size="sm"
                 onClick={() => setRescheduleOpen(true)}
+                className="border-warning/30 bg-warning-soft text-warning hover:bg-warning/15"
               >
                 <CalendarIcon className="size-3.5" />
                 Dời lịch
@@ -417,9 +426,10 @@ export default function ManageEventDetailPage() {
             {canCancel ? (
               <Button
                 type="button"
-                variant="destructive-ghost"
+                variant="secondary"
                 size="sm"
                 onClick={() => setCancelOpen(true)}
+                className="border-destructive/30 bg-destructive-soft text-destructive hover:bg-destructive/15"
               >
                 Huỷ sự kiện
               </Button>
