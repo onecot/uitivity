@@ -269,9 +269,21 @@ describe("PATCH /api/v1/events/:id", () => {
     const publishedEdit = await request(app)
       .patch(api(`/events/${id}`))
       .set("Authorization", `Bearer ${token}`)
+      .send({ name: `${TEST_EVENT_PREFIX}published-edited`, location: "Hall B" });
+    expect(publishedEdit.status).toBe(200);
+    expect(publishedEdit.body.data.name).toBe(`${TEST_EVENT_PREFIX}published-edited`);
+
+    const detail = await request(app).get(api(`/events/${id}`));
+    expect(detail.status).toBe(200);
+    expect(detail.body.data.changes.length).toBeGreaterThanOrEqual(1);
+
+    await request(app).post(api(`/events/${id}/cancel`)).set("Authorization", `Bearer ${token}`);
+    const cancelledEdit = await request(app)
+      .patch(api(`/events/${id}`))
+      .set("Authorization", `Bearer ${token}`)
       .send({ name: `${TEST_EVENT_PREFIX}late` });
-    expect(publishedEdit.status).toBe(409);
-    expect(publishedEdit.body.error.code).toBe("EVENT_STATE_CONFLICT");
+    expect(cancelledEdit.status).toBe(409);
+    expect(cancelledEdit.body.error.code).toBe("EVENT_STATE_CONFLICT");
   });
 
   it("rejects update dates that become inconsistent", async () => {

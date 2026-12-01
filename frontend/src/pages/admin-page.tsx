@@ -957,7 +957,7 @@ function EventsSection() {
                   <Button asChild variant="secondary" size="sm">
                     <Link to={`/events/${event.id}`}>Xem</Link>
                   </Button>
-                  {event.status === "DRAFT" ? (
+                  {event.status !== "CANCELLED" && event.status !== "ENDED" ? (
                     <Button asChild variant="secondary" size="sm">
                       <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
                     </Button>

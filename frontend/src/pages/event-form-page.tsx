@@ -208,7 +208,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
         });
         setEvent(response.data);
 
-        if (response.data.status !== "DRAFT") {
+        if (response.data.status === "CANCELLED" || response.data.status === "ENDED") {
           setState({ status: "not-draft" });
           return;
         }
@@ -274,6 +274,13 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
       const capacity = Number(form.capacity);
       if (!Number.isInteger(capacity) || capacity <= 0) {
         next.capacity = "Sức chứa phải là số nguyên lớn hơn 0, hoặc để trống.";
+      } else if (
+        mode === "edit" &&
+        event &&
+        (event.status === "PUBLISHED" || event.status === "ONGOING") &&
+        capacity < event.registeredCount
+      ) {
+        next.capacity = `Sức chứa không thể nhỏ hơn ${event.registeredCount} sinh viên đã đăng ký.`;
       }
     }
 
@@ -402,8 +409,8 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
         {backLink}
         <EmptyState
           icon={<AlertIcon className="size-5" />}
-          title="Chỉ sửa được sự kiện nháp"
-          description={`“${event.name}” đã được công bố hoặc huỷ nên không thể chỉnh sửa.`}
+          title="Không thể chỉnh sửa sự kiện này"
+          description={`“${event.name}” đã kết thúc hoặc đã bị huỷ nên không thể chỉnh sửa.`}
           action={
             <Button asChild variant="secondary">
               <Link to="/manage/events">Về danh sách quản lý</Link>
@@ -470,6 +477,22 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
           {mode === "edit" && event ? <EventStatusBadge status={event.status} /> : null}
         </PageHeader>
       </div>
+
+      {mode === "edit" &&
+      event &&
+      (event.status === "PUBLISHED" || event.status === "ONGOING") ? (
+        <div
+          role="status"
+          className="mt-5 flex items-start gap-2.5 rounded-control border border-warning/30 bg-warning-soft px-3.5 py-3 text-sm text-warning"
+        >
+          <AlertIcon className="mt-0.5 size-4 shrink-0" />
+          <p>
+            Sự kiện đang công bố ({event.registeredCount} sinh viên đã đăng ký). Thay đổi thời
+            gian hoặc địa điểm sẽ tự động ghi nhận thông báo dời lịch; không thể giảm sức chứa thấp
+            hơn {event.registeredCount}.
+          </p>
+        </div>
+      ) : null}
 
       {formError ? (
         <p
