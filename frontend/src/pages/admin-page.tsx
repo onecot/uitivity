@@ -1205,7 +1205,17 @@ function UsersSection() {
               className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <InitialTile name={user.name} />
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={`Ảnh đại diện ${user.name}`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="size-10 shrink-0 rounded-control border border-border object-cover"
+                  />
+                ) : (
+                  <InitialTile name={user.name} />
+                )}
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
                   <p className="truncate text-meta text-muted-foreground">{user.email}</p>
