@@ -7,9 +7,9 @@ export const organizerSelect = {
   userId: true,
   clubId: true,
   departmentId: true,
-  user: { select: { id: true, name: true } },
-  club: { select: { id: true, name: true, status: true } },
-  department: { select: { id: true, name: true } },
+  user: { select: { id: true, name: true, avatarUrl: true } },
+  club: { select: { id: true, name: true, logoUrl: true, status: true } },
+  department: { select: { id: true, name: true, logoUrl: true } },
 } satisfies Prisma.OrganizerSelect;
 
 export type OrganizerRecord = Prisma.OrganizerGetPayload<{ select: typeof organizerSelect }>;

@@ -131,14 +131,20 @@ export function listClubsForFollow() {
   return prisma.club.findMany({
     where: { status: "APPROVED" },
     orderBy: { name: "asc" },
-    select: { id: true, name: true },
+    select: { id: true, name: true, logoUrl: true },
   });
 }
 
 export function findClub(id: number) {
-  return prisma.club.findUnique({ where: { id }, select: { id: true, name: true, status: true } });
+  return prisma.club.findUnique({
+    where: { id },
+    select: { id: true, name: true, logoUrl: true, status: true },
+  });
 }
 
 export function findDepartment(id: number) {
-  return prisma.department.findUnique({ where: { id }, select: { id: true, name: true } });
+  return prisma.department.findUnique({
+    where: { id },
+    select: { id: true, name: true, logoUrl: true },
+  });
 }

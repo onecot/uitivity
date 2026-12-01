@@ -97,10 +97,16 @@ export async function listFollows(userId: number) {
 
   return {
     tags: tags.map((row) => row.tag),
-    clubs: clubs.filter(Boolean).map((club) => ({ id: club!.id, name: club!.name })),
+    clubs: clubs
+      .filter(Boolean)
+      .map((club) => ({ id: club!.id, name: club!.name, logoUrl: club!.logoUrl })),
     departments: departments
       .filter(Boolean)
-      .map((department) => ({ id: department!.id, name: department!.name })),
+      .map((department) => ({
+        id: department!.id,
+        name: department!.name,
+        logoUrl: department!.logoUrl,
+      })),
   };
 }
 
