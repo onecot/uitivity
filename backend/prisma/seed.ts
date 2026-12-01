@@ -57,14 +57,14 @@ const departments = [
   { id: 5, name: "Khoa Kỹ thuật Máy tính", logoUrl: "/khoa/ktmt.png" },
   { id: 6, name: "Khoa Khoa học và Kỹ thuật Thông tin", logoUrl: "/khoa/khkttt.jpg" },
   // Administrative offices (Phòng/Ban/Văn phòng) that also run UIT events.
-  { id: 7, name: "Phòng Đào tạo Đại học" },
-  { id: 8, name: "Phòng Công tác Sinh viên" },
-  { id: 9, name: "Phòng Kế hoạch Tài chính" },
-  { id: 10, name: "Văn phòng Các chương trình Đặc biệt (OEP)" },
-  { id: 11, name: "Phòng Khoa học Công nghệ, Đối ngoại và Sau đại học" },
-  { id: 12, name: "Phòng Truyền thông và Tư vấn tuyển sinh" },
-  { id: 13, name: "Văn phòng Đảng - Đoàn thể" },
-  { id: 14, name: "Phòng Tổ chức - Hành chính" },
+  { id: 7, name: "Phòng Đào tạo Đại học", logoUrl: "https://8oiejjdwf7ikdc4r.public.blob.vercel-storage.com/logos/2026/uit-default-zcu9FyPf25vdUyU5C6OHhEwqKb1lnq.png" },
+  { id: 8, name: "Phòng Công tác Sinh viên", logoUrl: "https://8oiejjdwf7ikdc4r.public.blob.vercel-storage.com/logos/2026/uit-default-zcu9FyPf25vdUyU5C6OHhEwqKb1lnq.png" },
+  { id: 9, name: "Phòng Kế hoạch Tài chính", logoUrl: "https://8oiejjdwf7ikdc4r.public.blob.vercel-storage.com/logos/2026/uit-default-zcu9FyPf25vdUyU5C6OHhEwqKb1lnq.png" },
+  { id: 10, name: "Văn phòng Các chương trình Đặc biệt (OEP)", logoUrl: "https://8oiejjdwf7ikdc4r.public.blob.vercel-storage.com/logos/2026/department-10-0fMZhPMbA0ipFsZI6u2EXsLwbWFKbY.jpg" },
+  { id: 11, name: "Phòng Khoa học Công nghệ, Đối ngoại và Sau đại học", logoUrl: "https://8oiejjdwf7ikdc4r.public.blob.vercel-storage.com/logos/2026/uit-default-zcu9FyPf25vdUyU5C6OHhEwqKb1lnq.png" },
+  { id: 12, name: "Phòng Truyền thông và Tư vấn tuyển sinh", logoUrl: "https://8oiejjdwf7ikdc4r.public.blob.vercel-storage.com/logos/2026/department-12-PAk0H08CaiPakHojGRY4QZ9TD0fiLR.jpg" },
+  { id: 13, name: "Văn phòng Đảng - Đoàn thể", logoUrl: "https://8oiejjdwf7ikdc4r.public.blob.vercel-storage.com/logos/2026/uit-default-zcu9FyPf25vdUyU5C6OHhEwqKb1lnq.png" },
+  { id: 14, name: "Phòng Tổ chức - Hành chính", logoUrl: "https://8oiejjdwf7ikdc4r.public.blob.vercel-storage.com/logos/2026/uit-default-zcu9FyPf25vdUyU5C6OHhEwqKb1lnq.png" },
 ];
 
 const demoUsers = [
