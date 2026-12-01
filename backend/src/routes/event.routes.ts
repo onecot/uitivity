@@ -21,7 +21,11 @@ import {
   createAnnouncementHandler,
   listAnnouncementsHandler,
 } from "../controllers/announcement.controller.ts";
-import { registerForEventHandler } from "../controllers/registration.controller.ts";
+import {
+  listEventRegistrationsHandler,
+  registerForEventHandler,
+  removeEventRegistrationHandler,
+} from "../controllers/registration.controller.ts";
 import {
   downloadRegistrationsCsvHandler,
   getEventReportHandler,
@@ -36,6 +40,7 @@ import {
   listEventsQuerySchema,
   type EventIdParams,
 } from "../validators/event.ts";
+import { eventRegistrationParamsSchema } from "../validators/registration.ts";
 
 export const eventRouter = Router();
 
@@ -107,6 +112,18 @@ eventRouter.post(
   authenticate,
   validate({ params: eventIdParamsSchema }),
   cancelEventHandler,
+);
+eventRouter.get(
+  "/:id/registrations",
+  authenticate,
+  validate({ params: eventIdParamsSchema }),
+  listEventRegistrationsHandler,
+);
+eventRouter.delete(
+  "/:id/registrations/:registrationId",
+  authenticate,
+  validate({ params: eventRegistrationParamsSchema }),
+  removeEventRegistrationHandler,
 );
 eventRouter.post(
   "/:id/registrations",

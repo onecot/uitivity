@@ -28,11 +28,15 @@ export type CheckInResult = {
 export async function checkIn(
   qrToken: string,
   actor: EventActor,
+  expectedEventId?: number,
 ): Promise<CheckInResult> {
   const committed = await prisma.$transaction(async (tx) => {
     const registration = await registrationModel.findRegistrationByQrToken(qrToken, tx);
     if (!registration) {
       throw new ApiError(404, "INVALID_QR_TOKEN", "No ticket matches this QR token");
+    }
+    if (expectedEventId !== undefined && registration.event.id !== expectedEventId) {
+      throw new ApiError(422, "INVALID_QR_TOKEN", "This ticket belongs to a different event");
     }
 
     // Authority belongs to the event behind the token, never to a role claim.

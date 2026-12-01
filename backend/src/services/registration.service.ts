@@ -6,6 +6,7 @@ import * as eventModel from "../models/event.model.ts";
 import * as registrationModel from "../models/registration.model.ts";
 import * as studentProfileModel from "../models/student-profile.model.ts";
 import {
+  assertCanManageEvent,
   organizerReference,
   type EventActor,
   type OrganizerReference,
@@ -167,11 +168,10 @@ export async function listMyRegistrations(actor: EventActor): Promise<MyRegistra
   );
 }
 
-export async function cancelRegistration(
+async function cancelRegistrationWithLock(
   registrationId: number,
-  actor: EventActor,
+  authorize: (registration: NonNullable<Awaited<ReturnType<typeof registrationModel.findRegistrationById>>>) => void,
 ): Promise<void> {
-  // Read outside the transaction only to learn which event row to lock.
   const preview = await registrationModel.findRegistrationById(registrationId);
   if (!preview) {
     throw new ApiError(404, "NOT_FOUND", "Registration not found");
@@ -188,9 +188,7 @@ export async function cancelRegistration(
     if (!registration) {
       throw new ApiError(404, "NOT_FOUND", "Registration not found");
     }
-    if (registration.userId !== actor.id) {
-      throw new ApiError(403, "FORBIDDEN", "Only the ticket owner can cancel this registration");
-    }
+    authorize(registration);
     if (registration.checkedInAt) {
       throw new ApiError(409, "TICKET_ALREADY_CHECKED_IN", "A checked-in ticket cannot be cancelled");
     }
@@ -206,6 +204,64 @@ export async function cancelRegistration(
       if (oldest) {
         await registrationModel.markRegistered(oldest.id, newQrToken(), tx);
       }
+    }
+  });
+}
+
+export async function cancelRegistration(
+  registrationId: number,
+  actor: EventActor,
+): Promise<void> {
+  await cancelRegistrationWithLock(registrationId, (registration) => {
+    if (registration.userId !== actor.id) {
+      throw new ApiError(403, "FORBIDDEN", "Only the ticket owner can cancel this registration");
+    }
+  });
+}
+
+export async function listEventRegistrations(eventId: number, actor: EventActor) {
+  const event = await eventModel.findEventById(eventId);
+  if (!event) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+  await assertCanManageEvent(event, actor);
+
+  const rows = await registrationModel.listRegistrationsByEvent(eventId);
+  let waitlistIndex = 0;
+  return rows.map((row) => {
+    const waitlistPosition = row.status === "WAITLISTED" ? ++waitlistIndex : null;
+    return {
+      id: row.id,
+      status: row.status,
+      checkedInAt: row.checkedInAt,
+      createdAt: row.createdAt,
+      waitlistPosition,
+      user: {
+        id: row.user.id,
+        name: row.user.name,
+        email: row.user.email,
+        avatarUrl: row.user.avatarUrl,
+        studentId: row.user.studentProfile?.studentId ?? null,
+        className: row.user.studentProfile?.className ?? null,
+      },
+    };
+  });
+}
+
+export async function removeEventRegistration(
+  eventId: number,
+  registrationId: number,
+  actor: EventActor,
+): Promise<void> {
+  const event = await eventModel.findEventById(eventId);
+  if (!event) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+  await assertCanManageEvent(event, actor);
+
+  await cancelRegistrationWithLock(registrationId, (registration) => {
+    if (registration.eventId !== eventId) {
+      throw new ApiError(404, "NOT_FOUND", "Registration not found for this event");
     }
   });
 }

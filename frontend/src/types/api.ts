@@ -451,3 +451,27 @@ export type ProfileUpdateInput = {
   phone?: string | null;
   avatarUrl?: string | null;
 };
+
+export type EventAttendee = {
+  id: number;
+  status: RegistrationStatus;
+  checkedInAt: string | null;
+  createdAt: string;
+  waitlistPosition: number | null;
+  user: {
+    id: number;
+    name: string;
+    email: string;
+    avatarUrl: string | null;
+    studentId: string | null;
+    className: string | null;
+  };
+};
+
+export type EventAttendeesResponse = {
+  data: EventAttendee[];
+};
+
+export type EventReportResponse = {
+  data: EventReport;
+};

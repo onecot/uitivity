@@ -144,9 +144,10 @@ function PrimaryButton({
       );
     case "waitlisted":
       return (
-        <Button asChild variant="secondary" className="w-full">
-          <Link to="/tickets">Xem vé của tôi</Link>
-        </Button>
+        <div className="flex min-h-10 w-full items-center justify-center rounded-control border border-warning/30 bg-warning-soft px-3 py-2 text-center text-sm font-medium text-warning">
+          Đang ở danh sách chờ
+          {action.ticket.waitlistPosition ? ` (#${action.ticket.waitlistPosition})` : ""}
+        </div>
       );
     case "waitlist":
       return (

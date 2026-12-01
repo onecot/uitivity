@@ -224,6 +224,28 @@ export function markRegistered(
  * `(user_id, event_id)` race. Only that constraint means ALREADY_REGISTERED; a
  * surprise unique violation (for example a QR token collision) stays a 500.
  */
+export function listRegistrationsByEvent(eventId: number) {
+  return prisma.registration.findMany({
+    where: { eventId },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: {
+      id: true,
+      status: true,
+      checkedInAt: true,
+      createdAt: true,
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          avatarUrl: true,
+          studentProfile: { select: { studentId: true, className: true } },
+        },
+      },
+    },
+  });
+}
+
 export function isDuplicateRegistrationError(error: unknown): boolean {
   return isUniqueConstraintError(error, "user_id", "userid", "event_id", "eventid");
 }

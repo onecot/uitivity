@@ -7,7 +7,7 @@ import { EventReportDialog } from "@/components/events/event-report-dialog.tsx";
 import { EventManagersDialog } from "@/components/events/event-managers-dialog.tsx";
 import { AnnouncementDialog } from "@/components/events/announcement-dialog.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
-import { CalendarIcon, MapPinIcon, MoreVerticalIcon, ScanIcon } from "@/components/icons.tsx";
+import { CalendarIcon, MapPinIcon, MoreVerticalIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -140,7 +140,7 @@ function EventRow({
         </div>
 
         <h3 className="line-clamp-2 text-body font-semibold leading-snug tracking-tight text-foreground">
-          <Link to={`/events/${event.id}`} className="hover:text-primary">
+          <Link to={`/manage/events/${event.id}`} className="hover:text-primary">
             {event.name}
           </Link>
         </h3>
@@ -164,7 +164,7 @@ function EventRow({
 
       <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-auto sm:justify-end">
         <Button asChild variant="secondary" size="sm">
-          <Link to={`/events/${event.id}`}>Xem</Link>
+          <Link to={`/manage/events/${event.id}`}>Quản lý</Link>
         </Button>
 
         {event.status === "DRAFT" ? (
@@ -370,12 +370,6 @@ export default function ManageEventsPage() {
           description="Sự kiện của các đơn vị bạn phụ trách, xếp theo giai đoạn."
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button asChild variant="secondary">
-            <Link to="/scan">
-              <ScanIcon />
-              Quét QR
-            </Link>
-          </Button>
           {organizers.length > 0 ? (
             <StarBorder
               as={Link}

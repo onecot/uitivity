@@ -531,15 +531,33 @@ export default function TicketsPage() {
                 )}
               </div>
 
-              <div className="mt-3 space-y-0.5 text-center">
+              <div className="mt-3 space-y-2 text-center">
                 <p className="text-sm font-medium text-foreground">{user?.name}</p>
                 {user?.studentProfile ? (
                   <p className="text-xs text-muted-foreground">
                     {school.labels.studentId} {user.studentProfile.studentId}
                   </p>
                 ) : null}
+                {selected.qrToken ? (
+                  <div className="flex items-center justify-between gap-2 rounded-control border border-border bg-muted/50 px-3 py-2 text-left">
+                    <code className="min-w-0 flex-1 select-all truncate font-mono text-xs text-foreground">
+                      {selected.qrToken}
+                    </code>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(selected.qrToken ?? "");
+                        toast({ title: "Đã sao chép mã vé", variant: "success" });
+                      }}
+                    >
+                      Sao chép
+                    </Button>
+                  </div>
+                ) : null}
                 <p className="text-xs text-muted-foreground">
-                  Đưa mã này cho ban tổ chức tại cửa.
+                  Đưa mã này (hoặc sao chép mã) cho ban tổ chức tại cửa.
                 </p>
               </div>
 
