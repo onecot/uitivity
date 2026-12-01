@@ -711,7 +711,7 @@ function OrganiserCard({
             loading="lazy"
             referrerPolicy="no-referrer"
             onError={() => setLogoFailed(true)}
-            className="size-10 shrink-0 rounded-control border border-border bg-card object-contain p-1"
+            className="size-10 shrink-0 rounded-control border border-border bg-white object-contain p-1"
           />
         ) : (
           <span
