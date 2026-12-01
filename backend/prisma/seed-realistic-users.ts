@@ -248,6 +248,7 @@ async function main() {
       // 4. Create 16 STAFF and link each to their department (+ CTSV staff also covers #40).
       const staffByDeptId = new Map<number, number>();
       const validDeptIds = new Set(departments.map((d) => d.id));
+      const deptStaffRows: Array<{ userId: number; departmentId: number }> = [];
       for (const spec of STAFF_SPECS) {
         if (!validDeptIds.has(spec.departmentId)) {
           continue;
@@ -260,97 +261,122 @@ async function main() {
             role: "STAFF",
           },
         });
-        await tx.departmentStaff.create({
-          data: { userId: staff.id, departmentId: spec.departmentId },
-        });
+        deptStaffRows.push({ userId: staff.id, departmentId: spec.departmentId });
         staffByDeptId.set(spec.departmentId, staff.id);
       }
       // External partner unit (#40) is co-managed by CTSV staff (#8) if present.
       const ctsvStaffId = staffByDeptId.get(8) ?? admin.id;
       if (validDeptIds.has(40) && !staffByDeptId.has(40)) {
-        await tx.departmentStaff.create({
-          data: { userId: ctsvStaffId, departmentId: 40 },
-        });
+        deptStaffRows.push({ userId: ctsvStaffId, departmentId: 40 });
         staffByDeptId.set(40, ctsvStaffId);
       }
-
-      // 5. Create 80 STUDENT accounts + StudentProfiles.
-      const createdStudents: Array<{ id: number; studentId: string; email: string }> = [];
-      for (const spec of students) {
-        const user = await tx.user.create({
-          data: {
-            name: spec.name,
-            email: spec.email,
-            passwordHash,
-            role: "STUDENT",
-            studentProfile: {
-              create: {
-                studentId: spec.studentId,
-                className: spec.className,
-                departmentId: spec.departmentId,
-              },
-            },
-          },
-        });
-        createdStudents.push({ id: user.id, studentId: spec.studentId, email: spec.email });
+      if (deptStaffRows.length > 0) {
+        await tx.departmentStaff.createMany({ data: deptStaffRows });
       }
+
+      // 5. Create 80 STUDENT accounts + StudentProfiles in bulk.
+      await tx.user.createMany({
+        data: students.map((spec) => ({
+          name: spec.name,
+          email: spec.email,
+          passwordHash,
+          role: "STUDENT" as const,
+        })),
+      });
+      const createdUserRows = await tx.user.findMany({
+        where: { role: "STUDENT" },
+        select: { id: true, email: true },
+      });
+      const userIdByEmail = new Map(createdUserRows.map((u) => [u.email, u.id]));
+      const createdStudents = students.map((spec) => {
+        const id = userIdByEmail.get(spec.email);
+        if (!id) throw new Error(`Missing created user for ${spec.email}`);
+        return { id, studentId: spec.studentId, email: spec.email };
+      });
+      await tx.studentProfile.createMany({
+        data: students.map((spec) => ({
+          userId: userIdByEmail.get(spec.email)!,
+          studentId: spec.studentId,
+          className: spec.className,
+          departmentId: spec.departmentId,
+        })),
+      });
 
       // 6. Populate club_members across all 20 clubs (OWNER, OFFICER, MEMBER, PENDING).
       // Keep primary demo student (25520001) as OFFICER of club 1 & MEMBER of club 2 only.
       const demoStudent =
         createdStudents.find((s) => s.studentId === "25520001") ?? createdStudents[0];
       const pool = createdStudents.filter((s) => s.id !== demoStudent.id);
-      let membershipCount = 0;
+      const clubMemberRows: Array<{
+        clubId: number;
+        userId: number;
+        status: "ACTIVE" | "PENDING";
+        position: "OWNER" | "OFFICER" | "MEMBER";
+        joinedAt: Date | null;
+      }> = [];
 
       for (let cIdx = 0; cIdx < clubs.length; cIdx += 1) {
         const club = clubs[cIdx];
         const addedUserIds = new Set<number>();
 
-        const addMember = async (
+        const queueMember = (
           userId: number,
           status: "ACTIVE" | "PENDING",
           position: "OWNER" | "OFFICER" | "MEMBER",
         ) => {
           if (addedUserIds.has(userId)) return;
           addedUserIds.add(userId);
-          await tx.clubMember.create({
-            data: {
-              clubId: club.id,
-              userId,
-              status,
-              position,
-              joinedAt: status === "ACTIVE" ? new Date(now.getTime() - 30 * 86_400_000) : null,
-            },
+          clubMemberRows.push({
+            clubId: club.id,
+            userId,
+            status,
+            position,
+            joinedAt: status === "ACTIVE" ? new Date(now.getTime() - 30 * 86_400_000) : null,
           });
-          membershipCount += 1;
         };
 
         // 1 OWNER + 2 OFFICERs + 6 MEMBERs + 2 PENDING per club, rotating through pool.
         const base = cIdx * 4;
-        await addMember(pool[base % pool.length].id, "ACTIVE", "OWNER");
+        queueMember(pool[base % pool.length].id, "ACTIVE", "OWNER");
 
         if (cIdx === 0) {
-          await addMember(demoStudent.id, "ACTIVE", "OFFICER");
-          await addMember(pool[(base + 1) % pool.length].id, "ACTIVE", "OFFICER");
+          queueMember(demoStudent.id, "ACTIVE", "OFFICER");
+          queueMember(pool[(base + 1) % pool.length].id, "ACTIVE", "OFFICER");
         } else {
-          await addMember(pool[(base + 1) % pool.length].id, "ACTIVE", "OFFICER");
-          await addMember(pool[(base + 2) % pool.length].id, "ACTIVE", "OFFICER");
+          queueMember(pool[(base + 1) % pool.length].id, "ACTIVE", "OFFICER");
+          queueMember(pool[(base + 2) % pool.length].id, "ACTIVE", "OFFICER");
         }
 
         if (cIdx === 1) {
-          await addMember(demoStudent.id, "ACTIVE", "MEMBER");
+          queueMember(demoStudent.id, "ACTIVE", "MEMBER");
         }
         for (let m = 3; m <= 8; m += 1) {
-          await addMember(pool[(base + m) % pool.length].id, "ACTIVE", "MEMBER");
+          queueMember(pool[(base + m) % pool.length].id, "ACTIVE", "MEMBER");
         }
         for (let p = 9; p <= 10; p += 1) {
-          await addMember(pool[(base + p) % pool.length].id, "PENDING", "MEMBER");
+          queueMember(pool[(base + p) % pool.length].id, "PENDING", "MEMBER");
         }
       }
+      if (clubMemberRows.length > 0) {
+        await tx.clubMember.createMany({ data: clubMemberRows });
+      }
 
-      // 7. Populate registrations & training_point_logs across all 23 events.
-      let registrationCount = 0;
-      let pointLogCount = 0;
+      // 7. Populate registrations & training_point_logs across all 23 events in bulk.
+      const registrationRows: Array<{
+        userId: number;
+        eventId: number;
+        status: "REGISTERED" | "WAITLISTED" | "CANCELLED";
+        qrToken: string | null;
+        checkedInAt?: Date | null;
+        checkedInBy?: number | null;
+        createdAt: Date;
+      }> = [];
+      const pointLogRows: Array<{
+        studentId: string;
+        eventId: number;
+        points: number;
+        semester: string;
+      }> = [];
 
       for (let eIdx = 0; eIdx < events.length; eIdx += 1) {
         const ev = events[eIdx];
@@ -376,10 +402,6 @@ async function main() {
           picked.push(createdStudents[(startOffset + i) % createdStudents.length]);
         }
 
-        // Ensure demoStudent (25520001) has a realistic mix:
-        // - Checked-in on the first 4 past events (with training points)
-        // - Registered on 2 upcoming events (leaving others open to register live)
-        // - Waitlisted on full event #155
         const demoIdx = picked.findIndex((s) => s.id === demoStudent.id);
         if (demoIdx !== -1) {
           picked.splice(demoIdx, 1);
@@ -404,76 +426,71 @@ async function main() {
               ? new Date(ev.startTime.getTime() + (10 + (i % 25)) * 60_000)
               : null;
 
-            await tx.registration.create({
-              data: {
-                userId: st.id,
-                eventId: ev.id,
-                status: "REGISTERED",
-                qrToken: makeQrToken(),
-                checkedInAt,
-                checkedInBy: shouldCheckIn ? checkerId : null,
-                createdAt: regCreatedAt,
-              },
+            registrationRows.push({
+              userId: st.id,
+              eventId: ev.id,
+              status: "REGISTERED",
+              qrToken: makeQrToken(),
+              checkedInAt,
+              checkedInBy: shouldCheckIn ? checkerId : null,
+              createdAt: regCreatedAt,
             });
-            registrationCount += 1;
 
             if (shouldCheckIn && ev.trainingPoints > 0) {
-              await tx.trainingPointLog.create({
-                data: {
-                  studentId: st.studentId,
-                  eventId: ev.id,
-                  points: ev.trainingPoints,
-                  semester: SEMESTER,
-                },
+              pointLogRows.push({
+                studentId: st.studentId,
+                eventId: ev.id,
+                points: ev.trainingPoints,
+                semester: SEMESTER,
               });
-              pointLogCount += 1;
             }
           } else if (i < targetRegistered + targetWaitlist) {
-            await tx.registration.create({
-              data: {
-                userId: st.id,
-                eventId: ev.id,
-                status: "WAITLISTED",
-                qrToken: null,
-                createdAt: regCreatedAt,
-              },
+            registrationRows.push({
+              userId: st.id,
+              eventId: ev.id,
+              status: "WAITLISTED",
+              qrToken: null,
+              createdAt: regCreatedAt,
             });
-            registrationCount += 1;
           } else {
-            await tx.registration.create({
-              data: {
-                userId: st.id,
-                eventId: ev.id,
-                status: "CANCELLED",
-                qrToken: null,
-                createdAt: regCreatedAt,
-              },
+            registrationRows.push({
+              userId: st.id,
+              eventId: ev.id,
+              status: "CANCELLED",
+              qrToken: null,
+              createdAt: regCreatedAt,
             });
-            registrationCount += 1;
           }
         }
       }
 
+      if (registrationRows.length > 0) {
+        await tx.registration.createMany({ data: registrationRows });
+      }
+      if (pointLogRows.length > 0) {
+        await tx.trainingPointLog.createMany({ data: pointLogRows });
+      }
+
       // 8. Seed initial follows for demoStudent (3 tags, 1 club, 1 department).
-      for (const tag of tags.slice(0, 3)) {
-        await tx.userTag.create({ data: { userId: demoStudent.id, tagId: tag.id } });
-      }
-      if (clubs[0]) {
-        await tx.followedUnit.create({ data: { userId: demoStudent.id, clubId: clubs[0].id } });
-      }
-      if (departments[0]) {
-        await tx.followedUnit.create({
-          data: { userId: demoStudent.id, departmentId: departments[0].id },
+      if (tags.length > 0) {
+        await tx.userTag.createMany({
+          data: tags.slice(0, 3).map((tag) => ({ userId: demoStudent.id, tagId: tag.id })),
         });
+      }
+      const followedRows: Array<{ userId: number; clubId?: number; departmentId?: number }> = [];
+      if (clubs[0]) followedRows.push({ userId: demoStudent.id, clubId: clubs[0].id });
+      if (departments[0]) followedRows.push({ userId: demoStudent.id, departmentId: departments[0].id });
+      if (followedRows.length > 0) {
+        await tx.followedUnit.createMany({ data: followedRows });
       }
 
       return {
         users: 1 + staffByDeptId.size - (validDeptIds.has(40) ? 1 : 0) + createdStudents.length,
         staff: STAFF_SPECS.filter((s) => validDeptIds.has(s.departmentId)).length,
         students: createdStudents.length,
-        clubMembers: membershipCount,
-        registrations: registrationCount,
-        pointLogs: pointLogCount,
+        clubMembers: clubMemberRows.length,
+        registrations: registrationRows.length,
+        pointLogs: pointLogRows.length,
       };
     },
     { timeout: TRANSACTION_TIMEOUT_MS },
