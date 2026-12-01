@@ -1,5 +1,6 @@
 import { prisma } from "../config/prisma.ts";
 import { semesterFor } from "../config/semester.ts";
+import { publishCheckIn } from "../lib/realtime.ts";
 import { ApiError } from "../middlewares/error-handler.ts";
 import * as registrationModel from "../models/registration.model.ts";
 import * as trainingPointModel from "../models/training-point.model.ts";
@@ -28,7 +29,7 @@ export async function checkIn(
   qrToken: string,
   actor: EventActor,
 ): Promise<CheckInResult> {
-  return prisma.$transaction(async (tx) => {
+  const committed = await prisma.$transaction(async (tx) => {
     const registration = await registrationModel.findRegistrationByQrToken(qrToken, tx);
     if (!registration) {
       throw new ApiError(404, "INVALID_QR_TOKEN", "No ticket matches this QR token");
@@ -102,15 +103,34 @@ export async function checkIn(
     }
 
     return {
-      registrationId: registration.id,
-      checkedInAt,
-      pointsAwarded: registration.event.trainingPoints,
-      attendee: {
-        name: registration.user.name,
-        studentId: profile.studentId,
-        className: profile.className,
+      result: {
+        registrationId: registration.id,
+        checkedInAt,
+        pointsAwarded: registration.event.trainingPoints,
+        attendee: {
+          name: registration.user.name,
+          studentId: profile.studentId,
+          className: profile.className,
+        },
+        event: { id: registration.event.id, name: registration.event.name },
       },
-      event: { id: registration.event.id, name: registration.event.name },
+      organizer: registration.event.organizer,
+      attendeeUserId: registration.userId,
     };
   });
+
+  void publishCheckIn(
+    {
+      registrationId: committed.result.registrationId,
+      eventId: committed.result.event.id,
+      eventName: committed.result.event.name,
+      userId: committed.attendeeUserId,
+      attendeeName: committed.result.attendee.name,
+      checkedInAt: committed.result.checkedInAt.toISOString(),
+      pointsAwarded: committed.result.pointsAwarded,
+    },
+    committed.organizer,
+  );
+
+  return committed.result;
 }

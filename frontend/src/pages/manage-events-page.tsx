@@ -33,6 +33,7 @@ import { ApiError, api, getStoredToken, storeToken, AUTH_EXPIRED_EVENT } from "@
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDayMonth, formatTime } from "@/lib/format.ts";
+import { subscribeCheckIn } from "@/lib/realtime.ts";
 import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type {
@@ -248,6 +249,37 @@ export default function ManageEventsPage() {
 
     return () => controller.abort();
   }, [reloadToken]);
+
+  useEffect(() => {
+    return subscribeCheckIn((payload) => {
+      let matched = false;
+      setState((current) => {
+        if (current.status !== "ready") {
+          return current;
+        }
+        const exists = current.events.some((ev) => ev.id === payload.eventId);
+        if (!exists) {
+          return current;
+        }
+        matched = true;
+        return {
+          ...current,
+          events: current.events.map((ev) =>
+            ev.id === payload.eventId
+              ? { ...ev, checkedInCount: ev.checkedInCount + 1 }
+              : ev,
+          ),
+        };
+      });
+      if (matched) {
+        toast({
+          title: `${payload.attendeeName} vừa check-in`,
+          description: payload.eventName,
+          variant: "success",
+        });
+      }
+    });
+  }, [toast]);
 
   async function handleConfirm() {
     if (!confirm || busy) {
