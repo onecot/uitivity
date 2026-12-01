@@ -40,6 +40,7 @@ export type EventOrganizer = {
   type: "CLUB" | "DEPARTMENT" | "USER";
   id: number;
   name: string;
+  logoUrl: string | null;
 };
 
 export type EventPhase = "UPCOMING" | "ONGOING" | "ENDED";
@@ -48,6 +49,7 @@ export type EventTag = {
   id: number;
   name: string;
   slug: string;
+  sortOrder?: number;
 };
 
 export type ApiEvent = {
@@ -109,11 +111,11 @@ export type MyRegistrationEvent = {
   name: string;
   status: EventStatus;
   startTime: string;
-  endTime: string;
+  endTime: string | null;
   location: string;
   coverUrl: string | null;
   trainingPoints: number;
-  capacity: number;
+  capacity: number | null;
   organizer: EventOrganizer;
 };
 
@@ -178,6 +180,7 @@ export type MyOrganizer = {
   type: "CLUB" | "DEPARTMENT";
   id: number;
   name: string;
+  logoUrl: string | null;
 };
 
 export type MyOrganizersResponse = {
@@ -252,7 +255,11 @@ export type NewEventNotification = {
   endTime: string | null;
   location: string;
   createdAt: string;
-  organizer: { club: { name: string } | null; department: { name: string } | null };
+  organizer: {
+    club: { name: string } | null;
+    department: { name: string } | null;
+    user: { name: string } | null;
+  };
 };
 
 export type ChangeNotification = EventChange & {
@@ -403,6 +410,7 @@ export type AdminUser = {
   email: string;
   phone: string | null;
   role: "STUDENT" | "STAFF" | "ADMIN";
+  avatarUrl: string | null;
   createdAt: string;
   studentProfile: {
     studentId: string;

@@ -40,33 +40,39 @@ export function useLandingData(): LandingData {
     const controller = new AbortController();
     const { signal } = controller;
 
-    void Promise.all([
+    void Promise.allSettled([
       api<ListEventsResponse>("/events?timeframe=upcoming&limit=8", { signal }),
       api<TopicTagsResponse>("/tags", { signal }),
       api<UnitListResponse>("/departments", { signal }),
       api<ClubListResponse>("/clubs?limit=1", { signal }),
-    ])
-      .then(([events, topics, departments, clubs]) => {
-        setData({
-          events: [...events.data].sort(
-            (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
-          ),
-          topics: topics.data,
-          faculties: departments.data
-            .filter((unit) => unit.name.startsWith("Khoa "))
-            .map((unit) => ({ id: unit.id, name: unit.name, logoUrl: unit.logoUrl ?? null })),
-          eventTotal: events.meta.total,
-          clubTotal: clubs.meta.total,
-          loading: false,
-          failed: false,
-        });
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") {
-          return;
-        }
-        setData((current) => ({ ...current, loading: false, failed: true }));
+    ]).then(([eventsRes, topicsRes, departmentsRes, clubsRes]) => {
+      if (signal.aborted) {
+        return;
+      }
+
+      const eventsOk = eventsRes.status === "fulfilled";
+      const events = eventsOk ? eventsRes.value : null;
+      const topics = topicsRes.status === "fulfilled" ? topicsRes.value.data : [];
+      const departments =
+        departmentsRes.status === "fulfilled" ? departmentsRes.value.data : [];
+      const clubsTotal = clubsRes.status === "fulfilled" ? clubsRes.value.meta.total : 0;
+
+      setData({
+        events: events
+          ? [...events.data].sort(
+              (a, b) => new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+            )
+          : [],
+        topics,
+        faculties: departments
+          .filter((unit) => unit.name.startsWith("Khoa "))
+          .map((unit) => ({ id: unit.id, name: unit.name, logoUrl: unit.logoUrl ?? null })),
+        eventTotal: events ? events.meta.total : 0,
+        clubTotal: clubsTotal,
+        loading: false,
+        failed: !eventsOk,
       });
+    });
 
     return () => controller.abort();
   }, []);

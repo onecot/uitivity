@@ -209,7 +209,7 @@ describe("GET /api/v1/me/organizers", () => {
       .set(auth(officer.token));
     expect(clubOnly.status).toBe(200);
     expect(clubOnly.body.data).toEqual([
-      { type: "CLUB", id: clubA.id, name: clubA.name },
+      { type: "CLUB", id: clubA.id, name: clubA.name, logoUrl: null },
     ]);
 
     const staff = await createTestUser("STAFF");
@@ -220,7 +220,7 @@ describe("GET /api/v1/me/organizers", () => {
       .set(auth(staff.token));
     expect(departmentOnly.status).toBe(200);
     expect(departmentOnly.body.data).toEqual([
-      { type: "DEPARTMENT", id: department.id, name: department.name },
+      { type: "DEPARTMENT", id: department.id, name: department.name, logoUrl: null },
     ]);
   });
 });

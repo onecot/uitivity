@@ -30,9 +30,12 @@ Socket.IO is out of scope for this delivery.
 
 Frontend dependencies that are allowed:
 
-- **Tailwind CSS** and **shadcn/ui** (Radix primitives, `cva`, `clsx`,
-  `tailwind-merge`) for styling and accessible components.
+- **Tailwind CSS** and **shadcn/ui** (Radix primitives including
+  `@radix-ui/react-dropdown-menu`, `cva`, `clsx`, `tailwind-merge`) for styling
+  and accessible components.
 - **React Router** for routing.
+- **motion** and **@hugeicons/react** / **@hugeicons/core-free-icons** for
+  approved UI motion and icons.
 - One QR display library and one camera QR scanner library.
 
 Deliberately **not** used — do not add:

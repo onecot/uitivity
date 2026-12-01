@@ -6,7 +6,7 @@
   "main": "dist/src/server.js",
   "scripts": {
     "dev": "node --watch src/server.ts",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
     "start": "node dist/src/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "node scripts/test.mjs --runInBand",
@@ -17,7 +17,8 @@
     "db:seed": "node prisma/seed.ts",
     "db:import-clubs": "node prisma/import-clubs.ts",
     "db:demo-passwords": "node prisma/demo-passwords.ts",
-    "db:migrate-images": "node prisma/migrate-images.ts"
+    "db:migrate-images": "node prisma/migrate-images.ts",
+    "db:import-new-events": "node prisma/import-new-events.ts"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",

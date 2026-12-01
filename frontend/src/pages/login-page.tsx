@@ -9,7 +9,7 @@ import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
-import { validateEmail, validatePassword } from "@/lib/validation.ts";
+import { validateEmail } from "@/lib/validation.ts";
 
 type Errors = { email?: string; password?: string };
 
@@ -33,7 +33,7 @@ export default function LoginPage() {
 
     const nextErrors: Errors = {
       email: validateEmail(email),
-      password: validatePassword(password),
+      password: password.length === 0 ? "Nhập mật khẩu." : undefined,
     };
     setErrors(nextErrors);
     if (nextErrors.email || nextErrors.password) {

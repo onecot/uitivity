@@ -73,6 +73,12 @@ function timeLabel(iso: string): string {
   }).format(new Date(iso));
 }
 
+type HostOption = { key: string; name: string };
+
+function organizerKey(organizer: ApiEvent["organizer"]): string {
+  return `${organizer.type}:${organizer.id}`;
+}
+
 function groupByDay(events: ApiEvent[]): Array<[string, ApiEvent[]]> {
   const groups = new Map<string, ApiEvent[]>();
   for (const event of events) {
@@ -153,7 +159,7 @@ export default function EventsPage() {
           return false;
         }
       }
-      if (host !== "all" && event.organizer.name !== host) {
+      if (host !== "all" && organizerKey(event.organizer) !== host) {
         return false;
       }
       if (selectedTags.length > 0) {
@@ -173,16 +179,20 @@ export default function EventsPage() {
     });
 
   const groups = groupByDay(filtered);
-  const hosts = [...new Set(allEvents.map((event) => event.organizer.name))].sort((a, b) =>
-    a.localeCompare(b, "vi"),
-  );
+  const hostMap = new Map<string, string>();
+  for (const event of allEvents) {
+    hostMap.set(organizerKey(event.organizer), event.organizer.name);
+  }
+  const hosts: HostOption[] = [...hostMap.entries()]
+    .map(([key, name]) => ({ key, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "vi"));
   const visibleGroups = groups.slice(0, visibleDays);
   const hasMore = groups.length > visibleGroups.length;
 
   // Filters start a fresh list; the scroll keeps appending days until the end.
   useEffect(() => {
     setVisibleDays(DAYS_PER_BATCH);
-  }, [timeframe, selectedTags, selectedDate, query]);
+  }, [timeframe, selectedTags, selectedDate, host, query]);
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -218,6 +228,10 @@ export default function EventsPage() {
     <Button variant="secondary" onClick={() => setSelectedTags([])}>
       Bỏ chọn chủ đề
     </Button>
+  ) : host !== "all" ? (
+    <Button variant="secondary" onClick={() => setHost("all")}>
+      Bỏ lọc đơn vị
+    </Button>
   ) : needle ? (
     <Button variant="secondary" onClick={() => setQuery("")}>
       Xoá tìm kiếm
@@ -237,7 +251,7 @@ export default function EventsPage() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
+          <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 pb-3 backdrop-blur">
             <TextTabs<string>
               ariaLabel="Khoảng thời gian"
               value={selectedDate ? "none" : timeframe}
@@ -251,7 +265,7 @@ export default function EventsPage() {
               ]}
             />
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto">
               <div className="flex items-center gap-0.5 rounded-full bg-muted/70 p-1">
                 <Button
                   variant={mode === "card" ? "secondary" : "ghost"}
@@ -347,7 +361,7 @@ export default function EventsPage() {
               <div className="mt-6 space-y-8">
                 {visibleGroups.map(([key, events]) => (
                   <section key={key} aria-label={dayLabel(events[0].startTime)}>
-                    <h2 className="sticky top-16 z-10 bg-background/95 py-2 text-sm font-semibold capitalize backdrop-blur">
+                    <h2 className="sticky top-44 z-10 bg-background/95 py-2 text-sm font-semibold capitalize backdrop-blur sm:top-30">
                       {dayLabel(events[0].startTime)}
                     </h2>
 
@@ -383,8 +397,8 @@ export default function EventsPage() {
         </div>
 
         {isDesktop ? (
-        <aside>
-          <div className="sticky top-20 space-y-7">
+        <aside className="sticky top-20">
+          <div className="space-y-7">
             <MiniMonth
               events={allEvents}
               selectedDate={selectedDate}
@@ -432,17 +446,15 @@ function EventListRow({ event }: { event: ApiEvent }) {
             {event.organizer.name} · {event.location}
           </span>
         </span>
-        <span className="flex items-center gap-3 pt-0.5 text-meta text-muted-foreground">
+        <span className="flex items-center gap-3 pt-0.5 text-meta tabular-nums text-muted-foreground">
           {event.phase === "ENDED" ? (
             <span>Đã diễn ra</span>
           ) : event.isFull ? (
             <span>Hết chỗ</span>
           ) : event.seatsLeft !== null ? (
-            <span className="hidden sm:inline">Còn {event.seatsLeft} chỗ</span>
+            <span>Còn {event.seatsLeft} chỗ</span>
           ) : null}
-          <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
-            →
-          </span>
+          <span aria-hidden="true">→</span>
         </span>
       </Link>
     </li>
@@ -687,7 +699,7 @@ function HostFilter({
   value,
   onChange,
 }: {
-  hosts: string[];
+  hosts: HostOption[];
   value: string;
   onChange: (value: string) => void;
 }) {
@@ -717,9 +729,9 @@ function HostFilter({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">Tất cả đơn vị</SelectItem>
-          {hosts.map((name) => (
-            <SelectItem key={name} value={name}>
-              {name}
+          {hosts.map((option) => (
+            <SelectItem key={option.key} value={option.key}>
+              {option.name}
             </SelectItem>
           ))}
         </SelectContent>

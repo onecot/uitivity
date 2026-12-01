@@ -66,8 +66,9 @@ Keep one `events` table and add `listing_type` (`MANAGED` default, `LISTED`):
 A public announcement becomes a `LISTED` row only when it is a **seminar, information
 session, hội thảo, workshop or talkshow** with a date and a start time. Tournaments,
 competitions, sports fixtures, recruitment drives and internal club activities stay
-out, even when they are open to students; the same applies to announcements whose
-only source is Facebook, because the importer accepts `uit.edu.vn` URLs only.
+out, even when they are open to students. Facebook posts are accepted as a
+source (2026-12-01); the URL-only importer was removed and every event is
+created through the app or a small data script.
 Club data (name, field, contact) is imported separately from
 `prisma/data/uit-clubs.json` with `npm run db:import-clubs`.
 

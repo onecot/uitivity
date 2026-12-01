@@ -27,6 +27,7 @@ export type OrganizerReference = {
   type: "CLUB" | "DEPARTMENT" | "USER";
   id: number;
   name: string;
+  logoUrl: string | null;
 };
 
 export type EventPhase = "UPCOMING" | "ONGOING" | "ENDED";
@@ -86,17 +87,28 @@ export function organizerReference(organizer: OrganizerRecord): OrganizerReferen
   assertOrganizerShape(organizer);
 
   if (organizer.type === "CLUB" && organizer.club) {
-    return { type: "CLUB", id: organizer.club.id, name: organizer.club.name };
+    return {
+      type: "CLUB",
+      id: organizer.club.id,
+      name: organizer.club.name,
+      logoUrl: organizer.club.logoUrl,
+    };
   }
   if (organizer.type === "DEPARTMENT" && organizer.department) {
     return {
       type: "DEPARTMENT",
       id: organizer.department.id,
       name: organizer.department.name,
+      logoUrl: organizer.department.logoUrl,
     };
   }
   if (organizer.type === "USER" && organizer.user) {
-    return { type: "USER", id: organizer.user.id, name: organizer.user.name };
+    return {
+      type: "USER",
+      id: organizer.user.id,
+      name: organizer.user.name,
+      logoUrl: organizer.user.avatarUrl,
+    };
   }
 
   throw new ApiError(422, "ORGANIZER_INVALID", "Event organizer configuration is invalid");
@@ -407,8 +419,9 @@ export async function cancelEvent(
     endTime: event.endTime,
     location: event.location,
   });
+  const counts = await eventModel.getEventCounts([updated.id]);
 
-  return toEventResponse(updated, undefined);
+  return toEventResponse(updated, counts.get(updated.id));
 }
 
 /**
@@ -460,8 +473,9 @@ export async function rescheduleEvent(
       location: input.location ?? event.location,
     },
   );
+  const counts = await eventModel.getEventCounts([updated.id]);
 
-  return toEventResponse(updated, undefined);
+  return toEventResponse(updated, counts.get(updated.id));
 }
 
 async function findEventOr404(id: number): Promise<eventModel.EventRecord> {

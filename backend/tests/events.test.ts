@@ -339,6 +339,43 @@ describe("event state transitions", () => {
     const publicCancelled = await request(app).get(api(`/events/${publishedId}`));
     expect(publicCancelled.status).toBe(404);
   });
+
+  it("preserves registeredCount when rescheduling or cancelling an event", async () => {
+    const { club, token } = await clubManagerFixture();
+    const student = await createTestUser("STUDENT");
+    await prisma.studentProfile.create({
+      data: {
+        userId: student.id,
+        studentId: String(25520000 + (student.id % 9999)).padStart(8, "0"),
+        className: "KTPM2025",
+      },
+    });
+    const studentToken = signTestToken("STUDENT", student.id);
+
+    const created = await createDraft({ type: "CLUB", id: club.id }, token);
+    const eventId = created.body.data.id;
+    await request(app).post(api(`/events/${eventId}/publish`)).set("Authorization", `Bearer ${token}`);
+
+    const reg = await request(app)
+      .post(api(`/events/${eventId}/registrations`))
+      .set("Authorization", `Bearer ${studentToken}`);
+    expect(reg.status).toBe(201);
+
+    const newStart = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+    const newEnd = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000 + 2 * 60 * 60 * 1000).toISOString();
+    const rescheduled = await request(app)
+      .post(api(`/events/${eventId}/reschedule`))
+      .set("Authorization", `Bearer ${token}`)
+      .send({ startTime: newStart, endTime: newEnd });
+    expect(rescheduled.status).toBe(200);
+    expect(rescheduled.body.data.registeredCount).toBe(1);
+
+    const cancelled = await request(app)
+      .post(api(`/events/${eventId}/cancel`))
+      .set("Authorization", `Bearer ${token}`);
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.body.data.registeredCount).toBe(1);
+  });
 });
 
 describe("GET /api/v1/events timeframes", () => {

@@ -289,20 +289,15 @@ function EventRow({ event, index }: { event: ApiEvent; index: number }) {
             {event.organizer.name}
           </span>
         </span>
-        <span className="flex items-center gap-3">
+        <span className="flex items-center gap-3 tabular-nums">
           {event.phase === "ENDED" ? null : event.isFull ? (
-            <Badge variant="warning" className="hidden sm:inline-flex">
-              Đã đủ chỗ
-            </Badge>
+            <Badge variant="warning">Đã đủ chỗ</Badge>
           ) : event.seatsLeft !== null ? (
-            <span className="hidden text-meta text-muted-foreground sm:inline">
+            <span className="text-meta text-muted-foreground">
               {formatSeats(event.seatsLeft, false)}
             </span>
           ) : null}
-          <span
-            aria-hidden="true"
-            className="text-muted-foreground transition-transform group-hover:translate-x-1"
-          >
+          <span aria-hidden="true" className="text-muted-foreground">
             →
           </span>
         </span>

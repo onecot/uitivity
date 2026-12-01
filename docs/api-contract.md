@@ -194,15 +194,15 @@ No `passwordHash` or `password_hash` ever appears in an API response.
 | PATCH | `/api/v1/clubs/:id/members/:userId` | OFFICER/OWNER của CLB đó | **đã làm** | Duyệt hoặc từ chối (`APPROVE`/`REJECT`) |
 | DELETE | `/api/v1/clubs/:id/membership` | thành viên `ACTIVE` | **đã làm** | Tự rời CLB (→ `LEFT`); đơn `PENDING` trả `409 NOT_ACTIVE_MEMBER` |
 | POST | `/api/v1/clubs` | STUDENT+ | [CUT: out of scope for this delivery] chưa làm | Gửi đăng ký mở CLB (→ `PENDING`); demo clubs come from seed |
-| PATCH | `/api/v1/clubs/:id` | OWNER/ADMIN | chưa làm | Sửa hồ sơ CLB |
-| DELETE | `/api/club-members/:id` | chính chủ/OWNER | chưa làm | Rời CLB / xoá thành viên |
+| PATCH | `/api/v1/clubs/:id` | OWNER/OFFICER/ADMIN | **đã làm** | Cập nhật `logoUrl` của CLB |
+| DELETE | `/api/v1/club-members/:id` | chính chủ/OWNER | chưa làm (thay bằng `DELETE /api/v1/clubs/:id/membership`) | Rời CLB / xoá thành viên |
 
 > **Chốt 2026-11-18 (slice 3):** hai path cũ `POST /clubs/:id/join-requests` và
 > `PATCH /club-members/:id` đã được thay bằng `/clubs/:id/join` và
 > `/clubs/:id/members/:userId` cho nhất quán với `GET /clubs/:id/members`.
 > `SET_POSITION` chưa làm; `PATCH` hiện chỉ nhận `APPROVE` và `REJECT`.
 
-`GET /api/clubs?search=&status=APPROVED&page=1&limit=20`
+`GET /api/v1/clubs?search=&status=APPROVED&page=1&limit=20`
 
 ```jsonc
 { "data": [ { "id": 3, "name": "CLB Lập trình Web – WebDev Studios", "logoUrl": "…",
@@ -210,7 +210,7 @@ No `passwordHash` or `password_hash` ever appears in an API response.
   "meta": { "page": 1, "limit": 20, "total": 6, "totalPages": 1 } }
 ```
 
-`GET /api/clubs/:id`
+`GET /api/v1/clubs/:id`
 
 ```jsonc
 { "data": { "id": 3, "name": "…", "description": "…", "logoUrl": "…", "status": "APPROVED",
@@ -237,16 +237,19 @@ gọi CLB B trả `403 FORBIDDEN`.
 
 | Method | Path | Quyền | Mô tả |
 |---|---|---|---|
-| GET | `/api/events` | public | Danh sách + lọc |
-| GET | `/api/events/:id` | public | Chi tiết + `viewer` |
-| POST | `/api/events` | STUDENT+ (là organizer) | Tạo (→ `DRAFT`) |
-| PATCH | `/api/events/:id` | organizer | Sửa |
-| DELETE | `/api/events/:id` | organizer | Xoá (chỉ `DRAFT`) |
-| POST | `/api/events/:id/publish` | organizer | `DRAFT` → `PUBLISHED` |
-| POST | `/api/events/:id/cancel` | organizer/ADMIN | → `CANCELLED` |
-| GET | `/api/events/:id/stats` | [CUT: out of scope for this delivery] organizer | Số liệu dashboard (§3.6) |
+| GET | `/api/v1/events` | public | Danh sách + lọc |
+| GET | `/api/v1/events/:id` | public | Chi tiết + `viewer` |
+| POST | `/api/v1/events` | STUDENT+ (là organizer) | Tạo (→ `DRAFT`) |
+| PATCH | `/api/v1/events/:id` | organizer | Sửa |
+| DELETE | `/api/v1/events/:id` | chưa làm | Xoá (chỉ `DRAFT`) |
+| POST | `/api/v1/events/:id/publish` | organizer | `DRAFT` → `PUBLISHED` |
+| POST | `/api/v1/events/:id/cancel` | organizer/ADMIN | → `CANCELLED` |
+| POST | `/api/v1/events/:id/reschedule` | organizer/ADMIN | Dời lịch + ghi `event_changes` |
+| GET/POST | `/api/v1/events/:id/announcements` | public / organizer | Thông báo sự kiện |
+| GET/POST/DELETE | `/api/v1/events/:id/managers` | organizer/ADMIN | Đồng quản lý sự kiện |
+| GET | `/api/v1/events/:id/stats` | [CUT: out of scope for this delivery] organizer | Số liệu dashboard (§3.6) |
 
-`GET /api/events?search=&timeframe=upcoming|past|all&page=&limit=`
+`GET /api/v1/events?search=&timeframe=upcoming|past|all&page=&limit=`
 
 - `timeframe` defaults to `all` (the historical behaviour). Time is the single
   source of truth: `upcoming` keeps events whose end time is still ahead, `past`
@@ -254,38 +257,25 @@ gọi CLB B trả `403 FORBIDDEN`.
   start time (newest first). A finished event stays visible whether its status is `ENDED` or
   `PUBLISHED`; only `DRAFT` and `CANCELLED` are hidden. An event without an end
   time uses the same two hour estimate as `phase`.
-- The list mixes the two kinds of event: `MANAGED` (registration and tickets run
-  inside UITivity) and `LISTED` (a curated link to a public announcement).
+- Every event is `MANAGED` (the legacy `LISTED` kind was removed on 2026-11-24;
+  `sourceUrl`, `partnerName`, and `sourceCheckedAt` are provenance metadata only).
 
 ```jsonc
 { "data": [ { "id": 10, "name": "Workshop Git", "status": "PUBLISHED",
-              "listingType": "MANAGED", "phase": "UPCOMING",
+              "phase": "UPCOMING",
               "organizer": { "type": "CLUB", "id": 3, "name": "CLB Lập trình Web – WebDev Studios" },
               "startTime": "…", "endTime": "…", "location": "…",
               "trainingPoints": 5, "capacity": 100,
               "registeredCount": 87, "seatsLeft": 13, "isFull": false,
               "coverUrl": "…",
-              "sourceUrl": null, "registrationUrl": null, "partnerName": null,
-              "sourceChannel": null, "sourceCheckedAt": null },
-            { "id": 31, "name": "GS. Stefan Fischer: Agentic AI", "status": "PUBLISHED",
-              "listingType": "LISTED", "phase": "ENDED",
-              "organizer": { "type": "DEPARTMENT", "id": 6, "name": "Khoa Khoa học Máy tính" },
-              "trainingPoints": null, "registeredCount": null, "seatsLeft": null,
-              "isFull": null, "waitlistCount": null,
-              "sourceUrl": "https://forum.uit.edu.vn/t/…", "sourceChannel": "STUDENT_FORUM",
-              "registrationUrl": "https://forms.gle/…", "partnerName": null,
-              "sourceCheckedAt": "2026-11-22T03:00:00.000Z" } ],
-  "meta": { "page": 1, "limit": 20, "total": 17, "totalPages": 1 } }
+              "sourceUrl": null, "partnerName": null, "sourceCheckedAt": null } ],
+  "meta": { "page": 1, "limit": 20, "total": 23, "totalPages": 2 } }
 ```
 
 - `phase` is derived from `startTime`/`endTime` (`UPCOMING`, `ONGOING`, `ENDED`),
-  so a LISTED event needs no status transition job. `status` still describes the
-  record itself and stays `PUBLISHED`.
-- For `LISTED` rows the booking columns are `null`: `trainingPoints`,
-  `registeredCount`, `waitlistCount`, `seatsLeft`, `isFull`. There is no ticket,
-  no check-in and no training point.
+  while `status` describes the record itself (`DRAFT`, `PUBLISHED`, `ONGOING`, `ENDED`, `CANCELLED`).
 
-`GET /api/events/:id`
+`GET /api/v1/events/:id`
 
 ```jsonc
 { "data": { "id": 10, "name": "…", "description": "…", "speaker": "TS. Trần B",
@@ -307,6 +297,7 @@ console is the only way to change platform-wide data without a code edit.
 | GET | `/api/v1/admin/clubs?status=PENDING` | Clubs in one status, pending first |
 | PATCH | `/api/v1/admin/clubs/:id` | `{"status":"APPROVED"\|"REJECTED"}` |
 | GET | `/api/v1/admin/departments` | Departments with their staff |
+| PATCH | `/api/v1/admin/departments/:id` | `{"logoUrl":"..."\|null}`; update department logo |
 | POST | `/api/v1/admin/departments/:id/staff` | `{"email":"..."}`; promotes a student to `STAFF` |
 | DELETE | `/api/v1/admin/departments/:id/staff/:userId` | Remove department authority |
 | GET | `/api/v1/admin/events` | Every event, any organizer (`status`, `search`, paginated) |
@@ -508,23 +499,13 @@ Rules:
                            { "semester": "2025-2", "total": 9 } ] } }
 ```
 
-### 3.7. Admin
+### 3.7. Admin (superseded by §3.3.0)
 
-[CUT: out of scope for this delivery] Admin club approval and overview
-statistics. Department management remains reference material for a later slice.
-
-| Method | Path | Quyền | Mô tả |
-|---|---|---|---|
-| GET | `/api/admin/clubs?status=PENDING` | [CUT] ADMIN | Đơn đăng ký mở CLB |
-| PATCH | `/api/admin/clubs/:id` | [CUT] ADMIN | `{ "action": "APPROVE" \| "REJECT" }` |
-| GET | `/api/departments` | đã đăng nhập | Danh sách khoa |
-| POST | `/api/departments` | ADMIN | Tạo khoa |
-| GET | `/api/departments/:id/staff` | ADMIN | Nhân sự khoa |
-| POST | `/api/departments/:id/staff` | ADMIN | `{ "userId": 5 }` gán vào khoa |
-| GET | `/api/admin/stats/overview` | [CUT] ADMIN | Thẻ số liệu trang chủ admin |
-
-> [CUT: out of scope for this delivery] The club approval endpoints above are
-> not delivered; demo clubs come from seed.
+> **Note:** Admin club approval (`GET/PATCH /api/v1/admin/clubs`), department
+> management (`/api/v1/admin/departments`), users, events, and tags
+> (`POST/PATCH/DELETE /api/v1/admin/tags`) are implemented under `/api/v1/admin/*`
+> (see §3.3.0). `POST /api/departments` and `GET /api/admin/stats/overview` remain
+> out of scope.
 
 ### 3.8. Chủ đề, theo dõi, thông báo (đã triển khai ở `/api/v1`)
 
@@ -643,7 +624,7 @@ statistics. Department management remains reference material for a later slice.
 
 ## Uploads (added 2026-11-25)
 
-### `POST /uploads`
+### `POST /api/v1/uploads`
 
 Uploads one image and returns its public URL. Raw body, not multipart.
 
@@ -670,7 +651,7 @@ Errors: `UPLOAD_INVALID_TYPE` (400), `UPLOAD_EMPTY` (400), `UPLOAD_TOO_LARGE`
 Both require the event organizer manager or an admin; both return
 `FORBIDDEN` 403 otherwise and `NOT_FOUND` 404 for an unknown event.
 
-### `GET /events/{id}/report`
+### `GET /api/v1/events/{id}/report`
 
 ```json
 200 { "data": { "eventId": 137, "eventName": "…", "capacity": 40,
@@ -682,7 +663,7 @@ Both require the event organizer manager or an admin; both return
 whole percentage of registered, `pointsAwarded` sums the point logs written at
 check-in.
 
-### `GET /events/{id}/registrations.csv`
+### `GET /api/v1/events/{id}/registrations.csv`
 
 `Content-Type: text/csv; charset=utf-8`, header row
 `Họ tên,MSSV,Email,Trạng thái,Đăng ký lúc,Điểm danh lúc`, UTF-8 BOM so Excel
@@ -691,13 +672,13 @@ Status labels: `Đã đăng ký`, `Danh sách chờ`, `Đã huỷ`.
 
 ## Profile and password (added 2026-11-25)
 
-### `PATCH /auth/profile` (auth)
+### `PATCH /api/v1/auth/profile` (auth)
 
 Body `{ "name"?: string, "phone"?: string | null }`; name 2–120 characters,
 phone 10 digits or empty. Email, MSSV and role are immutable here. Returns
 `200 { "data": User }` like `GET /auth/me`.
 
-### `POST /auth/password` (auth)
+### `POST /api/v1/auth/password` (auth)
 
 Body `{ "currentPassword": string, "newPassword": string }` (new ≥ 8) → `204`.
 Wrong current password → `401 INVALID_CREDENTIALS`.

@@ -289,8 +289,10 @@ describe("follows", () => {
       .get(api("/me/follows"))
       .set("Authorization", `Bearer ${student.token}`);
 
-    expect(follows.body.data.clubs).toEqual([{ id: club.id, name: club.name }]);
-    expect(follows.body.data.departments).toEqual([{ id: department.id, name: expect.any(String) }]);
+    expect(follows.body.data.clubs).toEqual([{ id: club.id, name: club.name, logoUrl: null }]);
+    expect(follows.body.data.departments).toEqual([
+      { id: department.id, name: expect.any(String), logoUrl: null },
+    ]);
 
     const missing = await request(app)
       .put(api("/me/units/club/999999"))

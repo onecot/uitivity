@@ -903,6 +903,8 @@ function EventsSection() {
               <SelectItem value="all">Tất cả trạng thái</SelectItem>
               <SelectItem value="DRAFT">Nháp</SelectItem>
               <SelectItem value="PUBLISHED">Đã công bố</SelectItem>
+              <SelectItem value="ONGOING">Đang diễn ra</SelectItem>
+              <SelectItem value="ENDED">Đã kết thúc</SelectItem>
               <SelectItem value="CANCELLED">Đã huỷ</SelectItem>
             </SelectContent>
           </Select>
@@ -955,9 +957,11 @@ function EventsSection() {
                   <Button asChild variant="secondary" size="sm">
                     <Link to={`/events/${event.id}`}>Xem</Link>
                   </Button>
-                  <Button asChild variant="secondary" size="sm">
-                    <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
-                  </Button>
+                  {event.status === "DRAFT" ? (
+                    <Button asChild variant="secondary" size="sm">
+                      <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
+                    </Button>
+                  ) : null}
                   {(event.status === "PUBLISHED" || event.status === "ONGOING") &&
                   new Date(event.startTime).getTime() > Date.now() ? (
                     <Button
@@ -968,7 +972,7 @@ function EventsSection() {
                       Dời lịch
                     </Button>
                   ) : null}
-                  {event.status === "CANCELLED" ? null : (
+                  {event.status === "PUBLISHED" || event.status === "ONGOING" ? (
                     <Button
                       variant="destructive-ghost"
                       size="sm"
@@ -976,7 +980,7 @@ function EventsSection() {
                     >
                       Huỷ
                     </Button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </li>
@@ -1203,7 +1207,17 @@ function UsersSection() {
               className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex min-w-0 items-center gap-3">
-                <InitialTile name={user.name} />
+                {user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={`Ảnh đại diện ${user.name}`}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="size-10 shrink-0 rounded-control border border-border object-cover"
+                  />
+                ) : (
+                  <InitialTile name={user.name} />
+                )}
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
                   <p className="truncate text-meta text-muted-foreground">{user.email}</p>

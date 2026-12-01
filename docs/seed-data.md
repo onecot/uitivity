@@ -1,7 +1,7 @@
 > Status: this file documents the **destructive demo reset** (`npm run db:seed`).
 > The database used for the release holds the real dataset described in
-> [release-notes.md](release-notes.md): 16 managed events imported from official
-> UIT sources, 20 clubs and 60 student accounts. Running the seed replaces that
+> [release-notes.md](release-notes.md): 23 managed events with Blob media,
+> 20 clubs and 60 student accounts. Running the seed replaces that
 > data with the mock set below.
 
 # Seed Data Spec
@@ -37,7 +37,7 @@ All three accounts use the password from `SEED_DEMO_PASSWORD`.
 | 2 | `staff@uit.edu.vn` | `STAFF` | Quét QR check-in |
 | 3 | `admin@uit.edu.vn` | `ADMIN` | Duyệt CLB, khoa |
 
-**Hồ sơ sinh viên của id 1:** `student_id = "25521234"`, `class_name = "KTMT2022"`,
+**Hồ sơ sinh viên của id 1:** `student_id = "25521234"`, `class_name = "KTPM2025"`,
 `department_id = 1`.
 
 **50 sinh viên giả:** `sv001@uit.edu.vn` … `sv050@uit.edu.vn`, MSSV 8 số sinh tự động,
@@ -78,7 +78,8 @@ Tên theo danh mục "Khoa - Bộ môn" trên uit.edu.vn (kiểm 2026-11-24).
 8 đơn vị 7–14 là phòng/ban thật của UIT, cùng bảng `departments` để có thể gán
 quyền quản lý sự kiện như khoa. 6 khoa có `logo_url` trỏ file trong
 `frontend/public/khoa/` (`khmt.png`, `httt.png`, `mmtt.png`, `cnpm.png`,
-`ktmt.png`, `khkttt.jpg`); phòng/ban không có logo riêng.
+`ktmt.png`, `khkttt.jpg`). Các phòng/văn phòng dùng logo UIT trên Blob;
+riêng OEP và Phòng Truyền thông và Tư vấn tuyển sinh có logo riêng.
 
 `department_staff`: id 2 (STAFF) thuộc khoa 1.
 
@@ -98,8 +99,8 @@ Tên và mô tả lấy từ danh mục CLB - Đội - Nhóm chính thức của
 | 6 | CLB Sách và Hành động UIT (BAIT) | `PENDING` | 0 |
 
 CLB 6 là đơn chờ duyệt để demo trang `/admin/clubs`. Mỗi CLB có `description` 1–2 câu (không để
-trống, vì card và trang chi tiết cần nội dung). Cả 6 CLB đều có `logoUrl`: 1–3 trỏ tới
-site chính thức của CLB, 4–6 trỏ file trong `frontend/public/` (OEC, UIT Media, BAIT).
+trống, vì card và trang chi tiết cần nội dung). Cả 6 CLB đều có `logoUrl`: CLB 3 trỏ tới
+site chính thức của CLB (`inseclab.uit.edu.vn`), còn CLB 1–2 và 4–6 trỏ file trong `frontend/public/`.
 
 `organizers`: one `type=CLUB` organizer per club, plus one `type=DEPARTMENT`
 organizer for department 1. There is no `type=USER` organizer.
@@ -190,9 +191,8 @@ The script refuses to run unless `SEED_DEMO_PASSWORD` is set and
 before deleting anything.
 
 - Xoá theo thứ tự FK trước khi tạo:
-  `training_point_logs → registrations → events → organizers → club_members → student_profiles →
-  department_staff → clubs → departments → users`.
-- Tạo theo thứ tự ngược lại.
+  `training_point_logs → event_announcements → event_managers → event_changes → event_tags → user_tags → followed_units → registrations → events → organizers → club_members → student_profiles → department_staff → tags → clubs → departments → users`.
+- Tạo theo thứ tự ngược lại (bao gồm `tags` 8 dòng, `event_tags`, `user_tags`, `followed_units`).
 - Dùng `createMany` cho 50 sinh viên và các `registrations` hàng loạt.
 - In ra cuối script: số bảng đã tạo + 3 tài khoản demo, để người chạy biết đã xong.
 
@@ -203,7 +203,7 @@ before deleting anything.
 - `GET /api/v1/events?status=PUBLISHED` trả ≥ 8 sự kiện sắp tới.
 - Sự kiện 3 có `isFull = true`, `waitlistCount = 5`.
 - id 1 có 1 vé `REGISTERED` + 1 vé `WAITLISTED` cho các sự kiện sắp tới.
-- `/api/v1/me/training-points/semesters` trả `2026-1`.
+- `GET /api/v1/me/training-points` trả danh sách học kỳ có `2026-1`.
 - Chạy seed lần hai cho cùng ID và cùng số dòng.
 
 ---

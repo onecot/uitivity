@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils.ts";
 
 /**
@@ -15,13 +16,27 @@ export function Logo({
   /** Force the white square used in unit lists so every cell is identical. */
   tile?: boolean;
 }) {
+  const [failed, setFailed] = useState(false);
   const transparent = /\.(png|svg|webp)(\?|#|$)/i.test(src);
+
+  if (failed) {
+    return (
+      <span
+        aria-hidden="true"
+        className={cn(
+          "inline-block shrink-0 rounded-control bg-muted",
+          className,
+        )}
+      />
+    );
+  }
 
   return (
     <img
       src={src}
       alt=""
       loading="lazy"
+      onError={() => setFailed(true)}
       className={cn(
         "shrink-0 rounded-control object-contain",
         tile || transparent ? "bg-white p-0.5" : "",

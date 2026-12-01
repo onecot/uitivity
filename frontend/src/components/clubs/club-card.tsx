@@ -15,11 +15,11 @@ export function ClubCard({ club }: { club: ClubSummary }) {
     <Link
       to={`/clubs/${club.id}`}
       className={cn(
-        "group block rounded-card transition-transform hover:-translate-y-0.5 focus-visible:outline-none",
-        "focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+        "group block rounded-card focus-visible:outline-none",
+        "focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       )}
     >
-      <Card className="flex h-full flex-col gap-3 p-5">
+      <Card className="flex h-full flex-col gap-3 p-5 transition-colors hover:border-primary/40">
         <div className="flex items-start gap-3">
           {club.logoUrl ? (
             <Logo src={club.logoUrl} className="size-11" />
@@ -47,7 +47,7 @@ export function ClubCard({ club }: { club: ClubSummary }) {
             <UsersIcon className="size-4" />
             {club.memberCount} thành viên
           </span>
-          <span aria-hidden="true" className="text-primary transition-transform group-hover:translate-x-1">
+          <span aria-hidden="true" className="text-primary">
             →
           </span>
         </p>

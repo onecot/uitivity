@@ -182,8 +182,16 @@ export default function EventDetailPage() {
           // client joins it from the caller's registrations.
           try {
             nextTicket = await loadTicket(eventId, controller.signal);
-          } catch {
+          } catch (ticketError) {
+            if (ticketError instanceof DOMException && ticketError.name === "AbortError") {
+              throw ticketError;
+            }
             nextTicket = null;
+            toast({
+              title: "Không kiểm tra được trạng thái vé",
+              description: "Vui lòng tải lại trang trước khi thao tác đăng ký.",
+              variant: "destructive",
+            });
           }
         }
 
@@ -391,10 +399,10 @@ export default function EventDetailPage() {
             label: "Chỗ ngồi",
             value: (
               <>
-                {event.seatsLeft === null || event.isFull === null
+                {event.seatsLeft === null
                   ? "Không giới hạn chỗ"
                   : formatSeats(event.seatsLeft, event.isFull)}
-                <span className="mt-1 block text-meta text-muted-foreground">
+                <span className="mt-1 block text-meta tabular-nums text-muted-foreground">
                   {event.registeredCount ?? 0}/{event.capacity ?? "∞"} đã đăng ký
                   {(event.waitlistCount ?? 0) > 0
                     ? ` · ${event.waitlistCount} người chờ`
@@ -689,15 +697,10 @@ function OrganiserCard({
   organizerLabel: string;
   partnerLine: string | null;
 }) {
+  const [logoFailed, setLogoFailed] = useState(false);
   const tint = coverTint(event.organizer.name);
-  const typeLabel =
-    event.organizer.name === school.labels.externalPartnerUnit
-      ? "Đối tác"
-      : event.organizer.type === "CLUB"
-        ? "Câu lạc bộ"
-        : event.organizer.type === "DEPARTMENT"
-          ? "Khoa"
-          : "Cá nhân";
+  const isExternalPartner = event.organizer.name === school.labels.externalPartnerUnit;
+  const showLogo = !isExternalPartner && Boolean(event.organizer.logoUrl) && !logoFailed;
 
   return (
     <section aria-labelledby="organizer-heading" className="space-y-3 border-t border-border pt-5">
@@ -709,19 +712,32 @@ function OrganiserCard({
       </h2>
 
       <div className="mt-3 flex items-center gap-3">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-control text-base font-semibold",
-            tint.bg,
-            tint.text,
-          )}
-        >
-          {organizerLabel.trim().charAt(0).toUpperCase()}
-        </span>
+        {showLogo ? (
+          <img
+            src={event.organizer.logoUrl ?? undefined}
+            alt={`Logo ${organizerLabel}`}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setLogoFailed(true)}
+            className="size-10 shrink-0 rounded-control border border-border bg-white object-contain p-1"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-control text-base font-semibold",
+              tint.bg,
+              tint.text,
+            )}
+          >
+            {organizerLabel.trim().charAt(0).toUpperCase()}
+          </span>
+        )}
         <div className="min-w-0">
           <p className="truncate text-body font-medium text-foreground">{organizerLabel}</p>
-          <p className="text-meta text-muted-foreground">{typeLabel}</p>
+          {isExternalPartner ? (
+            <p className="text-meta text-muted-foreground">Đối tác</p>
+          ) : null}
         </div>
       </div>
 
@@ -740,8 +756,3 @@ function OrganiserCard({
     </section>
   );
 }
-
-/**
- * Actions for a LISTED event: registration happens on the official page, never
- * inside UITivity, so there is no ticket, waitlist, seat count or points here.
- */
