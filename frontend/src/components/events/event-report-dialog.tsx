@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatPoints } from "@/lib/format.ts";
+import { subscribeCheckIn } from "@/lib/realtime.ts";
 import type { EventReport } from "@/types/api.ts";
 
 type ReportState =
@@ -52,6 +53,37 @@ export function EventReportDialog({
 
     return () => controller.abort();
   }, [event, reloadToken]);
+
+  useEffect(() => {
+    if (!event) {
+      return;
+    }
+    const targetEventId = event.id;
+    return subscribeCheckIn((payload) => {
+      if (payload.eventId !== targetEventId) {
+        return;
+      }
+      setState((current) => {
+        if (current.status !== "ready") {
+          return current;
+        }
+        const nextCheckedIn = current.report.checkedIn + 1;
+        const nextRate =
+          current.report.registered > 0
+            ? Math.round((nextCheckedIn / current.report.registered) * 100)
+            : 0;
+        return {
+          status: "ready",
+          report: {
+            ...current.report,
+            checkedIn: nextCheckedIn,
+            attendanceRate: nextRate,
+            pointsAwarded: current.report.pointsAwarded + payload.pointsAwarded,
+          },
+        };
+      });
+    });
+  }, [event]);
 
   const report = state.status === "ready" ? state.report : null;
   const rows = report
