@@ -354,20 +354,64 @@ export async function updateEvent(
   }
   await assertCanManageEvent(event, actor);
 
-  if (event.status !== "DRAFT") {
-    throw new ApiError(409, "EVENT_STATE_CONFLICT", "Only DRAFT events can be edited");
+  if (event.status === "CANCELLED" || event.status === "ENDED") {
+    throw new ApiError(409, "EVENT_STATE_CONFLICT", "Cancelled or ended events cannot be edited");
   }
   validateCombinedSchedule(event, input);
 
+  const counts = await eventModel.getEventCounts([id]);
+  const currentCounts = counts.get(id);
+  const registeredCount = currentCounts?.registeredCount ?? 0;
+
+  if (
+    input.capacity !== undefined &&
+    input.capacity !== null &&
+    input.capacity < registeredCount
+  ) {
+    throw new ApiError(
+      422,
+      "EVENT_CAPACITY_BELOW_REGISTERED",
+      `Capacity cannot be less than the ${registeredCount} active registrations`,
+    );
+  }
+
   const { tagIds, ...data } = input;
-  await eventModel.updateDraftEvent(id, data);
+  const isLive = event.status === "PUBLISHED" || event.status === "ONGOING";
+  const nextStart = data.startTime ?? event.startTime;
+  const nextEnd = data.endTime === undefined ? event.endTime : data.endTime;
+  const nextLocation = data.location ?? event.location;
+  const scheduleChanged =
+    isLive &&
+    (nextStart.getTime() !== event.startTime.getTime() ||
+      (nextEnd?.getTime() ?? null) !== (event.endTime?.getTime() ?? null) ||
+      nextLocation !== event.location);
+
+  await eventModel.updateEventWithOptionalChange(
+    id,
+    data,
+    scheduleChanged
+      ? {
+          actorId: actor.id,
+          before: {
+            startTime: event.startTime,
+            endTime: event.endTime,
+            location: event.location,
+          },
+          after: {
+            startTime: nextStart,
+            endTime: nextEnd,
+            location: nextLocation,
+          },
+        }
+      : null,
+  );
 
   if (tagIds) {
     await topicService.setEventTags(id, tagIds);
   }
 
   const updated = (await eventModel.findEventById(id))!;
-  return toEventResponse(updated, undefined);
+  return toEventResponse(updated, currentCounts);
 }
 
 export async function publishEvent(

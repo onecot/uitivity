@@ -190,6 +190,11 @@ function EventRow({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
+            {event.status === "PUBLISHED" || event.status === "ONGOING" ? (
+              <DropdownMenuItem asChild>
+                <Link to={`/manage/events/${event.id}/edit`}>Sửa sự kiện</Link>
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuItem onSelect={onReport}>Báo cáo</DropdownMenuItem>
             <DropdownMenuItem onSelect={onAnnounce}>Gửi thông báo</DropdownMenuItem>
             <DropdownMenuItem onSelect={onManagers}>Người quản lý</DropdownMenuItem>
