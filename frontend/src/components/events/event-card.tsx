@@ -72,7 +72,7 @@ export function EventCard({ event }: { event: ApiEvent }) {
               </Badge>
             ) : null}
           </div>
-          <span aria-hidden="true" className="text-muted-foreground transition-transform group-hover:translate-x-1">
+          <span aria-hidden="true" className="text-muted-foreground">
             →
           </span>
         </div>

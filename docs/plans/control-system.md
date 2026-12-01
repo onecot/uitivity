@@ -19,7 +19,7 @@ press is 8px; a surface that holds content is 12px.** Nothing is square.
 
 | Size | Height | Padding | Type |
 | --- | --- | --- | --- |
-| `sm` | 30px | `px-2.5` | 13px (`text-meta`) |
+| `sm` | 32px | `px-2.5` | 13px (`text-meta`) |
 | default | 36px | `px-3` | 14px (`text-sm`) |
 | `lg` | 44px | `px-4` | 14px, for the one mobile CTA |
 | `icon` | 36px | — | 16px glyph, circular |
@@ -41,8 +41,8 @@ density uses 36px.
 | Chip | `text-muted-foreground` | `text-foreground` | `border-border` |
 | Chip active | `bg-primary-soft text-primary` | same | `border-primary/40` |
 
-Focus is always a 2px `primary/40` ring plus the border turning primary; the
-ring is never removed. Disabled is `opacity-50` and no pointer events.
+Focus is always a 2px `primary/20` ring plus the border turning primary; the
+ring is never removed. Disabled is `opacity-60` and no pointer events.
 
 Rules:
 

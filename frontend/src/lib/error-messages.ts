@@ -36,6 +36,16 @@ const MESSAGES: Record<string, string> = {
     "Thời gian mới chưa hợp lệ: giờ kết thúc phải sau giờ bắt đầu và không sớm hơn hạn đăng ký.",
   TAG_TAKEN: "Mã chủ đề này đã tồn tại. Chọn mã khác.",
   TAG_IN_USE: "Chủ đề còn sự kiện hoặc người theo dõi nên chưa xoá được.",
+  ALREADY_ASSIGNED: "Tài khoản này đã được gán cho đơn vị này rồi.",
+  ALREADY_MANAGER: "Tài khoản này đã là đồng quản lý của sự kiện.",
+  ORGANIZER_INVALID: "Thông tin đơn vị tổ chức không hợp lệ.",
+  ORGANIZER_NOT_CONFIGURED: "Đơn vị này chưa được cấu hình quyền tạo sự kiện.",
+  USER_NOT_FOUND: "Không tìm thấy tài khoản với email này.",
+  UNKNOWN_ERROR: "Đã có lỗi không xác định. Vui lòng thử lại.",
+  UPLOAD_INVALID_TYPE: "Chỉ hỗ trợ ảnh JPG, PNG hoặc WebP.",
+  UPLOAD_EMPTY: "Tệp ảnh trống. Vui lòng chọn ảnh khác.",
+  UPLOAD_TOO_LARGE: "Ảnh vượt quá dung lượng tối đa 4 MB.",
+  UPLOAD_NOT_CONFIGURED: "Chức năng tải ảnh chưa được cấu hình trên máy chủ.",
 };
 
 export function messageForError(error: unknown): string {

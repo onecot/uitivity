@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { coverTint } from "@/lib/cover-tint.ts";
 import { cn } from "@/lib/utils.ts";
 
@@ -10,13 +11,16 @@ type EventCoverProps = {
 
 /** Real cover when available, otherwise a soft block keyed by the organizer. */
 export function EventCover({ coverUrl, name, organizerName, className }: EventCoverProps) {
-  if (coverUrl) {
+  const [failed, setFailed] = useState(false);
+
+  if (coverUrl && !failed) {
     return (
       <img
         src={coverUrl}
         alt={`Ảnh bìa ${name}`}
         loading="lazy"
         decoding="async"
+        onError={() => setFailed(true)}
         className={cn("size-full object-cover", className)}
       />
     );

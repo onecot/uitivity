@@ -7,7 +7,7 @@ import { EventReportDialog } from "@/components/events/event-report-dialog.tsx";
 import { EventManagersDialog } from "@/components/events/event-managers-dialog.tsx";
 import { AnnouncementDialog } from "@/components/events/announcement-dialog.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
-import { CalendarIcon, MapPinIcon, ScanIcon } from "@/components/icons.tsx";
+import { CalendarIcon, MapPinIcon, MoreVerticalIcon, ScanIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -19,6 +19,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
@@ -159,19 +166,6 @@ function EventRow({
           <Link to={`/events/${event.id}`}>Xem</Link>
         </Button>
 
-        <Button variant="secondary" size="sm" onClick={onReport}>
-          Báo cáo
-        </Button>
-        <Button variant="secondary" size="sm" onClick={onAnnounce}>
-          Gửi thông báo
-        </Button>
-        <Button variant="secondary" size="sm" onClick={onManagers}>
-          Người quản lý
-        </Button>
-        <Button variant="secondary" size="sm" onClick={onExportCsv} disabled={exporting}>
-          {exporting ? "Đang tải…" : "Xuất CSV"}
-        </Button>
-
         {event.status === "DRAFT" ? (
           <>
             <Button asChild variant="secondary" size="sm">
@@ -183,21 +177,37 @@ function EventRow({
           </>
         ) : null}
 
-        {canReschedule ? (
-          <Button variant="secondary" size="sm" onClick={onReschedule}>
-            Dời lịch
-          </Button>
-        ) : null}
-
-        {event.status === "PUBLISHED" || event.status === "ONGOING" ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onCancel}
-          >
-            Huỷ sự kiện
-          </Button>
-        ) : null}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="secondary"
+              size="icon"
+              aria-label={`Thao tác khác cho ${event.name}`}
+              className="size-8"
+            >
+              <MoreVerticalIcon className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onReport}>Báo cáo</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onAnnounce}>Gửi thông báo</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onManagers}>Người quản lý</DropdownMenuItem>
+            <DropdownMenuItem onSelect={onExportCsv} disabled={exporting}>
+              {exporting ? "Đang tải CSV…" : "Xuất CSV"}
+            </DropdownMenuItem>
+            {canReschedule ? (
+              <DropdownMenuItem onSelect={onReschedule}>Dời lịch</DropdownMenuItem>
+            ) : null}
+            {event.status === "PUBLISHED" || event.status === "ONGOING" ? (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem destructive onSelect={onCancel}>
+                  Huỷ sự kiện
+                </DropdownMenuItem>
+              </>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </article>
   );

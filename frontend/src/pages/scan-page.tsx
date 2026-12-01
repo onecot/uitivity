@@ -223,7 +223,7 @@ export default function ScanPage() {
 
   function handleManualSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (handledRef.current) {
+    if (!manualToken.trim() || submittingRef.current || handledRef.current) {
       return;
     }
     handledRef.current = true;
