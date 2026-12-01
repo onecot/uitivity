@@ -7,6 +7,7 @@ export const checkInBodySchema = z
       .trim()
       .min(1, "QR token is required")
       .max(255, "QR token is too long"),
+    eventId: z.number().int().positive().optional(),
   })
   .strict();
 

@@ -12,7 +12,12 @@ import { cn } from "@/lib/utils.ts";
 function BottomNav() {
   const { status, canManage, user } = useAuth();
   const authenticated = status === "authenticated";
-  const items = visibleItems(authenticated, canManage, user?.role === "ADMIN");
+  const items = visibleItems(
+    authenticated,
+    canManage,
+    user?.role === "ADMIN",
+    user?.role === "STUDENT",
+  );
   const totalItems = items.length + (authenticated ? 0 : 1);
   const gridClass =
     totalItems >= 6

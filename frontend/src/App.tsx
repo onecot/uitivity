@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { PageLoader } from "@/components/common/loaders.tsx";
 import {
   AppLayout,
@@ -21,10 +21,10 @@ const EventFormPage = lazy(() => import("@/pages/event-form-page.tsx"));
 const LoginPage = lazy(() => import("@/pages/login-page.tsx"));
 const AdminPage = lazy(() => import("@/pages/admin-page.tsx"));
 const ManageEventsPage = lazy(() => import("@/pages/manage-events-page.tsx"));
+const ManageEventDetailPage = lazy(() => import("@/pages/manage-event-detail-page.tsx"));
 const NotFoundPage = lazy(() => import("@/pages/not-found-page.tsx"));
 const PointsPage = lazy(() => import("@/pages/points-page.tsx"));
 const RegisterPage = lazy(() => import("@/pages/register-page.tsx"));
-const ScanPage = lazy(() => import("@/pages/scan-page.tsx"));
 const TicketsPage = lazy(() => import("@/pages/tickets-page.tsx"));
 const UiLabPage = import.meta.env.DEV
   ? lazy(() => import("@/pages/labs/ui-lab-page.tsx"))
@@ -107,21 +107,20 @@ export default function App() {
                 </RequireAuth>
               }
             />
-            <Route
-              path="scan"
-              element={
-                <RequireManager>
-                  <Suspense fallback={<PageLoader label="Đang tải camera…" />}>
-                    <ScanPage />
-                  </Suspense>
-                </RequireManager>
-              }
-            />
+            <Route path="scan" element={<Navigate to="/manage/events" replace />} />
             <Route
               path="manage/events"
               element={
                 <RequireManager>
                   <ManageEventsPage />
+                </RequireManager>
+              }
+            />
+            <Route
+              path="manage/events/:id"
+              element={
+                <RequireManager>
+                  <ManageEventDetailPage />
                 </RequireManager>
               }
             />
