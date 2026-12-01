@@ -12,7 +12,6 @@ import {
   CalendarIcon,
   DownloadIcon,
   MapPinIcon,
-  MoreVerticalIcon,
   UsersIcon,
 } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -25,18 +24,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { TextTabs } from "@/components/ui/text-tabs.tsx";
-import { Tooltip } from "@/components/ui/tooltip.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { AUTH_EXPIRED_EVENT, ApiError, api, getStoredToken, storeToken } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
@@ -322,95 +313,19 @@ export default function ManageEventDetailPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Button asChild variant="secondary" size="sm">
             <Link to={`/events/${event.id}`}>Trang công khai</Link>
           </Button>
           {canEdit ? (
-            <Button
-              asChild
-              variant="secondary"
-              size="sm"
-              className="border-primary/25 bg-primary-soft text-primary hover:bg-primary/15"
-            >
-              <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
+            <Button asChild variant="secondary" size="sm">
+              <Link to={`/manage/events/${event.id}/edit`}>Chỉnh sửa</Link>
             </Button>
           ) : null}
           {event.status === "DRAFT" ? (
             <Button size="sm" onClick={() => setPublishOpen(true)}>
               Công bố
             </Button>
-          ) : null}
-
-          <Tooltip content="Gửi thông báo">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="Gửi thông báo"
-              onClick={() => setAnnounceOpen(true)}
-              className="size-8 border-primary/25 bg-primary-soft text-primary hover:bg-primary/15"
-            >
-              <BellIcon className="size-4" />
-            </Button>
-          </Tooltip>
-
-          <Tooltip content="Người quản lý">
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="Người quản lý"
-              onClick={() => setManagersOpen(true)}
-              className="size-8 border-warning/25 bg-warning-soft text-warning hover:bg-warning/15"
-            >
-              <UsersIcon className="size-4" />
-            </Button>
-          </Tooltip>
-
-          <Tooltip content={exporting ? "Đang tải CSV…" : "Xuất danh sách CSV"}>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="Xuất danh sách CSV"
-              onClick={() => void handleExportCsv()}
-              disabled={exporting}
-              className="size-8 border-success/25 bg-success-soft text-success hover:bg-success/15"
-            >
-              <DownloadIcon className="size-4" />
-            </Button>
-          </Tooltip>
-
-          {canReschedule || canCancel ? (
-            <DropdownMenu>
-              <Tooltip content="Thao tác khác">
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="icon"
-                    aria-label="Thao tác khác"
-                    className="size-8"
-                  >
-                    <MoreVerticalIcon className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-              </Tooltip>
-              <DropdownMenuContent align="end">
-                {canReschedule ? (
-                  <DropdownMenuItem onSelect={() => setRescheduleOpen(true)}>
-                    Dời lịch
-                  </DropdownMenuItem>
-                ) : null}
-                {canReschedule && canCancel ? <DropdownMenuSeparator /> : null}
-                {canCancel ? (
-                  <DropdownMenuItem destructive onSelect={() => setCancelOpen(true)}>
-                    Huỷ sự kiện
-                  </DropdownMenuItem>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
           ) : null}
         </div>
       </header>
@@ -450,6 +365,68 @@ export default function ManageEventDetailPage() {
           </dd>
         </div>
       </dl>
+
+      <div
+        aria-label="Công cụ quản lý sự kiện"
+        className="flex flex-col gap-3 rounded-card border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setAnnounceOpen(true)}
+          >
+            <BellIcon className="size-3.5" />
+            Gửi thông báo
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setManagersOpen(true)}
+          >
+            <UsersIcon className="size-3.5" />
+            Người quản lý
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => void handleExportCsv()}
+            disabled={exporting}
+          >
+            <DownloadIcon className="size-3.5" />
+            {exporting ? "Đang tải CSV…" : "Xuất CSV"}
+          </Button>
+        </div>
+
+        {canReschedule || canCancel ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {canReschedule ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setRescheduleOpen(true)}
+              >
+                <CalendarIcon className="size-3.5" />
+                Dời lịch
+              </Button>
+            ) : null}
+            {canCancel ? (
+              <Button
+                type="button"
+                variant="destructive-ghost"
+                size="sm"
+                onClick={() => setCancelOpen(true)}
+              >
+                Huỷ sự kiện
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       <div className="border-b border-border">
         <TextTabs<TabKey>
