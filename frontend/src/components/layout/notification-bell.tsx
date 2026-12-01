@@ -152,7 +152,7 @@ export function NotificationBell() {
       {hasUnread ? (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-4 text-primary-foreground"
+          className="pointer-events-none absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-4 text-white"
         >
           {unread > 9 ? "9+" : unread}
         </span>
