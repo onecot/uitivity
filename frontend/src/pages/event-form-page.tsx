@@ -10,7 +10,7 @@ import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { AlertIcon, ArrowLeftIcon, CalendarIcon, XIcon } from "@/components/icons.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import {
@@ -21,11 +21,11 @@ import {
   SelectValue,
 } from "@/components/ui/select.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
+import { Switch } from "@/components/ui/switch.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDateTime, fromVietnamInput, toVietnamInputValue } from "@/lib/format.ts";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type {
   ApiEvent,
@@ -44,6 +44,7 @@ type FormState = {
   location: string;
   startTime: string;
   endTime: string;
+  allDay: boolean;
   registrationDeadline: string;
   capacity: string;
   trainingPoints: string;
@@ -94,12 +95,17 @@ function emptyForm(): FormState {
     coverUrl: "",
     location: "",
     ...defaultSchedule(),
+    allDay: false,
     capacity: "50",
     trainingPoints: "0",
   };
 }
 
 function formFromEvent(event: ApiEvent): FormState {
+  const startInput = toVietnamInputValue(event.startTime);
+  const endInput = event.endTime ? toVietnamInputValue(event.endTime) : "";
+  const allDay = startInput.endsWith("T00:00") && endInput.endsWith("T23:59");
+
   return {
     organizer: `${event.organizer.type}:${event.organizer.id}`,
     name: event.name,
@@ -112,8 +118,9 @@ function formFromEvent(event: ApiEvent): FormState {
       : [""],
     coverUrl: event.coverUrl ?? "",
     location: event.location,
-    startTime: toVietnamInputValue(event.startTime),
-    endTime: event.endTime ? toVietnamInputValue(event.endTime) : "",
+    startTime: allDay ? startInput.slice(0, 10) : startInput,
+    endTime: allDay ? endInput.slice(0, 10) : endInput,
+    allDay,
     registrationDeadline: toVietnamInputValue(event.registrationDeadline),
     capacity: event.capacity === null ? "" : String(event.capacity),
     trainingPoints: String(event.trainingPoints),
@@ -155,7 +162,6 @@ function FormSection({
 
 export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
   useDocumentTitle(mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện");
-  const dark = useDarkMode();
   const { id } = useParams();
   const eventId = Number(id);
   const navigate = useNavigate();
@@ -255,8 +261,16 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
       next.registrationDeadline = "Chọn hạn đăng ký.";
     }
 
-    const start = fromVietnamInput(form.startTime);
-    const end = fromVietnamInput(form.endTime);
+    const start = form.allDay
+      ? fromVietnamInput(form.startTime ? `${form.startTime.slice(0, 10)}T00:00` : "")
+      : fromVietnamInput(form.startTime);
+    const end = form.allDay
+      ? fromVietnamInput(
+          (form.endTime || form.startTime)
+            ? `${(form.endTime || form.startTime).slice(0, 10)}T23:59`
+            : "",
+        )
+      : fromVietnamInput(form.endTime);
     const deadline = fromVietnamInput(form.registrationDeadline);
 
     if (start && end && new Date(end) <= new Date(start)) {
@@ -320,14 +334,21 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
     .filter(Boolean)
     .join(", ");
 
-  const payload = {
+    const startTimeValue = form.allDay
+      ? fromVietnamInput(`${form.startTime.slice(0, 10)}T00:00`)
+      : fromVietnamInput(form.startTime);
+    const endTimeValue = form.allDay
+      ? fromVietnamInput(`${(form.endTime || form.startTime).slice(0, 10)}T23:59`)
+      : fromVietnamInput(form.endTime);
+
+    const payload = {
       name: form.name.trim(),
       description: form.description.trim() ? form.description.trim() : null,
       coverUrl: form.coverUrl.trim() ? form.coverUrl.trim() : null,
       speaker: speakerText ? speakerText : null,
       location: form.location.trim(),
-      startTime: fromVietnamInput(form.startTime),
-      endTime: fromVietnamInput(form.endTime),
+      startTime: startTimeValue,
+      endTime: endTimeValue,
       registrationDeadline: fromVietnamInput(form.registrationDeadline),
       capacity: form.capacity.trim() ? Number(form.capacity) : null,
       trainingPoints: Number(form.trainingPoints),
@@ -655,20 +676,55 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
             title="Thời gian"
             description="Giờ Việt Nam (GMT+7)."
           >
+            <div className="flex items-center justify-between gap-3 rounded-control border border-border bg-muted/40 px-3 py-2.5">
+              <div>
+                <p className="text-sm font-medium text-foreground">Sự kiện cả ngày</p>
+                <p className="text-meta text-muted-foreground">
+                  Tự đặt 00:00 – 23:59, hỗ trợ 1 ngày hoặc nhiều ngày liên tiếp.
+                </p>
+              </div>
+              <Switch
+                ariaLabel="Sự kiện cả ngày"
+                checked={form.allDay}
+                onChange={(checked) => {
+                  setForm((current) => {
+                    if (checked) {
+                      const startDay = current.startTime.slice(0, 10);
+                      const endDay = (current.endTime || current.startTime).slice(0, 10);
+                      return {
+                        ...current,
+                        allDay: true,
+                        startTime: startDay,
+                        endTime: endDay,
+                      };
+                    }
+                    const startDay = current.startTime.slice(0, 10);
+                    const endDay = (current.endTime || current.startTime).slice(0, 10);
+                    return {
+                      ...current,
+                      allDay: false,
+                      startTime: startDay ? `${startDay}T08:00` : "",
+                      endTime: endDay ? `${endDay}T17:00` : "",
+                    };
+                  });
+                }}
+              />
+            </div>
+
             <div className="grid gap-4 sm:grid-cols-3">
               <TextField
-                label="Bắt đầu"
+                label={form.allDay ? "Từ ngày" : "Bắt đầu"}
                 name="startTime"
-                type="datetime-local"
+                type={form.allDay ? "date" : "datetime-local"}
                 value={form.startTime}
                 error={errors.startTime}
                 onChange={(input) => update("startTime", input.target.value)}
               />
               <TextField
-                label="Kết thúc"
+                label={form.allDay ? "Đến ngày" : "Kết thúc"}
                 name="endTime"
-                type="datetime-local"
-                hint="Để trống nếu chưa biết giờ kết thúc."
+                type={form.allDay ? "date" : "datetime-local"}
+                hint={form.allDay ? "Chọn cùng ngày hoặc ngày sau." : "Để trống nếu chưa biết giờ kết thúc."}
                 value={form.endTime}
                 error={errors.endTime}
                 onChange={(input) => update("endTime", input.target.value)}
@@ -773,18 +829,9 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 : "Chỉ sự kiện nháp mới sửa được; bản đã công bố giữ nguyên vé và đăng ký."}
             </p>
 
-            <StarBorder
+            <PrimaryCta
               type="submit"
               disabled={submitting}
-              color={dark ? "#6f9bff" : "#155eef"}
-              trailColor={dark ? "#a78bfa" : "#7c3aed"}
-              backgroundColor="#155eef"
-              textColor="#ffffff"
-              borderColor={dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.28)"}
-              radius={8}
-              thickness={1}
-              duration={7}
-              hover="brighten"
               className="mt-4 min-h-11 w-full px-4 text-sm"
             >
               {submitting
@@ -792,7 +839,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 : mode === "create"
                   ? "Tạo sự kiện nháp"
                   : "Lưu thay đổi"}
-            </StarBorder>
+            </PrimaryCta>
 
             <Button asChild variant="secondary" className="mt-2 w-full">
               <Link to="/manage/events">Huỷ</Link>

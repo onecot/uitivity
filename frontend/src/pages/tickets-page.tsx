@@ -8,7 +8,7 @@ import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
 import { RegistrationStatusBadge } from "@/components/common/registration-status-badge.tsx";
 import { AddToCalendar } from "@/components/events/add-to-calendar.tsx";
 import { CalendarIcon, MapPinIcon, RefreshIcon, TicketIcon } from "@/components/icons.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import TearTicket from "@/components/reactbits/TearTicket/TearTicket.tsx";
 import { canCancelTicket, canOpenQr } from "@/components/tickets/ticket-card.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -441,22 +441,9 @@ export default function TicketsPage() {
           title="Bạn chưa đăng ký sự kiện nào"
           description="Chọn một sự kiện đang mở, giữ chỗ và nhận vé QR. Điểm rèn luyện được cộng sau khi điểm danh."
           action={
-            <StarBorder
-              as={Link}
-              to="/events"
-              color="#155eef"
-              trailColor="#7c3aed"
-              backgroundColor="#155eef"
-              textColor="#ffffff"
-              borderColor="rgba(255,255,255,0.28)"
-              radius={8}
-              thickness={1}
-              duration={7}
-              hover="brighten"
-              className="px-3 text-sm"
-            >
+            <PrimaryCta as={Link} to="/events" className="px-3 text-sm">
               Xem danh sách sự kiện
-            </StarBorder>
+            </PrimaryCta>
           }
         />
       ) : null}

@@ -10,10 +10,13 @@ import {
   ArrowLeftIcon,
   BellIcon,
   CalendarIcon,
+  CheckIcon,
   DownloadIcon,
+  LinkIcon,
   MapPinIcon,
-  MoreVerticalIcon,
+  PencilIcon,
   UsersIcon,
+  XIcon,
 } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
@@ -25,18 +28,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.tsx";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { TextTabs } from "@/components/ui/text-tabs.tsx";
-import { Tooltip } from "@/components/ui/tooltip.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { AUTH_EXPIRED_EVENT, ApiError, api, getStoredToken, storeToken } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
@@ -301,7 +296,7 @@ export default function ManageEventDetailPage() {
     <div className="space-y-6">
       {backLink}
 
-      <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-start lg:justify-between">
+      <header className="space-y-4 border-b border-border pb-4">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <EventStatusMark status={event.status} />
@@ -322,101 +317,92 @@ export default function ManageEventDetailPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div aria-label="Công cụ quản lý sự kiện" className="flex flex-wrap items-center gap-2">
           <Button asChild variant="secondary" size="sm">
-            <Link to={`/events/${event.id}`}>Trang công khai</Link>
+            <Link to={`/events/${event.id}`}>
+              <LinkIcon className="size-3.5" />
+              Trang công khai
+            </Link>
           </Button>
           {canEdit ? (
             <Button
               asChild
               variant="secondary"
               size="sm"
-              className="border-primary/25 bg-primary-soft text-primary hover:bg-primary/15"
+              className="border-primary/30 bg-primary-soft text-primary hover:bg-primary/15"
             >
-              <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
+              <Link to={`/manage/events/${event.id}/edit`}>
+                <PencilIcon className="size-3.5" />
+                Chỉnh sửa
+              </Link>
             </Button>
           ) : null}
           {event.status === "DRAFT" ? (
             <Button size="sm" onClick={() => setPublishOpen(true)}>
+              <CheckIcon className="size-3.5" />
               Công bố
             </Button>
           ) : null}
-
-          <Tooltip content="Gửi thông báo">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setAnnounceOpen(true)}
+            className="border-primary/30 bg-primary-soft text-primary hover:bg-primary/15"
+          >
+            <BellIcon className="size-3.5" />
+            Gửi thông báo
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => setManagersOpen(true)}
+            className="border-warning/30 bg-warning-soft text-warning hover:bg-warning/15"
+          >
+            <UsersIcon className="size-3.5" />
+            Người quản lý
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => void handleExportCsv()}
+            disabled={exporting}
+            className="border-success/30 bg-success-soft text-success hover:bg-success/15"
+          >
+            <DownloadIcon className="size-3.5" />
+            {exporting ? "Đang tải CSV…" : "Xuất CSV"}
+          </Button>
+          {canReschedule ? (
             <Button
               type="button"
               variant="secondary"
-              size="icon"
-              aria-label="Gửi thông báo"
-              onClick={() => setAnnounceOpen(true)}
-              className="size-8 border-primary/25 bg-primary-soft text-primary hover:bg-primary/15"
+              size="sm"
+              onClick={() => setRescheduleOpen(true)}
+              className="border-warning/30 bg-warning-soft text-warning hover:bg-warning/15"
             >
-              <BellIcon className="size-4" />
+              <CalendarIcon className="size-3.5" />
+              Dời lịch
             </Button>
-          </Tooltip>
-
-          <Tooltip content="Người quản lý">
+          ) : null}
+          {canCancel ? (
             <Button
               type="button"
               variant="secondary"
-              size="icon"
-              aria-label="Người quản lý"
-              onClick={() => setManagersOpen(true)}
-              className="size-8 border-warning/25 bg-warning-soft text-warning hover:bg-warning/15"
+              size="sm"
+              onClick={() => setCancelOpen(true)}
+              className="border-destructive/30 bg-destructive-soft text-destructive hover:bg-destructive/15"
             >
-              <UsersIcon className="size-4" />
+              <XIcon className="size-3.5" />
+              Huỷ sự kiện
             </Button>
-          </Tooltip>
-
-          <Tooltip content={exporting ? "Đang tải CSV…" : "Xuất danh sách CSV"}>
-            <Button
-              type="button"
-              variant="secondary"
-              size="icon"
-              aria-label="Xuất danh sách CSV"
-              onClick={() => void handleExportCsv()}
-              disabled={exporting}
-              className="size-8 border-success/25 bg-success-soft text-success hover:bg-success/15"
-            >
-              <DownloadIcon className="size-4" />
-            </Button>
-          </Tooltip>
-
-          {canReschedule || canCancel ? (
-            <DropdownMenu>
-              <Tooltip content="Thao tác khác">
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="icon"
-                    aria-label="Thao tác khác"
-                    className="size-8"
-                  >
-                    <MoreVerticalIcon className="size-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-              </Tooltip>
-              <DropdownMenuContent align="end">
-                {canReschedule ? (
-                  <DropdownMenuItem onSelect={() => setRescheduleOpen(true)}>
-                    Dời lịch
-                  </DropdownMenuItem>
-                ) : null}
-                {canReschedule && canCancel ? <DropdownMenuSeparator /> : null}
-                {canCancel ? (
-                  <DropdownMenuItem destructive onSelect={() => setCancelOpen(true)}>
-                    Huỷ sự kiện
-                  </DropdownMenuItem>
-                ) : null}
-              </DropdownMenuContent>
-            </DropdownMenu>
           ) : null}
         </div>
       </header>
 
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-card border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-3.5">
           <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
             Đã đăng ký
           </dt>
@@ -425,7 +411,7 @@ export default function ManageEventDetailPage() {
             {report.capacity ? ` / ${report.capacity}` : ""}
           </dd>
         </div>
-        <div className="rounded-card border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-3.5">
           <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
             Đã điểm danh
           </dt>
@@ -433,7 +419,7 @@ export default function ManageEventDetailPage() {
             {report.checkedIn} ({report.attendanceRate}%)
           </dd>
         </div>
-        <div className="rounded-card border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-3.5">
           <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
             Danh sách chờ
           </dt>
@@ -441,7 +427,7 @@ export default function ManageEventDetailPage() {
             {report.waitlisted}
           </dd>
         </div>
-        <div className="rounded-card border border-border bg-card p-4">
+        <div className="rounded-card border border-border bg-card p-3.5">
           <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
             Điểm đã cộng
           </dt>

@@ -23,10 +23,12 @@
   --color-input: #d0d5dd;
   --color-primary: #155eef;
   --color-primary-hover: #0f4ac4;
+  --color-primary-fill: #155eef;
+  --color-primary-fill-hover: #0f4ac4;
   --color-primary-foreground: #ffffff;
   --color-primary-soft: #eff4ff;
-  --color-destructive: #d92d20;
-  --color-destructive-hover: #b42318;
+  --color-destructive: #c81e1e;
+  --color-destructive-hover: #a61b1b;
   --color-destructive-soft: #fef3f2;
   --color-success: #067647;
   --color-success-soft: #ecfdf3;
@@ -77,7 +79,9 @@
   --color-input: #2c3446;
   --color-primary: #6f9bff;
   --color-primary-hover: #8bb0ff;
-  --color-primary-foreground: #0b0f17;
+  --color-primary-fill: #2563eb;
+  --color-primary-fill-hover: #3b82f6;
+  --color-primary-foreground: #ffffff;
   --color-primary-soft: #1b2a4a;
   --color-destructive: #f97066;
   --color-destructive-hover: #ff8f87;
@@ -104,10 +108,11 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    @apply overflow-x-clip;
   }
 
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply overflow-x-clip bg-background font-sans text-foreground antialiased;
   }
 
   /* Keyboard users always see where they are; components may refine this

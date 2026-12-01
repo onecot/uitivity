@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Logo } from "@/components/common/logo.tsx";
 import { SiteHeader } from "@/components/layout/site-header.tsx";
 import GradientASCII from "@/components/reactbits/GradientASCII/GradientASCII.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Counter } from "@/components/ui/counter.tsx";
 import { school } from "@/config/school.ts";
@@ -59,7 +59,7 @@ export default function LandingPage() {
               Bản tin {school.shortName} · {monthLabel(new Date().toISOString())}
             </p>
             <h1 className="mt-3 text-[2.6rem] font-semibold leading-[1.05] tracking-tight sm:text-6xl">
-              Tuần này ở {school.shortName}
+              Tuần này ở {school.shortName}{" "}
               <br />
               <span className="text-primary">có gì?</span>
             </h1>
@@ -69,22 +69,9 @@ export default function LandingPage() {
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
-              <StarBorder
-                as={Link}
-                to="/events"
-                color={dark ? "#6f9bff" : "#155eef"}
-                trailColor={dark ? "#a78bfa" : "#7c3aed"}
-                backgroundColor="#155eef"
-                textColor="#ffffff"
-                borderColor={dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.28)"}
-                radius={8}
-                thickness={1}
-                duration={7}
-                hover="brighten"
-                className="px-4 text-sm"
-              >
+              <PrimaryCta as={Link} to="/events" className="px-4 text-sm">
                 Xem lịch sự kiện
-              </StarBorder>
+              </PrimaryCta>
               <Link
                 to="/topics"
                 className="inline-flex min-h-12 items-center rounded-control border border-input px-4 text-sm font-medium text-foreground hover:bg-muted"

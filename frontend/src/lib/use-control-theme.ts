@@ -7,6 +7,8 @@ export type ControlTheme = {
   muted: string;
   track: string;
   primary: string;
+  primaryFill: string;
+  primaryForeground: string;
   border: string;
 };
 
@@ -25,6 +27,8 @@ export function useControlTheme(): ControlTheme {
         muted: "#9aa4b2",
         track: "#1a2030",
         primary: "#6f9bff",
+        primaryFill: "#2563eb",
+        primaryForeground: "#ffffff",
         border: "#232a3a",
       }
     : {
@@ -34,6 +38,8 @@ export function useControlTheme(): ControlTheme {
         muted: "#667085",
         track: "#f2f4f7",
         primary: "#155eef",
+        primaryFill: "#155eef",
+        primaryForeground: "#ffffff",
         border: "#eaecf0",
       };
 }
