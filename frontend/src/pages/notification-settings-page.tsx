@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { GlideSelect } from "@/components/ui/glide-select.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
@@ -10,7 +10,6 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import type { NotificationSettings, NotificationSettingsResponse } from "@/types/api.ts";
 
@@ -25,7 +24,6 @@ type LoadState =
 export default function NotificationSettingsPage() {
   useDocumentTitle("Cài đặt nhắc lịch");
   const { toast } = useToast();
-  const dark = useDarkMode();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [saving, setSaving] = useState(false);
@@ -210,22 +208,9 @@ export default function NotificationSettingsPage() {
           </div>
 
           <div className="sticky bottom-20 z-20 -mx-4 mb-3 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 p-3 backdrop-blur md:static md:mx-0 md:mb-0 md:border-x-0 md:border-b-0 md:bg-transparent md:py-4 md:backdrop-blur-none">
-            <StarBorder
-              type="submit"
-              disabled={saving}
-              radius={8}
-              thickness={1}
-              duration={7}
-              hover="brighten"
-              backgroundColor="var(--color-primary)"
-              textColor="var(--color-primary-foreground)"
-              color={dark ? "#6f9bff" : "#155eef"}
-              trailColor={dark ? "#a78bfa" : "#7c3aed"}
-              borderColor="rgba(255,255,255,0.28)"
-              className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background md:order-first"
-            >
+            <PrimaryCta type="submit" disabled={saving} className="md:order-first">
               {saving ? "Đang lưu…" : "Lưu cài đặt"}
-            </StarBorder>
+            </PrimaryCta>
             <Button asChild variant="ghost" className="md:order-last md:ml-auto">
               <Link to="/topics">Chủ đề đang theo dõi</Link>
             </Button>

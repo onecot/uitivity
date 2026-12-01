@@ -8,7 +8,7 @@ import { EventManagersDialog } from "@/components/events/event-managers-dialog.t
 import { AnnouncementDialog } from "@/components/events/announcement-dialog.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
 import { CalendarIcon, MapPinIcon, MoreVerticalIcon } from "@/components/icons.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -34,7 +34,6 @@ import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDayMonth, formatTime } from "@/lib/format.ts";
 import { subscribeCheckIn } from "@/lib/realtime.ts";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type {
   EventStatus,
@@ -221,7 +220,6 @@ function EventRow({
 
 export default function ManageEventsPage() {
   useDocumentTitle("Quản lý sự kiện");
-  const dark = useDarkMode();
   const { toast } = useToast();
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reloadToken, setReloadToken] = useState(0);
@@ -371,22 +369,9 @@ export default function ManageEventsPage() {
         />
         <div className="flex flex-wrap items-center gap-2">
           {organizers.length > 0 ? (
-            <StarBorder
-              as={Link}
-              to="/manage/events/new"
-              color={dark ? "#6f9bff" : "#155eef"}
-              trailColor={dark ? "#a78bfa" : "#7c3aed"}
-              backgroundColor="#155eef"
-              textColor="#ffffff"
-              borderColor={dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.28)"}
-              radius={8}
-              thickness={1}
-              duration={7}
-              hover="brighten"
-              className="px-3 text-sm"
-            >
+            <PrimaryCta as={Link} to="/manage/events/new" className="px-3 text-sm">
               Tạo sự kiện
-            </StarBorder>
+            </PrimaryCta>
           ) : null}
         </div>
       </div>

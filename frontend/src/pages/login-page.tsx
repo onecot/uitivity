@@ -2,11 +2,10 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AuthShell } from "@/components/auth/auth-shell.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { validateEmail } from "@/lib/validation.ts";
@@ -15,7 +14,6 @@ type Errors = { email?: string; password?: string };
 
 export default function LoginPage() {
   useDocumentTitle("Đăng nhập");
-  const dark = useDarkMode();
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -113,24 +111,14 @@ export default function LoginPage() {
               onChange={(event) => setPassword(event.target.value)}
             />
 
-            <StarBorder
+            <PrimaryCta
               type="submit"
               disabled={submitting}
-              theme={dark ? "dark" : "light"}
-              color={dark ? "#6f9bff" : "#155eef"}
-              trailColor={dark ? "#a78bfa" : "#7c3aed"}
-              backgroundColor={dark ? "#6f9bff" : "#155eef"}
-              textColor={dark ? "#0b0f17" : "#ffffff"}
-              borderColor={dark ? "#6f9bff" : "#155eef"}
-              radius={8}
-              thickness={1}
-              duration={7}
               glow={0.35}
-              hover="brighten"
               className="w-full text-sm"
             >
               {submitting ? "Đang đăng nhập…" : "Đăng nhập"}
-            </StarBorder>
+            </PrimaryCta>
           </form>
 
           <p className="mt-5 flex flex-wrap items-center justify-center gap-1 text-center text-sm text-muted-foreground">

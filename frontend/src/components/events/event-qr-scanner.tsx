@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { AlertIcon, ScanIcon } from "@/components/icons.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import StatusMark from "@/components/reactbits/StatusMark/StatusMark.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
@@ -319,21 +319,15 @@ export function EventQrScanner({
                         Đưa mã QR của sinh viên vào khung hình.
                       </p>
                       {secureContext ? (
-                        <StarBorder
+                        <PrimaryCta
                           color="#7c3aed"
                           trailColor="#ffffff"
-                          backgroundColor="#155eef"
-                          textColor="#ffffff"
                           borderColor="rgba(255,255,255,0.55)"
-                          radius={8}
-                          thickness={1}
-                          duration={7}
-                          hover="brighten"
                           className="px-3 text-sm"
                           onClick={() => void startCamera()}
                         >
                           Bật camera
-                        </StarBorder>
+                        </PrimaryCta>
                       ) : null}
                     </>
                   )}

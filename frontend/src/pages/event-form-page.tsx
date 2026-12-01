@@ -10,7 +10,7 @@ import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { AlertIcon, ArrowLeftIcon, CalendarIcon, XIcon } from "@/components/icons.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import {
@@ -26,7 +26,6 @@ import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDateTime, fromVietnamInput, toVietnamInputValue } from "@/lib/format.ts";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { cn } from "@/lib/utils.ts";
 import type {
   ApiEvent,
@@ -163,7 +162,6 @@ function FormSection({
 
 export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
   useDocumentTitle(mode === "create" ? "Tạo sự kiện" : "Sửa sự kiện");
-  const dark = useDarkMode();
   const { id } = useParams();
   const eventId = Number(id);
   const navigate = useNavigate();
@@ -831,18 +829,9 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 : "Chỉ sự kiện nháp mới sửa được; bản đã công bố giữ nguyên vé và đăng ký."}
             </p>
 
-            <StarBorder
+            <PrimaryCta
               type="submit"
               disabled={submitting}
-              color={dark ? "#6f9bff" : "#155eef"}
-              trailColor={dark ? "#a78bfa" : "#7c3aed"}
-              backgroundColor="#155eef"
-              textColor="#ffffff"
-              borderColor={dark ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.28)"}
-              radius={8}
-              thickness={1}
-              duration={7}
-              hover="brighten"
               className="mt-4 min-h-11 w-full px-4 text-sm"
             >
               {submitting
@@ -850,7 +839,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 : mode === "create"
                   ? "Tạo sự kiện nháp"
                   : "Lưu thay đổi"}
-            </StarBorder>
+            </PrimaryCta>
 
             <Button asChild variant="secondary" className="mt-2 w-full">
               <Link to="/manage/events">Huỷ</Link>

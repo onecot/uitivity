@@ -5,7 +5,7 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
 import { AwardIcon } from "@/components/icons.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Counter } from "@/components/ui/counter.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { RadioChips } from "@/components/ui/radio-chips.tsx";
@@ -193,22 +193,9 @@ export default function PointsPage() {
                 title="Chưa có điểm trong học kỳ này"
                 description="Điểm chỉ được cộng sau khi bạn điểm danh thành công tại cửa sự kiện. Đăng ký một sự kiện, mang vé QR đến cửa và quét mã để nhận điểm."
                 action={
-                  <StarBorder
-                    as={Link}
-                    to="/events"
-                    color="#155eef"
-                    trailColor="#7c3aed"
-                    backgroundColor="#155eef"
-                    textColor="#ffffff"
-                    borderColor="rgba(255,255,255,0.28)"
-                    radius={8}
-                    thickness={1}
-                    duration={7}
-                    hover="brighten"
-                    className="px-3 text-sm"
-                  >
+                  <PrimaryCta as={Link} to="/events" className="px-3 text-sm">
                     Xem sự kiện đang mở
-                  </StarBorder>
+                  </PrimaryCta>
                 }
               />
             ) : (

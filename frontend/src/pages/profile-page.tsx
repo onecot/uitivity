@@ -1,14 +1,13 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { TextField } from "@/components/common/text-field.tsx";
-import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
+import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { school } from "@/config/school.ts";
 import { ApiError, api, uploadImage } from "@/lib/api.ts";
 import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
-import { useDarkMode } from "@/lib/use-dark-mode.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { validatePassword, validatePhone } from "@/lib/validation.ts";
 import type { ProfileUpdateInput, User } from "@/types/api.ts";
@@ -34,7 +33,6 @@ function validateProfileName(value: string): string | undefined {
 
 export default function ProfilePage() {
   useDocumentTitle("Hồ sơ của tôi");
-  const dark = useDarkMode();
   const { user, replaceUser } = useAuth();
   const { toast } = useToast();
 
@@ -257,22 +255,9 @@ export default function ProfilePage() {
         </div>
 
         <div className="border-t border-border py-4">
-          <StarBorder
-            type="submit"
-            disabled={savingProfile}
-            radius={8}
-            thickness={1}
-            duration={7}
-            hover="brighten"
-            backgroundColor="var(--color-primary)"
-            textColor="var(--color-primary-foreground)"
-            color={dark ? "#6f9bff" : "#155eef"}
-            trailColor={dark ? "#a78bfa" : "#7c3aed"}
-            borderColor="rgba(255,255,255,0.28)"
-            className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-          >
+          <PrimaryCta type="submit" disabled={savingProfile}>
             {savingProfile ? "Đang lưu…" : "Lưu hồ sơ"}
-          </StarBorder>
+          </PrimaryCta>
         </div>
       </form>
 
