@@ -151,7 +151,7 @@ function ClubEventRow({ event }: { event: ApiEvent }) {
         </span>
         <span
           aria-hidden="true"
-          className="text-muted-foreground transition-transform group-hover:translate-x-1"
+          className="text-muted-foreground"
         >
           →
         </span>
@@ -762,7 +762,9 @@ export default function ClubDetailPage() {
 
               {pending.status === "loading" ? <MemberListSkeleton rows={3} /> : null}
 
-              {pending.status === "error" ? <ErrorState message={pending.message} /> : null}
+              {pending.status === "error" ? (
+                <ErrorState message={pending.message} onRetry={refreshAll} />
+              ) : null}
 
               {pending.status === "ready" && pending.members.length === 0 ? (
                 <EmptyState

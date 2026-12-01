@@ -61,6 +61,7 @@ function groupTickets(tickets: MyRegistration[]): TicketGroup[] {
     if (
       ticket.status === "CANCELLED" ||
       ticket.checkedInAt !== null ||
+      ticket.event.status === "ENDED" ||
       (ticket.event.endTime !== null && new Date(ticket.event.endTime).getTime() <= now)
     ) {
       history.push(ticket);

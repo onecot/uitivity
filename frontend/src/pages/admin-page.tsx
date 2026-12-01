@@ -957,9 +957,11 @@ function EventsSection() {
                   <Button asChild variant="secondary" size="sm">
                     <Link to={`/events/${event.id}`}>Xem</Link>
                   </Button>
-                  <Button asChild variant="secondary" size="sm">
-                    <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
-                  </Button>
+                  {event.status === "DRAFT" ? (
+                    <Button asChild variant="secondary" size="sm">
+                      <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
+                    </Button>
+                  ) : null}
                   {(event.status === "PUBLISHED" || event.status === "ONGOING") &&
                   new Date(event.startTime).getTime() > Date.now() ? (
                     <Button

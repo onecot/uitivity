@@ -192,7 +192,7 @@ export default function EventsPage() {
   // Filters start a fresh list; the scroll keeps appending days until the end.
   useEffect(() => {
     setVisibleDays(DAYS_PER_BATCH);
-  }, [timeframe, selectedTags, selectedDate, query]);
+  }, [timeframe, selectedTags, selectedDate, host, query]);
 
   useEffect(() => {
     const node = sentinelRef.current;
@@ -227,6 +227,10 @@ export default function EventsPage() {
   ) : selectedTags.length > 0 ? (
     <Button variant="secondary" onClick={() => setSelectedTags([])}>
       Bỏ chọn chủ đề
+    </Button>
+  ) : host !== "all" ? (
+    <Button variant="secondary" onClick={() => setHost("all")}>
+      Bỏ lọc đơn vị
     </Button>
   ) : needle ? (
     <Button variant="secondary" onClick={() => setQuery("")}>
@@ -442,17 +446,15 @@ function EventListRow({ event }: { event: ApiEvent }) {
             {event.organizer.name} · {event.location}
           </span>
         </span>
-        <span className="flex items-center gap-3 pt-0.5 text-meta text-muted-foreground">
+        <span className="flex items-center gap-3 pt-0.5 text-meta tabular-nums text-muted-foreground">
           {event.phase === "ENDED" ? (
             <span>Đã diễn ra</span>
           ) : event.isFull ? (
             <span>Hết chỗ</span>
           ) : event.seatsLeft !== null ? (
-            <span className="hidden sm:inline">Còn {event.seatsLeft} chỗ</span>
+            <span>Còn {event.seatsLeft} chỗ</span>
           ) : null}
-          <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">
-            →
-          </span>
+          <span aria-hidden="true">→</span>
         </span>
       </Link>
     </li>

@@ -182,8 +182,16 @@ export default function EventDetailPage() {
           // client joins it from the caller's registrations.
           try {
             nextTicket = await loadTicket(eventId, controller.signal);
-          } catch {
+          } catch (ticketError) {
+            if (ticketError instanceof DOMException && ticketError.name === "AbortError") {
+              throw ticketError;
+            }
             nextTicket = null;
+            toast({
+              title: "Không kiểm tra được trạng thái vé",
+              description: "Vui lòng tải lại trang trước khi thao tác đăng ký.",
+              variant: "destructive",
+            });
           }
         }
 
@@ -391,10 +399,10 @@ export default function EventDetailPage() {
             label: "Chỗ ngồi",
             value: (
               <>
-                {event.seatsLeft === null || event.isFull === null
+                {event.seatsLeft === null
                   ? "Không giới hạn chỗ"
                   : formatSeats(event.seatsLeft, event.isFull)}
-                <span className="mt-1 block text-meta text-muted-foreground">
+                <span className="mt-1 block text-meta tabular-nums text-muted-foreground">
                   {event.registeredCount ?? 0}/{event.capacity ?? "∞"} đã đăng ký
                   {(event.waitlistCount ?? 0) > 0
                     ? ` · ${event.waitlistCount} người chờ`
@@ -748,8 +756,3 @@ function OrganiserCard({
     </section>
   );
 }
-
-/**
- * Actions for a LISTED event: registration happens on the official page, never
- * inside UITivity, so there is no ticket, waitlist, seat count or points here.
- */

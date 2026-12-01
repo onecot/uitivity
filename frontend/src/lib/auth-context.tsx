@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api, AUTH_EXPIRED_EVENT, getStoredToken, storeToken } from "./api.ts";
+import { api, ApiError, AUTH_EXPIRED_EVENT, getStoredToken, storeToken } from "./api.ts";
 import type {
   AuthResponse,
   LoginPayload,
@@ -96,11 +96,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) {
           setState({ status: "authenticated", user: response.data, canManage });
         }
-      } catch {
-        if (!cancelled) {
-          storeToken(null);
-          setState(ANONYMOUS);
+      } catch (error) {
+        if (cancelled) {
+          return;
         }
+        const isAuthFailure =
+          error instanceof ApiError &&
+          (error.status === 401 ||
+            error.code === "UNAUTHENTICATED" ||
+            error.code === "TOKEN_EXPIRED");
+        if (isAuthFailure) {
+          storeToken(null);
+        }
+        setState(ANONYMOUS);
       }
     })();
 
