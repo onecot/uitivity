@@ -121,6 +121,42 @@ const ROWS: Row[] = [
       "https://www.facebook.com/uit.nc/posts/pfbid02WyxJGbBTz6vVqPD4xz3N6fEETLNjCSJZqHmHth5bZdTkueL52rSZ1UfP5GXzaFeBl",
     tags: ["research", "security"],
   },
+  {
+    name: "UIT TALK 2026: Học tiếng Anh, rinh quà xịn cùng DOL English",
+    organizer: "Trường Đại học Công nghệ Thông tin",
+    partnerName: "DOL English",
+    startsAt: "2026-12-02T13:30",
+    endsAt: "2026-12-02T16:30",
+    deadline: "2026-12-01T23:59",
+    format: "OFFLINE",
+    location: "Hội trường E, Trường Đại học Công nghệ Thông tin",
+    description:
+      "UIT Talk 2026 cùng DOL English: chia sẻ cách học và luyện tiếng Anh hiệu quả cho sinh viên CNTT, giao lưu và nhận quà tại chỗ. Đăng ký qua link của trường.",
+    capacity: 100,
+    points: 5,
+    status: "PUBLISHED",
+    sourceUrl:
+      "https://www.facebook.com/UIT.Fanpage/posts/pfbid0yAxn5qSpfVgnUbNWRFuGXRc1za1B5DDcDX8zoCaizn5xVqUTRLdcuAjnt4XTjysDl",
+    tags: ["soft-skills"],
+  },
+  {
+    name: "UIT TALK 2026: Level Up – Từ sinh viên đến kỹ sư thời AI cùng Fujinet",
+    organizer: "Trường Đại học Công nghệ Thông tin",
+    partnerName: "Fujinet",
+    startsAt: "2026-12-04T09:30",
+    endsAt: "2026-12-04T11:30",
+    deadline: "2026-12-03T23:59",
+    format: "OFFLINE",
+    location: "Hội trường E, Trường Đại học Công nghệ Thông tin",
+    description:
+      "UIT Talk 2026 cùng Fujinet: kỹ năng và lộ trình từ sinh viên IT đến kỹ sư phần mềm trong thời AI, góc nhìn từ nhà tuyển dụng và phần hỏi đáp.",
+    capacity: 100,
+    points: 5,
+    status: "PUBLISHED",
+    sourceUrl:
+      "https://www.facebook.com/UIT.Fanpage/posts/pfbid02NYb4GncNMVRKYHvJtwWE4GCUKgqFbHTUBMrK65EKms455tXNgV8teANH6CYt44r4l",
+    tags: ["career", "ai-data"],
+  },
 ];
 
 /** Vietnam is UTC+7 with no daylight saving time. */
