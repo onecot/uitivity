@@ -292,7 +292,7 @@ export default function ManageEventDetailPage() {
     <div className="space-y-6">
       {backLink}
 
-      <header className="flex flex-col gap-4 border-b border-border pb-5 lg:flex-row lg:items-start lg:justify-between">
+      <header className="space-y-4 border-b border-border pb-4">
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <EventStatusMark status={event.status} />
@@ -313,7 +313,7 @@ export default function ManageEventDetailPage() {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <div aria-label="Công cụ quản lý sự kiện" className="flex flex-wrap items-center gap-2">
           <Button asChild variant="secondary" size="sm">
             <Link to={`/events/${event.id}`}>Trang công khai</Link>
           </Button>
@@ -332,50 +332,6 @@ export default function ManageEventDetailPage() {
               Công bố
             </Button>
           ) : null}
-        </div>
-      </header>
-
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-card border border-border bg-card p-4">
-          <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
-            Đã đăng ký
-          </dt>
-          <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
-            {report.registered}
-            {report.capacity ? ` / ${report.capacity}` : ""}
-          </dd>
-        </div>
-        <div className="rounded-card border border-border bg-card p-4">
-          <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
-            Đã điểm danh
-          </dt>
-          <dd className="mt-1 text-xl font-bold tabular-nums text-success">
-            {report.checkedIn} ({report.attendanceRate}%)
-          </dd>
-        </div>
-        <div className="rounded-card border border-border bg-card p-4">
-          <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
-            Danh sách chờ
-          </dt>
-          <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
-            {report.waitlisted}
-          </dd>
-        </div>
-        <div className="rounded-card border border-border bg-card p-4">
-          <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
-            Điểm đã cộng
-          </dt>
-          <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
-            {report.pointsAwarded}
-          </dd>
-        </div>
-      </dl>
-
-      <div
-        aria-label="Công cụ quản lý sự kiện"
-        className="flex flex-col gap-3 rounded-card border border-border bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="secondary"
@@ -407,36 +363,67 @@ export default function ManageEventDetailPage() {
             <DownloadIcon className="size-3.5" />
             {exporting ? "Đang tải CSV…" : "Xuất CSV"}
           </Button>
+          {canReschedule ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setRescheduleOpen(true)}
+              className="border-warning/30 bg-warning-soft text-warning hover:bg-warning/15"
+            >
+              <CalendarIcon className="size-3.5" />
+              Dời lịch
+            </Button>
+          ) : null}
+          {canCancel ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setCancelOpen(true)}
+              className="border-destructive/30 bg-destructive-soft text-destructive hover:bg-destructive/15"
+            >
+              Huỷ sự kiện
+            </Button>
+          ) : null}
         </div>
+      </header>
 
-        {canReschedule || canCancel ? (
-          <div className="flex flex-wrap items-center gap-2">
-            {canReschedule ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setRescheduleOpen(true)}
-                className="border-warning/30 bg-warning-soft text-warning hover:bg-warning/15"
-              >
-                <CalendarIcon className="size-3.5" />
-                Dời lịch
-              </Button>
-            ) : null}
-            {canCancel ? (
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={() => setCancelOpen(true)}
-                className="border-destructive/30 bg-destructive-soft text-destructive hover:bg-destructive/15"
-              >
-                Huỷ sự kiện
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-card border border-border bg-card p-3.5">
+          <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
+            Đã đăng ký
+          </dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
+            {report.registered}
+            {report.capacity ? ` / ${report.capacity}` : ""}
+          </dd>
+        </div>
+        <div className="rounded-card border border-border bg-card p-3.5">
+          <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
+            Đã điểm danh
+          </dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums text-success">
+            {report.checkedIn} ({report.attendanceRate}%)
+          </dd>
+        </div>
+        <div className="rounded-card border border-border bg-card p-3.5">
+          <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
+            Danh sách chờ
+          </dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
+            {report.waitlisted}
+          </dd>
+        </div>
+        <div className="rounded-card border border-border bg-card p-3.5">
+          <dt className="text-caption uppercase tracking-[0.18em] text-muted-foreground">
+            Điểm đã cộng
+          </dt>
+          <dd className="mt-1 text-xl font-bold tabular-nums text-foreground">
+            {report.pointsAwarded}
+          </dd>
+        </div>
+      </dl>
 
       <div className="border-b border-border">
         <TextTabs<TabKey>
