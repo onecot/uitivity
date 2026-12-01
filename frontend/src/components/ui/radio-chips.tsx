@@ -17,9 +17,9 @@ export function RadioChips({ className, ...props }: RadioChipsProps) {
       swell={0.12}
       barge={4}
       chipColor={theme.track}
-      activeColor={theme.primary}
+      activeColor={theme.primaryFill}
       textColor={theme.ink}
-      activeTextColor={theme.surface}
+      activeTextColor={theme.primaryForeground}
       className={cn("[&>button]:min-h-11", className)}
       {...props}
     />

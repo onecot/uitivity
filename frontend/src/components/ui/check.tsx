@@ -12,8 +12,8 @@ export function Check({ strike = "none", ...props }: CheckProps) {
   return (
     <SpringCheck
       color={theme.ink}
-      fillColor={theme.primary}
-      checkColor={theme.surface}
+      fillColor={theme.primaryFill}
+      checkColor={theme.primaryForeground}
       boxSize={20}
       boxRadius={6}
       fontSize={14}

@@ -18,7 +18,7 @@ export function Switch(props: SwitchProps) {
       height={30}
       radius={15}
       trackColor={theme.track}
-      trackOnColor={theme.primary}
+      trackOnColor={theme.primaryFill}
       thumbColor={theme.surface}
       thumbOnColor={theme.surface}
       {...props}

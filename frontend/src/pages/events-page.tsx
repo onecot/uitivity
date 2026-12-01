@@ -664,7 +664,7 @@ function MiniMonth({
                 "relative flex size-8 items-center justify-center rounded-full text-meta transition-colors",
                 hasEvents ? "font-semibold text-foreground" : "text-muted-foreground/60",
                 isSelected
-                  ? "bg-primary text-primary-foreground"
+                  ? "bg-primary-fill text-primary-foreground"
                   : hasEvents
                     ? "hover:bg-muted"
                     : "",
