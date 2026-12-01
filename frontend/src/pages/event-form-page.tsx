@@ -9,9 +9,10 @@ import { Check } from "@/components/ui/check.tsx";
 import { EventStatusBadge } from "@/components/events/event-status-badge.tsx";
 import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
-import { AlertIcon, ArrowLeftIcon, CalendarIcon } from "@/components/icons.tsx";
+import { AlertIcon, ArrowLeftIcon, CalendarIcon, XIcon } from "@/components/icons.tsx";
 import StarBorder from "@/components/reactbits/StarBorder/StarBorder.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { Input } from "@/components/ui/input.tsx";
 import {
   Select,
   SelectContent,
@@ -38,7 +39,7 @@ type FormState = {
   organizer: string;
   name: string;
   description: string;
-  speaker: string;
+  speakers: string[];
   coverUrl: string;
   location: string;
   startTime: string;
@@ -98,7 +99,7 @@ function emptyForm(): FormState {
     organizer: "",
     name: "",
     description: "",
-    speaker: "",
+    speakers: [""],
     coverUrl: "",
     location: "",
     ...defaultSchedule(),
@@ -112,7 +113,12 @@ function formFromEvent(event: ApiEvent): FormState {
     organizer: `${event.organizer.type}:${event.organizer.id}`,
     name: event.name,
     description: event.description ?? "",
-    speaker: event.speaker ?? "",
+    speakers: event.speaker
+      ? event.speaker
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [""],
     coverUrl: event.coverUrl ?? "",
     location: event.location,
     startTime: toVietnamInputValue(event.startTime),
@@ -318,11 +324,16 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
     setSubmitting(true);
     setFormError(null);
 
-    const payload = {
+  const speakerText = form.speakers
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .join(", ");
+
+  const payload = {
       name: form.name.trim(),
       description: form.description.trim() ? form.description.trim() : null,
       coverUrl: form.coverUrl.trim() ? form.coverUrl.trim() : null,
-      speaker: form.speaker.trim() ? form.speaker.trim() : null,
+      speaker: speakerText ? speakerText : null,
       location: form.location.trim(),
       startTime: fromVietnamInput(form.startTime),
       endTime: fromVietnamInput(form.endTime),
@@ -584,14 +595,53 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
-                label="Diễn giả (không bắt buộc)"
-                name="speaker"
-                value={form.speaker}
-                onChange={(input) => update("speaker", input.target.value)}
-                placeholder="Nguyễn Văn A"
-              />
+            <div className="grid gap-4 sm:grid-cols-2 sm:items-start">
+              <div className="space-y-2">
+                <label className="block text-sm font-medium text-foreground">
+                  Diễn giả (không bắt buộc)
+                </label>
+                <div className="space-y-2">
+                  {form.speakers.map((speakerName, idx) => (
+                    <div key={idx} className="flex items-center gap-2">
+                      <Input
+                        aria-label={`Diễn giả ${idx + 1}`}
+                        value={speakerName}
+                        onChange={(input) => {
+                          const next = [...form.speakers];
+                          next[idx] = input.target.value;
+                          update("speakers", next);
+                        }}
+                        placeholder={idx === 0 ? "Nguyễn Văn A" : `Diễn giả ${idx + 1}`}
+                      />
+                      {form.speakers.length > 1 ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Xoá diễn giả ${idx + 1}`}
+                          onClick={() =>
+                            update(
+                              "speakers",
+                              form.speakers.filter((_, i) => i !== idx),
+                            )
+                          }
+                          className="shrink-0 text-muted-foreground hover:text-destructive"
+                        >
+                          <XIcon className="size-4" />
+                        </Button>
+                      ) : null}
+                    </div>
+                  ))}
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => update("speakers", [...form.speakers, ""])}
+                >
+                  + Thêm diễn giả
+                </Button>
+              </div>
               <CoverUpload
                 value={form.coverUrl}
                 error={errors.coverUrl}
