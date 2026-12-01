@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { AlertIcon, BellIcon, CheckIcon } from "@/components/icons.tsx";
 import SwipeToast from "@/components/reactbits/SwipeToast/SwipeToast.tsx";
 import { useControlTheme, type ControlTheme } from "@/lib/use-control-theme.ts";
 
@@ -28,15 +29,25 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 const TOAST_DURATION = 4500;
 
-/** The variant colours the old text title used, as literal ink for SwipeToast. */
-function inkFor(variant: ToastVariant, theme: ControlTheme): string {
+/** Accent colour for the countdown fuse bar, matching the design tokens. */
+function accentFor(variant: ToastVariant, theme: ControlTheme): string {
   if (variant === "success") {
     return theme.dark ? "#47cd89" : "#067647";
   }
   if (variant === "destructive") {
     return theme.dark ? "#f97066" : "#d92d20";
   }
-  return theme.ink;
+  return theme.primary;
+}
+
+function iconFor(variant: ToastVariant): ReactNode {
+  if (variant === "success") {
+    return <CheckIcon className="text-success" />;
+  }
+  if (variant === "destructive") {
+    return <AlertIcon className="text-destructive" />;
+  }
+  return <BellIcon className="text-primary" />;
 }
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -64,7 +75,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="pointer-events-none fixed inset-x-4 top-20 z-[100] flex flex-col sm:inset-x-auto sm:right-6 sm:top-24 sm:w-96">
         {items.map((item) => {
           const variant = item.variant ?? "default";
-          const ink = inkFor(variant, theme);
 
           return (
             <SwipeToast
@@ -72,15 +82,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               inline
               title={item.title}
               description={item.description}
-              actionLabel="Đóng"
+              icon={iconFor(variant)}
+              closeButton
               duration={TOAST_DURATION}
               onClose={() => dismiss(item.id)}
               background={theme.surface}
-              color={ink}
-              fuseColor={ink}
-              width={356}
+              color={theme.ink}
+              fuseColor={accentFor(variant, theme)}
+              width={384}
               radius={12}
-              className="pointer-events-auto border border-border shadow-lg"
+              className="pointer-events-auto w-full"
+              cardClassName="border border-border"
             />
           );
         })}
