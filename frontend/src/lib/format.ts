@@ -28,9 +28,15 @@ export function formatEventTime(startIso: string, endIso?: string | null): strin
 
   const end = new Date(endIso);
   const sameDay = dayKey(start) === dayKey(end);
+  const startTimeText = timeFormatter.format(start);
+  const endTimeText = timeFormatter.format(end);
 
-  return `${dayKey(start)} · ${timeFormatter.format(start)} – ${
-    sameDay ? timeFormatter.format(end) : `${dayKey(end)} ${timeFormatter.format(end)}`
+  if (startTimeText === "00:00" && endTimeText === "23:59") {
+    return sameDay ? `${dayKey(start)} · Cả ngày` : `${dayKey(start)} – ${dayKey(end)} · Cả ngày`;
+  }
+
+  return `${dayKey(start)} · ${startTimeText} – ${
+    sameDay ? endTimeText : `${dayKey(end)} ${endTimeText}`
   }`;
 }
 
