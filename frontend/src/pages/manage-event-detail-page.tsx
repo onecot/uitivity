@@ -6,7 +6,15 @@ import { AnnouncementDialog } from "@/components/events/announcement-dialog.tsx"
 import { EventManagersDialog } from "@/components/events/event-managers-dialog.tsx";
 import { EventQrScanner } from "@/components/events/event-qr-scanner.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
-import { ArrowLeftIcon, CalendarIcon, MapPinIcon, UsersIcon } from "@/components/icons.tsx";
+import {
+  ArrowLeftIcon,
+  BellIcon,
+  CalendarIcon,
+  DownloadIcon,
+  MapPinIcon,
+  MoreVerticalIcon,
+  UsersIcon,
+} from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import {
@@ -28,6 +36,7 @@ import { Input } from "@/components/ui/input.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { TextTabs } from "@/components/ui/text-tabs.tsx";
+import { Tooltip } from "@/components/ui/tooltip.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { AUTH_EXPIRED_EVENT, ApiError, api, getStoredToken, storeToken } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
@@ -318,7 +327,12 @@ export default function ManageEventDetailPage() {
             <Link to={`/events/${event.id}`}>Trang công khai</Link>
           </Button>
           {canEdit ? (
-            <Button asChild variant="secondary" size="sm">
+            <Button
+              asChild
+              variant="secondary"
+              size="sm"
+              className="border-primary/25 bg-primary-soft text-primary hover:bg-primary/15"
+            >
               <Link to={`/manage/events/${event.id}/edit`}>Sửa</Link>
             </Button>
           ) : null}
@@ -327,37 +341,77 @@ export default function ManageEventDetailPage() {
               Công bố
             </Button>
           ) : null}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="secondary" size="sm">
-                Thao tác khác
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              {canReschedule ? (
-                <DropdownMenuItem onSelect={() => setRescheduleOpen(true)}>
-                  Dời lịch
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem onSelect={() => setAnnounceOpen(true)}>
-                Gửi thông báo
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => setManagersOpen(true)}>
-                Người quản lý
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={handleExportCsv} disabled={exporting}>
-                {exporting ? "Đang tải CSV…" : "Xuất CSV"}
-              </DropdownMenuItem>
-              {canCancel ? (
-                <>
-                  <DropdownMenuSeparator />
+
+          <Tooltip content="Gửi thông báo">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Gửi thông báo"
+              onClick={() => setAnnounceOpen(true)}
+              className="size-8 border-primary/25 bg-primary-soft text-primary hover:bg-primary/15"
+            >
+              <BellIcon className="size-4" />
+            </Button>
+          </Tooltip>
+
+          <Tooltip content="Người quản lý">
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Người quản lý"
+              onClick={() => setManagersOpen(true)}
+              className="size-8 border-warning/25 bg-warning-soft text-warning hover:bg-warning/15"
+            >
+              <UsersIcon className="size-4" />
+            </Button>
+          </Tooltip>
+
+          <Tooltip content={exporting ? "Đang tải CSV…" : "Xuất danh sách CSV"}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="icon"
+              aria-label="Xuất danh sách CSV"
+              onClick={() => void handleExportCsv()}
+              disabled={exporting}
+              className="size-8 border-success/25 bg-success-soft text-success hover:bg-success/15"
+            >
+              <DownloadIcon className="size-4" />
+            </Button>
+          </Tooltip>
+
+          {canReschedule || canCancel ? (
+            <DropdownMenu>
+              <Tooltip content="Thao tác khác">
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="icon"
+                    aria-label="Thao tác khác"
+                    className="size-8"
+                  >
+                    <MoreVerticalIcon className="size-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </Tooltip>
+              <DropdownMenuContent align="end">
+                {canReschedule ? (
+                  <DropdownMenuItem onSelect={() => setRescheduleOpen(true)}>
+                    Dời lịch
+                  </DropdownMenuItem>
+                ) : null}
+                {canReschedule && canCancel ? <DropdownMenuSeparator /> : null}
+                {canCancel ? (
                   <DropdownMenuItem destructive onSelect={() => setCancelOpen(true)}>
                     Huỷ sự kiện
                   </DropdownMenuItem>
-                </>
-              ) : null}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                ) : null}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : null}
         </div>
       </header>
 
