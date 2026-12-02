@@ -14,7 +14,7 @@ function SelectTrigger({
   return (
     <SelectPrimitive.Trigger
       className={cn(
-        "flex h-9 items-center justify-between gap-2 rounded-control border border-input bg-card px-3 text-sm text-foreground transition-colors",
+        "flex h-9 items-center justify-between gap-2 whitespace-nowrap rounded-control border border-input bg-card px-3 text-sm text-foreground transition-colors [&>span]:min-w-0 [&>span]:truncate",
         "hover:border-strong",
         "focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20",
         "disabled:cursor-not-allowed disabled:opacity-60",
@@ -24,7 +24,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon className="size-4 text-muted-foreground" />
+        <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );
