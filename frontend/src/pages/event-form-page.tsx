@@ -132,9 +132,11 @@ function formFromEvent(event: ApiEvent): FormState {
   };
 }
 
-/** A datetime-local value read back as Vietnamese time, for the summary card. */
-function inputLabel(value: string): string {
-  const iso = fromVietnamInput(value);
+/** A datetime-local (or YYYY-MM-DD when all-day) value read back as Vietnamese time, for the summary card. */
+function inputLabel(value: string, allDay = false, endOfDay = false): string {
+  const normalized =
+    allDay && value ? `${value.slice(0, 10)}T${endOfDay ? "23:59" : "00:00"}` : value;
+  const iso = fromVietnamInput(normalized);
   return iso ? formatDateTime(iso) : "Chưa chọn";
 }
 
@@ -479,10 +481,18 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
         "Chưa chọn")
       : (event?.organizer.name ?? "—");
   const selectedTags = tags.filter((tag) => tagIds.includes(tag.id));
+  const isClubOrganizer =
+    mode === "create"
+      ? form.organizer.startsWith("CLUB:")
+      : event?.organizer.type === "CLUB";
   const summary: { label: string; value: string }[] = [
     { label: "Đơn vị", value: organizerName },
-    { label: "Bắt đầu", value: inputLabel(form.startTime) },
-    { label: "Kết thúc", value: inputLabel(form.endTime) },
+    {
+      label: "Phạm vi",
+      value: isClubOrganizer && form.visibility === "CLUB_MEMBERS" ? "Nội bộ CLB" : "Công khai",
+    },
+    { label: "Bắt đầu", value: inputLabel(form.startTime, form.allDay, false) },
+    { label: "Kết thúc", value: inputLabel(form.endTime || form.startTime, form.allDay, true) },
     { label: "Hạn đăng ký", value: inputLabel(form.registrationDeadline) },
     {
       label: "Sức chứa",
