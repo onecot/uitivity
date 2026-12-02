@@ -300,6 +300,9 @@ export default function ManageEventDetailPage() {
         <div className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-center gap-2">
             <EventStatusMark status={event.status} />
+            {event.visibility === "CLUB_MEMBERS" ? (
+              <Badge variant="primary">Nội bộ CLB</Badge>
+            ) : null}
             <Badge variant="outline">{event.organizer.name}</Badge>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">

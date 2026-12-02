@@ -171,13 +171,19 @@ enum EventStatus {
   CANCELLED
 }
 
+enum EventVisibility {
+  PUBLIC
+  CLUB_MEMBERS
+}
+
 model Event {
-  id                   Int         @id @default(autoincrement())
-  name                 String      @db.VarChar(191)
-  description          String?     @db.Text
-  coverUrl             String?     @map("cover_url") @db.VarChar(500)
-  organizerId          Int         @map("organizer_id")
-  status               EventStatus @default(DRAFT)
+  id                   Int             @id @default(autoincrement())
+  name                 String          @db.VarChar(191)
+  description          String?         @db.Text
+  coverUrl             String?         @map("cover_url") @db.VarChar(500)
+  organizerId          Int             @map("organizer_id")
+  status               EventStatus     @default(DRAFT)
+  visibility           EventVisibility @default(PUBLIC)
   // Free text; guest speakers have no account.
   speaker              String?     @db.VarChar(191)
   startTime            DateTime    @map("start_time")
@@ -207,6 +213,7 @@ model Event {
   @@unique([sourceUrl, startTime])
   @@index([startTime])
   @@index([organizerId, status])
+  @@index([visibility, status, startTime])
   @@map("events")
 }
 

@@ -2676,6 +2676,12 @@ export const openApiSpec: Record<string, unknown> = {
             description: "Null when the event has no announced end time.",
           },
           location: { type: "string", example: "UIT Hall" },
+          visibility: {
+            type: "string",
+            enum: ["PUBLIC", "CLUB_MEMBERS"],
+            example: "PUBLIC",
+            description: "PUBLIC is visible to everyone; CLUB_MEMBERS is restricted to active club members.",
+          },
           trainingPoints: { type: "integer", example: 5 },
           capacity: {
             type: "integer",
@@ -2759,6 +2765,11 @@ export const openApiSpec: Record<string, unknown> = {
             items: { type: "integer" },
             description: "Ids from GET /tags. Replaces the event's topics.",
           },
+          visibility: {
+            type: "string",
+            enum: ["PUBLIC", "CLUB_MEMBERS"],
+            description: "Only supported when organizer.type is CLUB. Defaults to PUBLIC.",
+          },
         },
       },
       EventUpdateRequest: {
@@ -2776,6 +2787,7 @@ export const openApiSpec: Record<string, unknown> = {
           trainingPoints: { type: "integer", minimum: 0 },
           capacity: { type: "integer", minimum: 1 },
           registrationDeadline: { type: "string", format: "date-time" },
+          visibility: { type: "string", enum: ["PUBLIC", "CLUB_MEMBERS"] },
         },
       },
       Tag: {

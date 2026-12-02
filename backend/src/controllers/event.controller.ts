@@ -29,7 +29,7 @@ function actorFrom(req: Request): EventActor {
 /** GET /api/v1/events */
 export const listEventsHandler: RequestHandler = async (req, res) => {
   const query = req.query as unknown as ListEventsQuery;
-  const result = await listEvents(query);
+  const result = await listEvents(query, req.auth);
 
   res.status(200).json({
     data: result.data,

@@ -52,14 +52,24 @@ export function ticketEventIds(userId: number) {
 
 export function eventIdsByTags(tagIds: number[]) {
   return prisma.eventTag.findMany({
-    where: { tagId: { in: tagIds } },
+    where: { tagId: { in: tagIds }, event: { visibility: "PUBLIC" } },
     select: { eventId: true },
   });
 }
 
 export function eventIdsByOrganizers(clubIds: number[], departmentIds: number[]) {
   return prisma.event.findMany({
-    where: organizerFilter(clubIds, departmentIds),
+    where: { visibility: "PUBLIC", ...organizerFilter(clubIds, departmentIds) },
+    select: { id: true },
+  });
+}
+
+export function internalClubEventIds(activeClubIds: number[]) {
+  if (activeClubIds.length === 0) {
+    return Promise.resolve([]);
+  }
+  return prisma.event.findMany({
+    where: { visibility: "CLUB_MEMBERS", organizer: { clubId: { in: activeClubIds } } },
     select: { id: true },
   });
 }
@@ -78,20 +88,29 @@ function organizerFilter(
   return or.length > 0 ? { OR: or } : { id: { in: [] } };
 }
 
-/** Events that touch any followed topic, club or department. */
+/** Events that touch any followed topic, club or department, plus internal events of active clubs. */
 export function followedEventFilter(
   tagIds: number[],
   clubIds: number[],
   departmentIds: number[],
+  activeClubIds: number[] = [],
 ): Prisma.EventWhereInput {
-  const or: Prisma.EventWhereInput[] = [];
+  const publicOr: Prisma.EventWhereInput[] = [];
   if (tagIds.length > 0) {
-    or.push({ tags: { some: { tagId: { in: tagIds } } } });
+    publicOr.push({ tags: { some: { tagId: { in: tagIds } } } });
   }
   if (clubIds.length > 0 || departmentIds.length > 0) {
-    or.push(organizerFilter(clubIds, departmentIds));
+    publicOr.push(organizerFilter(clubIds, departmentIds));
   }
-  return or.length > 0 ? { OR: or } : { id: { in: [] } };
+
+  const topOr: Prisma.EventWhereInput[] = [];
+  if (publicOr.length > 0) {
+    topOr.push({ visibility: "PUBLIC", OR: publicOr });
+  }
+  if (activeClubIds.length > 0) {
+    topOr.push({ visibility: "CLUB_MEMBERS", organizer: { clubId: { in: activeClubIds } } });
+  }
+  return topOr.length > 0 ? { OR: topOr } : { id: { in: [] } };
 }
 
 export function newFollowedEvents(
