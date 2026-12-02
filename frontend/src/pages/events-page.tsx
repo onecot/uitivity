@@ -28,6 +28,7 @@ import { TextTabs } from "@/components/ui/text-tabs.tsx";
 import { school } from "@/config/school.ts";
 import { api } from "@/lib/api.ts";
 import { messageForError } from "@/lib/error-messages.ts";
+import { formatCompactTime } from "@/lib/format.ts";
 import { useMediaQuery } from "@/lib/use-media-query.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { cn } from "@/lib/utils.ts";
@@ -61,15 +62,6 @@ function dayLabel(iso: string): string {
     weekday: "long",
     day: "2-digit",
     month: "2-digit",
-  }).format(new Date(iso));
-}
-
-function timeLabel(iso: string): string {
-  return new Intl.DateTimeFormat("vi-VN", {
-    timeZone: TZ,
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
   }).format(new Date(iso));
 }
 
@@ -433,10 +425,10 @@ function EventListRow({ event }: { event: ApiEvent }) {
     <li>
       <Link
         to={`/events/${event.id}`}
-        className="group grid grid-cols-[48px_minmax(0,1fr)_auto] items-start gap-4 py-4"
+        className="group grid grid-cols-[58px_minmax(0,1fr)_auto] items-start gap-4 py-4"
       >
-        <span className="pt-0.5 text-sm tabular-nums text-muted-foreground">
-          {timeLabel(event.startTime)}
+        <span className="whitespace-nowrap pt-0.5 text-sm tabular-nums text-muted-foreground">
+          {formatCompactTime(event.startTime, event.endTime)}
         </span>
         <span className="min-w-0">
           <span className="block text-base font-medium leading-snug text-foreground group-hover:text-primary">
@@ -470,7 +462,7 @@ function EventCardRow({ event }: { event: ApiEvent }) {
       >
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="text-meta text-muted-foreground">
-            {timeLabel(event.startTime)}
+            {formatCompactTime(event.startTime, event.endTime)}
             {event.phase === "ENDED" ? " · Đã diễn ra" : ""}
           </p>
           <h3 className="mt-1 line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-foreground group-hover:text-primary">
