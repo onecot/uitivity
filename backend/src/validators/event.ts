@@ -82,6 +82,7 @@ export const listEventsQuerySchema = paginationQuerySchema
     search: z.string().trim().min(1).max(191).optional(),
     // "all" keeps the historical behaviour of GET /events.
     timeframe: z.enum(["upcoming", "past", "all"]).default("all"),
+    sort: z.enum(["asc", "desc"]).optional(),
     tag: z.string().trim().min(1).max(60).optional(),
   })
   .strict();

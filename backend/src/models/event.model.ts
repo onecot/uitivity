@@ -82,6 +82,7 @@ export function listPublicEvents(
     search,
     tagId,
     timeframe = "all",
+    sort,
     now = new Date(),
     skip,
     take,
@@ -90,6 +91,7 @@ export function listPublicEvents(
     search?: string;
     tagId?: number;
     timeframe?: EventTimeframe;
+    sort?: "asc" | "desc";
     now?: Date;
     skip: number;
     take: number;
@@ -140,9 +142,10 @@ export function listPublicEvents(
     db.event.findMany({
       where,
       select: eventSelect,
-      // Newest event time first: end time for the past view, start time otherwise.
-      orderBy:
-        timeframe === "past"
+      // Newest event time first by default; callers can request `sort=asc` (e.g. soonest upcoming).
+      orderBy: sort
+        ? { startTime: sort }
+        : timeframe === "past"
           ? [{ endTime: "desc" }, { startTime: "desc" }]
           : { startTime: "desc" },
       skip,

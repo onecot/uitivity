@@ -41,7 +41,7 @@ export function useLandingData(): LandingData {
     const { signal } = controller;
 
     void Promise.allSettled([
-      api<ListEventsResponse>("/events?timeframe=upcoming&limit=8", { signal }),
+      api<ListEventsResponse>("/events?timeframe=upcoming&limit=5&sort=asc", { signal }),
       api<TopicTagsResponse>("/tags", { signal }),
       api<UnitListResponse>("/departments", { signal }),
       api<ClubListResponse>("/clubs?limit=1", { signal }),
