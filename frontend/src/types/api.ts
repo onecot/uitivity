@@ -376,6 +376,14 @@ export type LeaveClubResponse = {
   data: { status: MemberStatus; leftAt: string | null };
 };
 
+export type AdminClubMember = {
+  userId: number;
+  name: string;
+  email: string;
+  studentId: string | null;
+  position: "OWNER" | "OFFICER" | "MEMBER";
+};
+
 export type AdminClub = {
   id: number;
   name: string;
@@ -384,6 +392,7 @@ export type AdminClub = {
   status: "PENDING" | "APPROVED" | "REJECTED";
   createdAt: string;
   memberCount: number;
+  members?: AdminClubMember[];
 };
 
 export type AdminDepartment = {

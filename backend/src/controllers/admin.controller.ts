@@ -10,13 +10,35 @@ export async function listClubsHandler(req: Request, res: Response, next: NextFu
   }
 }
 
-export async function setClubStatusHandler(req: Request, res: Response, next: NextFunction) {
+export async function updateClubHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const club = await adminService.setClubStatus(
-      Number(req.params.id),
-      req.body.status as "APPROVED" | "REJECTED",
-    );
+    const club = await adminService.updateClub(Number(req.params.id), {
+      status: req.body.status as "APPROVED" | "REJECTED" | undefined,
+      logoUrl: req.body.logoUrl as string | null | undefined,
+    });
     res.json({ data: club });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function assignClubMemberHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const data = await adminService.assignClubMember(
+      Number(req.params.id),
+      String(req.body.email),
+      req.body.position as "OWNER" | "OFFICER" | "MEMBER",
+    );
+    res.status(201).json({ data });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function removeClubMemberHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    await adminService.removeClubMember(Number(req.params.id), Number(req.params.userId));
+    res.status(204).send();
   } catch (error) {
     next(error);
   }
