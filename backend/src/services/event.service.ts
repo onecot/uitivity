@@ -249,6 +249,7 @@ export async function listEvents(
     search: query.search,
     tagId: tag?.id,
     timeframe: query.timeframe,
+    sort: query.sort,
     skip: (query.page - 1) * query.limit,
     take: query.limit,
     viewer,
