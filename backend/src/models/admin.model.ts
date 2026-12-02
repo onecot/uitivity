@@ -41,6 +41,10 @@ export function findClub(id: number) {
   return prisma.club.findUnique({ where: { id }, select: { id: true, status: true } });
 }
 
+export function findAdminClubById(id: number) {
+  return prisma.club.findUnique({ where: { id }, select: adminClubSelect });
+}
+
 export function updateClub(
   id: number,
   data: { status?: "APPROVED" | "REJECTED"; logoUrl?: string | null },

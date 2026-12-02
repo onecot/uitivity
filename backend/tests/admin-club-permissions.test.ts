@@ -59,6 +59,14 @@ describe("admin club permissions & organizer access", () => {
     expect(found.members[0].userId).toBe(student.id);
     expect(found.members[0].position).toBe("OWNER");
 
+    // Club detail endpoint returns the club with active members
+    const detailRes = await request(app)
+      .get(api(`/admin/clubs/${club.id}`))
+      .set("Authorization", `Bearer ${adminToken}`);
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.body.data.members).toHaveLength(1);
+    expect(detailRes.body.data.members[0].userId).toBe(student.id);
+
     // Remove member
     const delRes = await request(app)
       .delete(api(`/admin/clubs/${club.id}/members/${student.id}`))

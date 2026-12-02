@@ -20,6 +20,7 @@ const EventDetailPage = lazy(() => import("@/pages/event-detail-page.tsx"));
 const EventFormPage = lazy(() => import("@/pages/event-form-page.tsx"));
 const LoginPage = lazy(() => import("@/pages/login-page.tsx"));
 const AdminPage = lazy(() => import("@/pages/admin-page.tsx"));
+const AdminClubDetailPage = lazy(() => import("@/pages/admin-club-detail-page.tsx"));
 const ManageEventsPage = lazy(() => import("@/pages/manage-events-page.tsx"));
 const ManageEventDetailPage = lazy(() => import("@/pages/manage-event-detail-page.tsx"));
 const NotFoundPage = lazy(() => import("@/pages/not-found-page.tsx"));
@@ -122,6 +123,14 @@ export default function App() {
                 <RequireManager>
                   <ManageEventDetailPage />
                 </RequireManager>
+              }
+            />
+            <Route
+              path="admin/clubs/:id"
+              element={
+                <RequireAdmin>
+                  <AdminClubDetailPage />
+                </RequireAdmin>
               }
             />
             <Route

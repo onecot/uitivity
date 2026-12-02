@@ -73,8 +73,8 @@ const SECTIONS = [
 ] as const;
 
 const CLUB_STATUS_LABEL: Record<AdminClub["status"], string> = {
-  PENDING: "Chờ duyệt",
-  APPROVED: "Đã duyệt",
+  PENDING: "Duyệt CLB",
+  APPROVED: "Đang hoạt động",
   REJECTED: "Đã từ chối",
 };
 
@@ -353,24 +353,12 @@ export default function AdminPage() {
   );
 }
 
-const CLUB_POSITION_LABEL: Record<"OWNER" | "OFFICER" | "MEMBER", string> = {
-  OWNER: "Chủ nhiệm",
-  OFFICER: "Ban chủ nhiệm",
-  MEMBER: "Thành viên",
-};
-
 function ClubsSection() {
   const { toast } = useToast();
-  const [status, setStatus] = useState<AdminClub["status"]>("PENDING");
+  const [status, setStatus] = useState<AdminClub["status"]>("APPROVED");
   const [reload, setReload] = useState(0);
   const state = useApi<AdminClub[]>(`/admin/clubs?status=${status}`, reload);
   const [busyId, setBusyId] = useState<number | null>(null);
-  const [emails, setEmails] = useState<Record<number, string>>({});
-  const [positions, setPositions] = useState<Record<number, "OWNER" | "OFFICER" | "MEMBER">>({});
-  const [memberBusy, setMemberBusy] = useState(false);
-  const [logoBusyId, setLogoBusyId] = useState<number | null>(null);
-  const logoInputRef = useRef<HTMLInputElement>(null);
-  const logoTarget = useRef<number | null>(null);
 
   async function decide(club: AdminClub, next: "APPROVED" | "REJECTED") {
     setBusyId(club.id);
@@ -388,74 +376,10 @@ function ClubsSection() {
     }
   }
 
-  async function changeClubLogo(clubId: number, file: File | undefined) {
-    if (!file) return;
-    setLogoBusyId(clubId);
-    try {
-      const logoUrl = await uploadImage(file, "logos");
-      await api(`/admin/clubs/${clubId}`, { method: "PATCH", body: { logoUrl } });
-      toast({ title: "Đã cập nhật logo câu lạc bộ", variant: "success" });
-      setReload((value) => value + 1);
-    } catch (error) {
-      toast({ title: messageForError(error), variant: "destructive" });
-    } finally {
-      setLogoBusyId(null);
-    }
-  }
-
-  async function assignMember(clubId: number) {
-    const email = (emails[clubId] ?? "").trim();
-    const position = positions[clubId] ?? "OFFICER";
-    if (!email) return;
-    setMemberBusy(true);
-    try {
-      await api(`/admin/clubs/${clubId}/members`, {
-        method: "POST",
-        body: { email, position },
-      });
-      setEmails((current) => ({ ...current, [clubId]: "" }));
-      toast({ title: "Đã gán quyền thành viên CLB", variant: "success" });
-      setReload((value) => value + 1);
-    } catch (error) {
-      toast({ title: messageForError(error), variant: "destructive" });
-    } finally {
-      setMemberBusy(false);
-    }
-  }
-
-  async function removeMember(clubId: number, userId: number) {
-    setMemberBusy(true);
-    try {
-      await api(`/admin/clubs/${clubId}/members/${userId}`, { method: "DELETE" });
-      toast({ title: "Đã gỡ thành viên khỏi CLB", variant: "success" });
-      setReload((value) => value + 1);
-    } catch (error) {
-      toast({ title: messageForError(error), variant: "destructive" });
-    } finally {
-      setMemberBusy(false);
-    }
-  }
-
   return (
     <section className="space-y-4">
-      <input
-        ref={logoInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        tabIndex={-1}
-        className="sr-only"
-        onChange={(event) => {
-          const file = event.target.files?.[0];
-          const clubId = logoTarget.current;
-          event.target.value = "";
-          if (clubId !== null) {
-            void changeClubLogo(clubId, file);
-          }
-        }}
-      />
-
       <FilterStrip label="Lọc theo trạng thái câu lạc bộ">
-        {(["PENDING", "APPROVED", "REJECTED"] as const).map((value) => (
+        {(["APPROVED", "PENDING", "REJECTED"] as const).map((value) => (
           <FilterButton key={value} active={status === value} onClick={() => setStatus(value)}>
             {CLUB_STATUS_LABEL[value]}
           </FilterButton>
@@ -475,154 +399,69 @@ function ClubsSection() {
       ) : null}
       {state.status === "ready" && state.data.length > 0 ? (
         <ul className="divide-y divide-border border-y border-border">
-          {state.data.map((club) => {
-            const members = club.members ?? [];
-            const selectedPosition = positions[club.id] ?? "OFFICER";
-            return (
-              <li key={club.id} className="py-5">
-                <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
-                  {club.logoUrl ? (
-                    <Logo tile src={club.logoUrl} className="size-10" />
-                  ) : (
-                    <InitialTile name={club.name} />
-                  )}
+          {state.data.map((club) => (
+            <li key={club.id}>
+              <div className="grid gap-3 py-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-4">
+                {club.logoUrl ? (
+                  <Logo tile src={club.logoUrl} className="size-10" />
+                ) : (
+                  <InitialTile name={club.name} />
+                )}
 
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {club.status === "APPROVED" ? (
+                      <Link
+                        to={`/admin/clubs/${club.id}`}
+                        className="truncate font-medium text-foreground hover:text-primary"
+                      >
+                        {club.name}
+                      </Link>
+                    ) : (
                       <p className="truncate font-medium text-foreground">{club.name}</p>
-                      <Badge variant={CLUB_STATUS_VARIANT[club.status]}>
-                        {CLUB_STATUS_LABEL[club.status]}
-                      </Badge>
-                    </div>
-                    {club.description ? (
-                      <p className="mt-1 line-clamp-2 text-meta text-muted-foreground">
-                        {club.description}
-                      </p>
-                    ) : null}
-                    <p className="mt-1 text-meta text-muted-foreground">
-                      {club.memberCount} thành viên đang hoạt động · tạo {formatDate(club.createdAt)}
-                    </p>
+                    )}
+                    <Badge variant={CLUB_STATUS_VARIANT[club.status]}>
+                      {CLUB_STATUS_LABEL[club.status]}
+                    </Badge>
                   </div>
-
-                  {club.status === "PENDING" ? (
-                    <div className="flex flex-wrap gap-2 sm:justify-end">
-                      <Button
-                        size="sm"
-                        disabled={busyId === club.id}
-                        onClick={() => decide(club, "APPROVED")}
-                      >
-                        Duyệt
-                      </Button>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={busyId === club.id}
-                        onClick={() => decide(club, "REJECTED")}
-                      >
-                        Từ chối
-                      </Button>
-                    </div>
-                  ) : club.status === "APPROVED" ? (
-                    <div className="flex flex-wrap gap-2 sm:justify-end">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={logoBusyId !== null}
-                        onClick={() => {
-                          logoTarget.current = club.id;
-                          logoInputRef.current?.click();
-                        }}
-                      >
-                        {logoBusyId === club.id ? "Đang tải ảnh…" : "Đổi logo"}
-                      </Button>
-                    </div>
+                  {club.description ? (
+                    <p className="mt-1 line-clamp-2 text-meta text-muted-foreground">
+                      {club.description}
+                    </p>
                   ) : null}
+                  <p className="mt-1 text-meta text-muted-foreground">
+                    {club.memberCount} thành viên đang hoạt động · tạo {formatDate(club.createdAt)}
+                  </p>
                 </div>
 
-                {club.status === "APPROVED" ? (
-                  <>
-                    {members.length === 0 ? (
-                      <p className="mt-3 text-meta text-muted-foreground">
-                        Chưa có thành viên nào trong CLB.
-                      </p>
-                    ) : (
-                      <ul className="mt-3 divide-y divide-border border-t border-border">
-                        {members.map((member) => (
-                          <li
-                            key={member.userId}
-                            className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5"
-                          >
-                            <InitialTile name={member.name} small />
-                            <div className="min-w-0">
-                              <p className="truncate text-sm font-medium text-foreground">
-                                {member.name}
-                              </p>
-                              <p className="truncate text-meta text-muted-foreground">
-                                {member.email}
-                                {member.studentId ? ` · ${member.studentId}` : ""}
-                              </p>
-                            </div>
-                            <Badge
-                              variant={member.position === "MEMBER" ? "outline" : "primary"}
-                              className="ml-auto"
-                            >
-                              {CLUB_POSITION_LABEL[member.position]}
-                            </Badge>
-                            <Button
-                              variant="destructive-ghost"
-                              size="sm"
-                              disabled={memberBusy}
-                              onClick={() => removeMember(club.id, member.userId)}
-                            >
-                              Gỡ
-                            </Button>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-
-                    <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                      <Input
-                        type="email"
-                        aria-label={`Email sinh viên cho ${club.name}`}
-                        placeholder="Email sinh viên (@gm.uit.edu.vn)…"
-                        value={emails[club.id] ?? ""}
-                        onChange={(event) =>
-                          setEmails((current) => ({ ...current, [club.id]: event.target.value }))
-                        }
-                      />
-                      <Select
-                        value={selectedPosition}
-                        onValueChange={(value) =>
-                          setPositions((current) => ({
-                            ...current,
-                            [club.id]: value as "OWNER" | "OFFICER" | "MEMBER",
-                          }))
-                        }
-                      >
-                        <SelectTrigger aria-label={`Chức vụ tại ${club.name}`} className="shrink-0 sm:w-44">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="OWNER">Chủ nhiệm</SelectItem>
-                          <SelectItem value="OFFICER">Ban chủ nhiệm</SelectItem>
-                          <SelectItem value="MEMBER">Thành viên</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <Button
-                        type="button"
-                        disabled={memberBusy || !(emails[club.id] ?? "").trim()}
-                        className="shrink-0"
-                        onClick={() => assignMember(club.id)}
-                      >
-                        Gán quyền
-                      </Button>
-                    </div>
-                  </>
+                {club.status === "PENDING" ? (
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <Button
+                      size="sm"
+                      disabled={busyId === club.id}
+                      onClick={() => decide(club, "APPROVED")}
+                    >
+                      Duyệt
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={busyId === club.id}
+                      onClick={() => decide(club, "REJECTED")}
+                    >
+                      Từ chối
+                    </Button>
+                  </div>
+                ) : club.status === "APPROVED" ? (
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <Button asChild variant="secondary" size="sm">
+                      <Link to={`/admin/clubs/${club.id}`}>Quản lý →</Link>
+                    </Button>
+                  </div>
                 ) : null}
-              </li>
-            );
-          })}
+              </div>
+            </li>
+          ))}
         </ul>
       ) : null}
     </section>

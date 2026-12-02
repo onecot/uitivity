@@ -10,6 +10,15 @@ export async function listClubsHandler(req: Request, res: Response, next: NextFu
   }
 }
 
+export async function getClubHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const club = await adminService.getClub(Number(req.params.id));
+    res.json({ data: club });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function updateClubHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const club = await adminService.updateClub(Number(req.params.id), {
