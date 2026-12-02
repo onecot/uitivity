@@ -27,6 +27,13 @@ async function managedOrganizers(
   actor: EventActor,
 ): Promise<organizerModel.OrganizerRecord[]> {
   const organizers = await organizerModel.listOrganizers();
+  if (actor.role === "ADMIN") {
+    return organizers.filter(
+      (organizer) =>
+        organizer.type === "DEPARTMENT" ||
+        (organizer.type === "CLUB" && organizer.club?.status === "APPROVED"),
+    );
+  }
   const allowed = await Promise.all(
     organizers.map(async (organizer) => ({
       organizer,

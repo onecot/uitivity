@@ -9,18 +9,80 @@ import * as adminModel from "../models/admin.model.ts";
  * which the admin role now always passes.
  */
 
-export async function listClubs(status: "PENDING" | "APPROVED" | "REJECTED") {
-  const rows = await adminModel.listClubsByStatus(status);
-
-  return rows.map(({ _count, ...club }) => ({ ...club, memberCount: _count.members }));
+function serializeAdminClub(
+  row: Awaited<ReturnType<typeof adminModel.listClubsByStatus>>[number],
+) {
+  const { _count, members, ...club } = row;
+  return {
+    ...club,
+    memberCount: _count.members,
+    members: members.map((m) => ({
+      userId: m.user.id,
+      name: m.user.name,
+      email: m.user.email,
+      studentId: m.user.studentProfile?.studentId ?? null,
+      position: m.position,
+    })),
+  };
 }
 
-export async function setClubStatus(id: number, status: "APPROVED" | "REJECTED") {
+export async function listClubs(status: "PENDING" | "APPROVED" | "REJECTED") {
+  const rows = await adminModel.listClubsByStatus(status);
+  return rows.map(serializeAdminClub);
+}
+
+export async function updateClub(
+  id: number,
+  data: { status?: "APPROVED" | "REJECTED"; logoUrl?: string | null },
+) {
   try {
-    const { _count, ...club } = await adminModel.setClubStatus(id, status);
-    return { ...club, memberCount: _count.members };
+    const row = await adminModel.updateClub(id, data);
+    return serializeAdminClub(row);
   } catch {
     throw new ApiError(404, "NOT_FOUND", "Club not found");
+  }
+}
+
+export async function assignClubMember(
+  clubId: number,
+  email: string,
+  position: "OWNER" | "OFFICER" | "MEMBER",
+) {
+  const club = await adminModel.findClub(clubId);
+  if (!club) {
+    throw new ApiError(404, "NOT_FOUND", "Club not found");
+  }
+  if (club.status !== "APPROVED") {
+    throw new ApiError(422, "CLUB_NOT_APPROVED", "Club must be approved before assigning members");
+  }
+
+  const user = await adminModel.findUserByEmail(email);
+  if (!user) {
+    throw new ApiError(404, "USER_NOT_FOUND", "No account uses this email");
+  }
+  if (user.role !== "STUDENT") {
+    throw new ApiError(422, "STUDENT_ONLY", "Only student accounts can be assigned to a club");
+  }
+
+  const saved = await adminModel.upsertActiveClubMember(clubId, user.id, position);
+  return {
+    userId: saved.user.id,
+    name: saved.user.name,
+    email: saved.user.email,
+    studentId: saved.user.studentProfile?.studentId ?? null,
+    position: saved.position,
+  };
+}
+
+export async function removeClubMember(clubId: number, userId: number) {
+  const club = await adminModel.findClub(clubId);
+  if (!club) {
+    throw new ApiError(404, "NOT_FOUND", "Club not found");
+  }
+
+  const result = await adminModel.removeActiveClubMember(clubId, userId);
+  if (result.count === 0) {
+    throw new ApiError(404, "NOT_FOUND", "Member is not active in this club");
   }
 }
 

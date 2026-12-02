@@ -1,16 +1,18 @@
 import { Router } from "express";
 import { z } from "zod";
 import {
+  assignClubMemberHandler,
   assignStaffHandler,
   createUserHandler,
   listClubsHandler,
   listDepartmentsHandler,
   listEventsHandler,
   listUsersHandler,
+  removeClubMemberHandler,
   removeStaffHandler,
-  setClubStatusHandler,
   setDepartmentLogoHandler,
   setUserRoleHandler,
+  updateClubHandler,
 } from "../controllers/admin.controller.ts";
 import {
   adminCreateTagHandler,
@@ -20,9 +22,11 @@ import {
 import { authenticate, requireRole } from "../middlewares/auth.ts";
 import { validate } from "../middlewares/validate.ts";
 import {
+  adminClubMemberBodySchema,
+  adminClubMemberParamsSchema,
   adminClubParamsSchema,
   adminClubQuerySchema,
-  adminClubStatusSchema,
+  adminClubUpdateSchema,
   adminCreateUserSchema,
   adminDepartmentParamsSchema,
   adminDepartmentStaffParamsSchema,
@@ -46,8 +50,18 @@ adminRouter.use(authenticate, requireRole("ADMIN"));
 adminRouter.get("/clubs", validate({ query: adminClubQuerySchema }), listClubsHandler);
 adminRouter.patch(
   "/clubs/:id",
-  validate({ params: adminClubParamsSchema, body: adminClubStatusSchema }),
-  setClubStatusHandler,
+  validate({ params: adminClubParamsSchema, body: adminClubUpdateSchema }),
+  updateClubHandler,
+);
+adminRouter.post(
+  "/clubs/:id/members",
+  validate({ params: adminClubParamsSchema, body: adminClubMemberBodySchema }),
+  assignClubMemberHandler,
+);
+adminRouter.delete(
+  "/clubs/:id/members/:userId",
+  validate({ params: adminClubMemberParamsSchema }),
+  removeClubMemberHandler,
 );
 
 adminRouter.get("/departments", listDepartmentsHandler);
