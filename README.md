@@ -1,208 +1,89 @@
 # UITivity
 
-**UITivity** puts every UIT club and event in one place. Students discover clubs,
-apply to join, and register for events. Each registration gets a QR ticket,
-organizers scan tickets at the door, and training points are awarded after
-check-in. When an event is full, students join a waitlist and are promoted
-automatically when someone cancels.
+**A full-stack club, event, QR check-in, and training point platform built for students and organizers at the University of Information Technology (BCU × UIT).**
 
-**Tagline:** _Every UIT activity, one place._
+[![Live App](https://img.shields.io/badge/Live_App-uitivity.id.vn-155EEF?style=flat-square)](https://uitivity.id.vn)
+[![Swagger API](https://img.shields.io/badge/API_Docs-Swagger_UI-067647?style=flat-square)](https://uitivity.onrender.com/api/docs/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![React 19](https://img.shields.io/badge/React-19-0EA5E9?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
+[![Express 5](https://img.shields.io/badge/Express-5-101828?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
+[![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)](https://www.prisma.io/)
 
-## Status
+---
 
-Live:
+## Try It Live
 
-- Frontend: https://uitivity.vercel.app
-- API: https://uitivity.onrender.com/api/v1
-- Swagger: https://uitivity.onrender.com/api/docs/
+- **Web App:** [https://uitivity.id.vn](https://uitivity.id.vn)
+- **Swagger API Docs:** [https://uitivity.onrender.com/api/docs/](https://uitivity.onrender.com/api/docs/)
 
-Backend features that work today:
+| Role | Email | Password | What to try |
+|---|---|---|---|
+| **Student** | `25520001@gm.uit.edu.vn` | `UitDemo@2026` | Browse events, register/waitlist, view QR tickets & training points |
+| **Admin / Organizer** | `admin@uit.edu.vn` | `UitDemo@2026` | Create events, scan QR check-in, manage clubs, staff & users |
 
-- Auth: register, login, `GET /auth/me`; one-day JWT access tokens, no refresh tokens
-- Clubs: public discovery, details, join/leave, member management for officers
-- Events: organizer creates, edits, publishes and cancels; public list and detail
-- Registration: seats, automatic waitlist, own tickets, cancellation with promotion
-- Check-in: QR scan by the event organizer manager; one training point log per ticket
-- Training points: `SUM(points)` per semester with history
+*(Hosted on Render Free tier — if the API is asleep, the first request takes ~45s to wake.)*
 
-Frontend, all Vietnamese and mobile-first: landing, login/register, event discovery
-and detail with QR tickets, the ticket wallet, organizer QR scan, training points,
-club discovery and membership, followed topics, reminder settings, the organizer
-console and the admin console. See [docs/release-notes.md](docs/release-notes.md)
-for the current state and what is still open.
+---
 
+## Key Engineering Highlights
 
-## Third-party UI
+- **Concurrency-Safe Registration & Auto-Waitlist:** Enforces unique `(user_id, event_id)` and locks event rows inside a single Prisma database transaction to prevent overbooking; cancellations atomically promote the oldest waitlisted student and issue a QR token.
+- **Cryptographic QR Check-in & Derived Points:** Generates unique `crypto.randomBytes` tokens exclusively for `REGISTERED` tickets (`NULL` otherwise). Training points are dynamically aggregated via `SUM(training_point_logs.points)` per academic semester to guarantee zero balance drift.
+- **Polymorphic Organizers & RBAC:** Supports events owned by individuals, clubs, or university departments with service-layer XOR invariants and role-based access (`STUDENT`, `CLUB OFFICER`, `STAFF`, `ADMIN`).
+- **Real-Time & Responsive UX:** Server-Sent Events (SSE) for live notifications, camera-based QR scanner, Light/Dark theme tokens, and mobile-first layout from `375px` up.
+- **Automated Testing & API Contract:** Zod runtime validation on all inputs, OpenAPI/Swagger documentation, and Jest + Supertest integration tests running against an isolated `uitivity_test` MySQL database.
 
-Interactive components (ticket, status marks, toasts, filter controls, the ASCII
-field and the dot-grid page texture) are vendored TS-TW files from
-[React Bits](https://reactbits.dev) under `frontend/src/components/reactbits/`. The free library is MIT + Commons Clause:
-fine for this course project, not for resale. No React Bits Pro source is
-included; Pro is licence-gated and cannot be committed to a public repository.
+---
 
-## Stack
+## Tech Stack & Cloud Architecture
 
-Node LTS · Express 5 · TypeScript · Prisma 7 · MySQL 8 · Zod · JWT + bcrypt ·
-Jest + Supertest · swagger-ui-express. Frontend: React 19 + Vite, Tailwind CSS,
-shadcn/ui, React Router.
+| Layer | Technologies | Hosting |
+|---|---|---|
+| **Frontend** | React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router, ReactBits | Vercel (`uitivity.id.vn`) |
+| **Backend API** | Node.js (>= 22), Express 5, TypeScript (MVC), Zod, JWT + bcrypt, SSE | Render (Singapore) |
+| **Database** | MySQL 8.4, Prisma 7 ORM | Azure Database for MySQL (TLS) |
+| **QA & Tooling** | Jest, Supertest, Swagger UI (`swagger-ui-express`), Docker Compose | GitHub PR workflow |
 
-## Structure
+---
 
-```
-.
-├── AGENTS.md                 working contract (read this first)
-├── docker-compose.yml        MySQL for local development
-├── docs/                     spec, API contract, seed data, roadmap, UI guide
-├── backend/
-│   ├── AGENTS.md             backend conventions
-│   ├── prisma/               schema.prisma + migrations
-│   ├── src/                  config, controllers, middlewares, models, routes,
-│   │                         services, validators
-│   └── tests/                Jest + Supertest
-└── frontend/
-    └── src/
-        ├── components/       ui/ (shadcn-style primitives), common/, layout/
-        ├── lib/              api client, auth context, formatting, error copy
-        ├── pages/            every screen from landing to the admin console
-        └── types/            API response types
-```
-
-## Quick start
+## Quick Start (Local Development)
 
 ```bash
 cp .env.example .env
-cp backend/.env.example backend/.env
+cp backend/.env.example backend/.env   # set JWT_SECRET (>= 32 chars)
 npm install
-npm run db:up          # MySQL 8 on :3306
-npm run db:migrate     # apply prisma/migrations
-npm run dev            # API :3000 + Vite :5173
+npm run db:up                          # start MySQL 8 via Docker Compose
+npm run db:migrate                     # apply Prisma migrations
+npm run dev                            # API :3000 + Vite :5173
 ```
 
-Open http://localhost:5173 for the app and http://localhost:3000/api/docs for
-Swagger. `JWT_SECRET` is required and must be at least 32 characters; the API
-refuses to start without it.
-
-The browser calls `/api/v1/...` and Vite proxies `/api` to `localhost:3000`, so
-local development needs no CORS setup and no frontend env file.
-
-## Frontend
+### Verification Commands
 
 ```bash
-npm run dev:frontend   # Vite only, expects the API on :3000
-npm run build          # typecheck and production bundle in frontend/dist
+npm run typecheck   # TypeScript check across frontend & backend
+npm run build       # Production build (tsc + Vite)
+npm test            # Backend Jest + Supertest suite (uses uitivity_test DB)
 ```
 
-| Variable | When it is needed | Example |
-|---|---|---|
-| `VITE_API_BASE_URL` | Deployed builds, where there is no dev proxy | `https://uitivity.onrender.com/api/v1` |
+---
 
-Vite inlines `VITE_*` values at build time, so they are public and changing one
-requires a new deploy. Copy `frontend/.env.example` to `frontend/.env` if you
-want to point a local build at the deployed API.
+## Project Structure
 
-### Deploying the frontend to Vercel
-
-1. Project settings keep **Root Directory** at `frontend` (monorepo). Build
-   command `npm run build`, output `dist`.
-2. In the Vercel dashboard open the project → **Settings → Environment
-   Variables** and confirm `VITE_API_BASE_URL` is set for **Production** to
-   `https://uitivity.onrender.com/api/v1`.
-3. Redeploy so the new value is baked into the bundle; environment changes do
-   not affect an existing deployment.
-
-The API side needs `CORS_ORIGIN` set to the exact Vercel origin (no trailing
-slash) and `DATABASE_SSL_CA` when managed MySQL requires verified TLS.
-
-## Tests
-
-Backend integration tests use `uitivity_test`, never the development database.
-Create and migrate it once while MySQL is running:
-
-```bash
-docker compose exec mysql mysql -uroot -ppass \
-  -e "CREATE DATABASE IF NOT EXISTS uitivity_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-DATABASE_URL=mysql://root:pass@127.0.0.1:3306/uitivity_test npm run db:deploy
-npm test
+```text
+.
+├── backend/       # Express 5 MVC API, Prisma schema & migrations, Jest tests
+├── frontend/      # React 19 + Vite SPA, shadcn/ui & ReactBits components
+├── docs/          # Architecture specs, ADRs, API contract & design guides
+└── docker-compose.yml
 ```
 
-## Data
+---
 
-The local database currently holds the real demo dataset: 16 managed events,
-20 approved clubs, 60 student accounts `<mssv>@gm.uit.edu.vn` (2552 and 2556
-ranges), 615 registrations (one full event with a waitlist), 409 check-ins with
-point logs, and topic links on the events. Demo password: `UitDemo@2026`.
+## Course & Team
 
-| Command | What it does |
-|---|---|
-| `npm run db:import-clubs` | add the clubs in `backend/prisma/data/uit-clubs.json` (`--apply` writes) |
-| `npm run db:demo-passwords` | reset the `<mssv>@gm.uit.edu.vn` accounts to the demo password (`--apply` writes) |
-
-All three are dry-run by default, refuse non-local hosts, and never delete.
-
-`npm run db:seed` is a **destructive reset**: it recreates the original mock
-dataset from `docs/seed-data.md` (53 users, 6 clubs, 14 mock events) and deletes
-every existing row first, so it must not be run on a database holding the real
-events.
-
-The seed deletes every application row first, so it requires explicit consent:
-
-```bash
-# backend/.env (ignored) or the shell
-SEED_DEMO_PASSWORD=<demo password>
-SEED_ALLOW_RESET=yes
-```
-
-If `SEED_DEMO_PASSWORD` is missing, or `SEED_ALLOW_RESET` is not exactly `yes`,
-the script exits **before** touching the database. It prints the target host and
-database before deleting anything and never prints the password. Run it only
-against local MySQL or a disposable CI database, never a shared deployment.
-
-## Image storage (Vercel Blob)
-
-Uploaded images (event covers now; avatars and club logos later) live in one
-public Vercel Blob store, split by prefix: `covers/`, `avatars/`, `logos/`. The
-database keeps only the returned URL (`events.cover_url`, `clubs.logo_url`).
-
-`BLOB_READ_WRITE_TOKEN` is a project environment variable, not a separate
-dashboard tab:
-
-1. Create the store from the project (Storage → Create → Blob, access **Public**)
-   and tick **"Add a read-write token env var to this connection"**; or run
-   `vercel blob create-store uitivity-media --access public --yes`, which
-   connects Production, Preview and Development and adds the variable.
-2. Read it in **Project → Settings → Environment Variables →
-   `BLOB_READ_WRITE_TOKEN`**, or locally with `vercel env pull`.
-3. Put the same value in the API environment (**Render**) and `backend/.env`.
-   Never commit it.
-
-OIDC (`VERCEL_OIDC_TOKEN` + `BLOB_STORE_ID`) only works for code running on
-Vercel; the API runs on Render, so it needs the read-write token.
-
-## Scripts
-
-| Command | What it does |
-|---|---|
-| `npm run dev` | backend and frontend together |
-| `npm run dev:backend` / `npm run dev:frontend` | one side only |
-| `npm run build` | backend `tsc`, then frontend `tsc -b && vite build` |
-| `npm run typecheck` | typecheck both workspaces |
-| `npm test` | backend Jest suite |
-| `npm run prisma:generate` | regenerate the Prisma client |
-| `npm run db:up` / `npm run db:down` | start/stop MySQL in Docker |
-| `npm run db:migrate` / `npm run db:deploy` | migrate dev / migrate deploy |
-| `npm run db:seed` | destructive reset to the original mock dataset (needs `SEED_DEMO_PASSWORD` and `SEED_ALLOW_RESET=yes`) |
-| `npm run db:import-clubs` | idempotent club import from `backend/prisma/data/` |
-| `npm run db:demo-passwords` | reset the demo student passwords |
-
-## Domain constraints worth knowing
-
-- `organizers` is polymorphic (user, club, or department); exactly one FK is
-  set, enforced in the service layer.
-- `registrations` is unique on `(user_id, event_id)`. Re-registering after a
-  cancellation updates that row; capacity is protected separately by a
-  transaction and an event row lock.
-- Training points are `SUM(training_point_logs.points)`, never a stored counter.
-- `qr_token` is a crypto-random unique value, NULL for waitlisted or cancelled
-  tickets.
-
-Process and review rules: [AGENTS.md](AGENTS.md).
+- **Course:** CSBU109 — Database and Web Application Development (BCU × UIT · Year 2, Semester 3)
+- **Lecturer:** Dr. Nguyen Thanh Binh
+- **Teaching Assistant:** BSc. Nguyen Phan Thao Nguyen
+- **Team:**
+  - **Le Minh Tan** (`25560052`) — [@onecot](https://github.com/onecot)
+  - **Vu Hoang Long** (`25560034`)
