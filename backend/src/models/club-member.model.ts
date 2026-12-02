@@ -136,6 +136,17 @@ export function listMembershipsForUser(userId: number, db: Prisma.TransactionCli
   });
 }
 
+export async function listActiveClubIdsForUser(
+  userId: number,
+  db: Prisma.TransactionClient = prisma,
+): Promise<number[]> {
+  const rows = await db.clubMember.findMany({
+    where: { userId, status: "ACTIVE" },
+    select: { clubId: true },
+  });
+  return rows.map((row) => row.clubId);
+}
+
 /**
  * A conditional update, not read-then-write: `status: PENDING` in the `where`
  * makes MySQL decide the winner, so two officers approving at once cannot both

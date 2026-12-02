@@ -52,6 +52,8 @@ export type EventTag = {
   sortOrder?: number;
 };
 
+export type EventVisibility = "PUBLIC" | "CLUB_MEMBERS";
+
 export type ApiEvent = {
   id: number;
   name: string;
@@ -59,6 +61,7 @@ export type ApiEvent = {
   coverUrl: string | null;
   speaker: string | null;
   status: EventStatus;
+  visibility?: EventVisibility;
   startTime: string;
   // Null when the announcement/creator left the end time open.
   endTime: string | null;

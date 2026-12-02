@@ -63,7 +63,7 @@ function actorFrom(req: Request): EventActor {
   return req.auth;
 }
 
-eventRouter.get("/", validate({ query: listEventsQuerySchema }), listEventsHandler);
+eventRouter.get("/", optionalAuthenticate, validate({ query: listEventsQuerySchema }), listEventsHandler);
 eventRouter.get(
   "/:id",
   optionalAuthenticate,

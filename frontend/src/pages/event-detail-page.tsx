@@ -544,9 +544,14 @@ export default function EventDetailPage() {
           </div>
 
           <header className="min-w-0">
-            <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
-              {organizerLabel}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
+                {organizerLabel}
+              </p>
+              {event.visibility === "CLUB_MEMBERS" ? (
+                <Badge variant="primary">Nội bộ CLB</Badge>
+              ) : null}
+            </div>
             <h1 className="mt-2 text-2xl font-semibold leading-tight tracking-tight text-foreground sm:text-4xl">
               {event.name}
             </h1>
