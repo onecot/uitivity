@@ -18,6 +18,16 @@ function dayKey(date: Date): string {
   return dayFormatter.format(date);
 }
 
+export function isAllDayEvent(startIso: string, endIso?: string | null): boolean {
+  if (!endIso) {
+    return false;
+  }
+  return (
+    timeFormatter.format(new Date(startIso)) === "00:00" &&
+    timeFormatter.format(new Date(endIso)) === "23:59"
+  );
+}
+
 /** `01/12/2026 · 08:00 – 10:00`; only the start when the end is unknown. */
 export function formatEventTime(startIso: string, endIso?: string | null): string {
   const start = new Date(startIso);
@@ -31,7 +41,7 @@ export function formatEventTime(startIso: string, endIso?: string | null): strin
   const startTimeText = timeFormatter.format(start);
   const endTimeText = timeFormatter.format(end);
 
-  if (startTimeText === "00:00" && endTimeText === "23:59") {
+  if (isAllDayEvent(startIso, endIso)) {
     return sameDay ? `${dayKey(start)} · Cả ngày` : `${dayKey(start)} – ${dayKey(end)} · Cả ngày`;
   }
 
@@ -60,6 +70,11 @@ export function formatSeats(seatsLeft: number, isFull: boolean): string {
 /** `08:00` in Vietnam time, for compact calendar labels. */
 export function formatTime(iso: string): string {
   return timeFormatter.format(new Date(iso));
+}
+
+/** `08:00` in Vietnam time, or `Cả ngày` for 00:00–23:59 events. */
+export function formatCompactTime(startIso: string, endIso?: string | null): string {
+  return isAllDayEvent(startIso, endIso) ? "Cả ngày" : formatTime(startIso);
 }
 
 /** `01/12/2026` for a point-history row. */
