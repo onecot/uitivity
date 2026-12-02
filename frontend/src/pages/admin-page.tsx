@@ -600,13 +600,13 @@ function ClubsSection() {
                           }))
                         }
                       >
-                        <SelectTrigger aria-label={`Chức vụ tại ${club.name}`} className="sm:w-44">
+                        <SelectTrigger aria-label={`Chức vụ tại ${club.name}`} className="shrink-0 sm:w-44">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="OWNER">Chủ nhiệm (OWNER)</SelectItem>
-                          <SelectItem value="OFFICER">Ban chủ nhiệm (OFFICER)</SelectItem>
-                          <SelectItem value="MEMBER">Thành viên (MEMBER)</SelectItem>
+                          <SelectItem value="OWNER">Chủ nhiệm</SelectItem>
+                          <SelectItem value="OFFICER">Ban chủ nhiệm</SelectItem>
+                          <SelectItem value="MEMBER">Thành viên</SelectItem>
                         </SelectContent>
                       </Select>
                       <Button
