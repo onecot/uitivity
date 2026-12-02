@@ -12,6 +12,21 @@ const adminClubSelect = {
   status: true,
   createdAt: true,
   _count: { select: { members: { where: { status: "ACTIVE" as const } } } },
+  members: {
+    where: { status: "ACTIVE" as const },
+    orderBy: [{ position: "desc" as const }, { joinedAt: "asc" as const }],
+    select: {
+      position: true,
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          studentProfile: { select: { studentId: true } },
+        },
+      },
+    },
+  },
 } satisfies Prisma.ClubSelect;
 
 export function listClubsByStatus(status: "PENDING" | "APPROVED" | "REJECTED") {
@@ -22,8 +37,60 @@ export function listClubsByStatus(status: "PENDING" | "APPROVED" | "REJECTED") {
   });
 }
 
-export function setClubStatus(id: number, status: "APPROVED" | "REJECTED") {
-  return prisma.club.update({ where: { id }, data: { status }, select: adminClubSelect });
+export function findClub(id: number) {
+  return prisma.club.findUnique({ where: { id }, select: { id: true, status: true } });
+}
+
+export function findAdminClubById(id: number) {
+  return prisma.club.findUnique({ where: { id }, select: adminClubSelect });
+}
+
+export function updateClub(
+  id: number,
+  data: { status?: "APPROVED" | "REJECTED"; logoUrl?: string | null },
+) {
+  return prisma.club.update({ where: { id }, data, select: adminClubSelect });
+}
+
+export function upsertActiveClubMember(
+  clubId: number,
+  userId: number,
+  position: "OWNER" | "OFFICER" | "MEMBER",
+) {
+  return prisma.clubMember.upsert({
+    where: { clubId_userId: { clubId, userId } },
+    create: {
+      clubId,
+      userId,
+      status: "ACTIVE",
+      position,
+      joinedAt: new Date(),
+    },
+    update: {
+      status: "ACTIVE",
+      position,
+      joinedAt: new Date(),
+      leftAt: null,
+    },
+    select: {
+      position: true,
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          studentProfile: { select: { studentId: true } },
+        },
+      },
+    },
+  });
+}
+
+export function removeActiveClubMember(clubId: number, userId: number) {
+  return prisma.clubMember.updateMany({
+    where: { clubId, userId, status: "ACTIVE" },
+    data: { status: "LEFT", leftAt: new Date() },
+  });
 }
 
 export function listDepartments() {

@@ -1,5 +1,5 @@
 import { Prisma } from "../../generated/prisma/client.ts";
-import type { EventStatus } from "../../generated/prisma/client.ts";
+import type { EventStatus, EventVisibility } from "../../generated/prisma/client.ts";
 import { prisma } from "../config/prisma.ts";
 import { organizerSelect } from "./organizer.model.ts";
 import { tagSelect } from "./topic.model.ts";
@@ -26,6 +26,7 @@ export const eventSelect = {
   coverUrl: true,
   speaker: true,
   status: true,
+  visibility: true,
   startTime: true,
   endTime: true,
   location: true,
@@ -53,6 +54,7 @@ export type EventWriteData = {
   trainingPoints: number;
   capacity: number | null;
   registrationDeadline: Date;
+  visibility?: EventVisibility;
 };
 
 export type EventCounts = {
@@ -69,6 +71,12 @@ export type EventTimeframe = "upcoming" | "past" | "all";
  * event, oldest start first); "past" flips the order so the most recent event
  * comes first. Listed events follow the same rules, they are just read-only.
  */
+export type PublicListViewer = {
+  id: number;
+  isAdmin: boolean;
+  activeClubIds: number[];
+};
+
 export function listPublicEvents(
   {
     search,
@@ -77,6 +85,7 @@ export function listPublicEvents(
     now = new Date(),
     skip,
     take,
+    viewer,
   }: {
     search?: string;
     tagId?: number;
@@ -84,13 +93,29 @@ export function listPublicEvents(
     now?: Date;
     skip: number;
     take: number;
+    viewer?: PublicListViewer;
   },
   db: Prisma.TransactionClient = prisma,
 ) {
   // An event without an end time is judged by the same estimate as `phase`.
   const estimatedCutoff = new Date(now.getTime() - PHASE_ESTIMATE_MS);
+  const visibilityWhere: Prisma.EventWhereInput | undefined = viewer?.isAdmin
+    ? undefined
+    : {
+        OR: [
+          { visibility: "PUBLIC" },
+          ...(viewer && viewer.activeClubIds.length > 0
+            ? [{ visibility: "CLUB_MEMBERS" as const, organizer: { clubId: { in: viewer.activeClubIds } } }]
+            : []),
+          ...(viewer
+            ? [{ visibility: "CLUB_MEMBERS" as const, managers: { some: { userId: viewer.id } } }]
+            : []),
+        ],
+      };
+
   const where: Prisma.EventWhereInput = {
     status: { in: [...PUBLIC_EVENT_STATUSES] },
+    ...(visibilityWhere ? { AND: [visibilityWhere] } : {}),
     ...(search ? { name: { contains: search } } : {}),
     ...(tagId ? { tags: { some: { tagId } } } : {}),
     ...(timeframe === "upcoming"
@@ -175,6 +200,8 @@ export function listEventsByOrganizers(
 export type LockedEventRow = {
   id: number;
   status: EventStatus;
+  visibility: EventVisibility;
+  organizerId: number;
   capacity: number;
   registrationDeadline: Date;
 };
@@ -191,11 +218,30 @@ export function lockEventRow(
   db: Prisma.TransactionClient,
 ): Promise<LockedEventRow[]> {
   return db.$queryRaw<LockedEventRow[]>`
-    SELECT id, status, capacity, registration_deadline AS registrationDeadline
+    SELECT id, status, visibility, organizer_id AS organizerId, capacity, registration_deadline AS registrationDeadline
     FROM events
     WHERE id = ${id}
     FOR UPDATE
   `;
+}
+
+/** Counts active/waitlisted registrations belonging to users who are not ACTIVE members of the club. */
+export function countNonMemberActiveRegistrations(
+  eventId: number,
+  clubId: number,
+  db: Prisma.TransactionClient = prisma,
+) {
+  return db.registration.count({
+    where: {
+      eventId,
+      status: { in: ["REGISTERED", "WAITLISTED"] },
+      user: {
+        memberships: {
+          none: { clubId, status: "ACTIVE" },
+        },
+      },
+    },
+  });
 }
 
 export function createEvent(

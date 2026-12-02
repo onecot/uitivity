@@ -63,6 +63,9 @@ export function EventCard({ event }: { event: ApiEvent }) {
 
         <div className="mt-auto flex items-center justify-between gap-2 pt-2">
           <div className="flex flex-wrap items-center gap-1.5">
+            {event.visibility === "CLUB_MEMBERS" ? (
+              <Badge variant="primary">Nội bộ CLB</Badge>
+            ) : null}
             {event.trainingPoints !== null && event.trainingPoints > 0 ? (
               <Badge variant="primary">{formatPoints(event.trainingPoints)}</Badge>
             ) : null}

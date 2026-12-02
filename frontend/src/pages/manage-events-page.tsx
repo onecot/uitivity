@@ -133,6 +133,9 @@ function EventRow({
       <div className="min-w-0 space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5">
           <EventStatusMark status={event.status} />
+          {event.visibility === "CLUB_MEMBERS" ? (
+            <Badge variant="primary">Nội bộ CLB</Badge>
+          ) : null}
           <Badge variant="outline" className="max-w-48 truncate">
             {event.organizer.name}
           </Badge>

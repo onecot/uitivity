@@ -27,6 +27,7 @@ const MESSAGES: Record<string, string> = {
   REGISTRATION_WAITLISTED: "Vé đang trong danh sách chờ nên chưa thể điểm danh.",
   INVALID_QR_TOKEN: "Mã QR không hợp lệ hoặc không thuộc sự kiện này.",
   STUDENT_PROFILE_MISSING: "Tài khoản này chưa có hồ sơ sinh viên.",
+  STUDENT_ONLY: "Chỉ tài khoản sinh viên mới có thể gán vào câu lạc bộ.",
   ALREADY_MEMBER: "Bạn đã gửi đơn hoặc đang là thành viên của CLB này.",
   CLUB_NOT_APPROVED: "CLB này chưa được duyệt nên chưa nhận thành viên.",
   NOT_ACTIVE_MEMBER: "Bạn không còn là thành viên đang hoạt động của CLB này.",
@@ -36,6 +37,8 @@ const MESSAGES: Record<string, string> = {
     "Thời gian mới chưa hợp lệ: giờ kết thúc phải sau giờ bắt đầu và không sớm hơn hạn đăng ký.",
   EVENT_CAPACITY_BELOW_REGISTERED:
     "Sức chứa không thể nhỏ hơn số sinh viên đã đăng ký hiện tại.",
+  EVENT_HAS_NON_MEMBER_REGISTRATIONS:
+    "Không thể chuyển sự kiện đã công bố sang Nội bộ CLB khi đang có sinh viên ngoài CLB giữ vé hoặc trong danh sách chờ.",
   TAG_TAKEN: "Mã chủ đề này đã tồn tại. Chọn mã khác.",
   TAG_IN_USE: "Chủ đề còn sự kiện hoặc người theo dõi nên chưa xoá được.",
   ALREADY_ASSIGNED: "Tài khoản này đã được gán cho đơn vị này rồi.",

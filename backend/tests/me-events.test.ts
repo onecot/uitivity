@@ -94,7 +94,7 @@ describe("GET /api/v1/me/events", () => {
     const student = await createTestUser("STUDENT");
     const admin = await createTestUser("ADMIN");
 
-    for (const actor of [member, pendingOwner, student, admin]) {
+    for (const actor of [member, pendingOwner, student]) {
       const events = await request(app).get(api("/me/events")).set(auth(actor.token));
       expect(events.status).toBe(200);
       expect(events.body.data).toEqual([]);
@@ -104,6 +104,16 @@ describe("GET /api/v1/me/events", () => {
       expect(organizers.status).toBe(200);
       expect(organizers.body.data).toEqual([]);
     }
+
+    const adminEvents = await request(app).get(api("/me/events")).set(auth(admin.token));
+    expect(adminEvents.status).toBe(200);
+    expect(adminEvents.body.meta.total).toBeGreaterThanOrEqual(1);
+
+    const adminOrganizers = await request(app).get(api("/me/organizers")).set(auth(admin.token));
+    expect(adminOrganizers.status).toBe(200);
+    expect(
+      adminOrganizers.body.data.some((o: { type: string; id: number }) => o.type === "CLUB" && o.id === club.id),
+    ).toBe(true);
   });
 
   it("counts seats, waitlist, and check-ins for the page", async () => {

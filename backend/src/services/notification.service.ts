@@ -1,4 +1,5 @@
 import { ApiError } from "../middlewares/error-handler.ts";
+import { listActiveClubIdsForUser } from "../models/club-member.model.ts";
 import * as notificationModel from "../models/notification.model.ts";
 import * as topicModel from "../models/topic.model.ts";
 
@@ -49,8 +50,11 @@ export function markSeen(userId: number) {
 }
 
 export async function feed(userId: number) {
-  const settings = await notificationModel.userSettings(userId);
-  const follows = await topicModel.listUserFollows(userId);
+  const [settings, follows, activeClubIds] = await Promise.all([
+    notificationModel.userSettings(userId),
+    topicModel.listUserFollows(userId),
+    listActiveClubIdsForUser(userId),
+  ]);
   const tagIds = follows[0].map((row) => row.tag.id);
   const clubIds = follows[1].map((row) => row.clubId).filter((id): id is number => id !== null);
   const departmentIds = follows[1]
@@ -60,7 +64,12 @@ export async function feed(userId: number) {
   const now = new Date();
   const since =
     settings.notificationsSeenAt ?? new Date(now.getTime() - NEW_WINDOW_DAYS * 86_400_000);
-  const followedFilter = notificationModel.followedEventFilter(tagIds, clubIds, departmentIds);
+  const followedFilter = notificationModel.followedEventFilter(
+    tagIds,
+    clubIds,
+    departmentIds,
+    activeClubIds,
+  );
 
   const newEvents = settings.notifyNewEvents
     ? await notificationModel.newFollowedEvents(followedFilter, since, now)
@@ -69,12 +78,13 @@ export async function feed(userId: number) {
   let changes: Awaited<ReturnType<typeof notificationModel.changesSince>> = [];
   let announcements: Awaited<ReturnType<typeof notificationModel.announcementsSince>> = [];
   if (settings.notifyChanges) {
-    const [registrations, tagEvents, organizerEvents] = await Promise.all([
+    const [registrations, tagEvents, organizerEvents, internalEvents] = await Promise.all([
       notificationModel.ticketEventIds(userId),
       tagIds.length > 0 ? notificationModel.eventIdsByTags(tagIds) : Promise.resolve([]),
       clubIds.length + departmentIds.length > 0
         ? notificationModel.eventIdsByOrganizers(clubIds, departmentIds)
         : Promise.resolve([]),
+      notificationModel.internalClubEventIds(activeClubIds),
     ]);
 
     const ids = [
@@ -82,6 +92,7 @@ export async function feed(userId: number) {
         ...registrations.map((row) => row.eventId),
         ...tagEvents.map((row) => row.eventId),
         ...organizerEvents.map((row) => row.id),
+        ...internalEvents.map((row) => row.id),
       ]),
     ];
     changes = ids.length > 0 ? await notificationModel.changesSince(ids, since) : [];

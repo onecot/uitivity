@@ -57,9 +57,21 @@ export const openApiSpec: Record<string, unknown> = {
       },
     },
     "/admin/clubs/{id}": {
+      get: {
+        tags: ["Admin"],
+        summary: "Get one club with its active members",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": { description: "Club detail" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
       patch: {
         tags: ["Admin"],
-        summary: "Approve or reject a club",
+        summary: "Approve/reject a club or update its logo",
         security: [{ bearerAuth: [] }],
         parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
         requestBody: {
@@ -69,8 +81,11 @@ export const openApiSpec: Record<string, unknown> = {
               schema: {
                 type: "object",
                 additionalProperties: false,
-                required: ["status"],
-                properties: { status: { type: "string", enum: ["APPROVED", "REJECTED"] } },
+                minProperties: 1,
+                properties: {
+                  status: { type: "string", enum: ["APPROVED", "REJECTED"] },
+                  logoUrl: { type: "string", nullable: true },
+                },
               },
             },
           },
@@ -78,6 +93,55 @@ export const openApiSpec: Record<string, unknown> = {
         responses: {
           "200": { description: "Updated club" },
           "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
+    },
+    "/admin/clubs/{id}/members": {
+      post: {
+        tags: ["Admin"],
+        summary: "Assign or update a student's club position (OWNER / OFFICER / MEMBER)",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                additionalProperties: false,
+                required: ["email"],
+                properties: {
+                  email: { type: "string", format: "email" },
+                  position: { type: "string", enum: ["OWNER", "OFFICER", "MEMBER"] },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Assigned club member" },
+          "400": { $ref: "#/components/responses/ValidationError" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "422": { description: "Club not approved or user is not a STUDENT" },
+        },
+      },
+    },
+    "/admin/clubs/{id}/members/{userId}": {
+      delete: {
+        tags: ["Admin"],
+        summary: "Remove an active member from a club",
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          { name: "id", in: "path", required: true, schema: { type: "integer" } },
+          { name: "userId", in: "path", required: true, schema: { type: "integer" } },
+        ],
+        responses: {
+          "204": { description: "Removed" },
           "401": { $ref: "#/components/responses/Unauthenticated" },
           "403": { $ref: "#/components/responses/Forbidden" },
           "404": { $ref: "#/components/responses/NotFound" },
@@ -2676,6 +2740,12 @@ export const openApiSpec: Record<string, unknown> = {
             description: "Null when the event has no announced end time.",
           },
           location: { type: "string", example: "UIT Hall" },
+          visibility: {
+            type: "string",
+            enum: ["PUBLIC", "CLUB_MEMBERS"],
+            example: "PUBLIC",
+            description: "PUBLIC is visible to everyone; CLUB_MEMBERS is restricted to active club members.",
+          },
           trainingPoints: { type: "integer", example: 5 },
           capacity: {
             type: "integer",
@@ -2759,6 +2829,11 @@ export const openApiSpec: Record<string, unknown> = {
             items: { type: "integer" },
             description: "Ids from GET /tags. Replaces the event's topics.",
           },
+          visibility: {
+            type: "string",
+            enum: ["PUBLIC", "CLUB_MEMBERS"],
+            description: "Only supported when organizer.type is CLUB. Defaults to PUBLIC.",
+          },
         },
       },
       EventUpdateRequest: {
@@ -2776,6 +2851,7 @@ export const openApiSpec: Record<string, unknown> = {
           trainingPoints: { type: "integer", minimum: 0 },
           capacity: { type: "integer", minimum: 1 },
           registrationDeadline: { type: "string", format: "date-time" },
+          visibility: { type: "string", enum: ["PUBLIC", "CLUB_MEMBERS"] },
         },
       },
       Tag: {

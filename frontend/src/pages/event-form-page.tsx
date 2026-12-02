@@ -11,6 +11,7 @@ import { school } from "@/config/school.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { AlertIcon, ArrowLeftIcon, CalendarIcon, XIcon } from "@/components/icons.tsx";
 import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
+import { RadioChips } from "@/components/ui/radio-chips.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import {
@@ -29,6 +30,7 @@ import { formatDateTime, fromVietnamInput, toVietnamInputValue } from "@/lib/for
 import { cn } from "@/lib/utils.ts";
 import type {
   ApiEvent,
+  EventVisibility,
   MyOrganizer,
   MyOrganizersResponse,
   TopicTag,
@@ -37,6 +39,7 @@ import type {
 
 type FormState = {
   organizer: string;
+  visibility: EventVisibility;
   name: string;
   description: string;
   speakers: string[];
@@ -89,6 +92,7 @@ function defaultSchedule(): Pick<FormState, "startTime" | "endTime" | "registrat
 function emptyForm(): FormState {
   return {
     organizer: "",
+    visibility: "PUBLIC",
     name: "",
     description: "",
     speakers: [""],
@@ -108,6 +112,7 @@ function formFromEvent(event: ApiEvent): FormState {
 
   return {
     organizer: `${event.organizer.type}:${event.organizer.id}`,
+    visibility: event.visibility ?? "PUBLIC",
     name: event.name,
     description: event.description ?? "",
     speakers: event.speaker
@@ -127,9 +132,11 @@ function formFromEvent(event: ApiEvent): FormState {
   };
 }
 
-/** A datetime-local value read back as Vietnamese time, for the summary card. */
-function inputLabel(value: string): string {
-  const iso = fromVietnamInput(value);
+/** A datetime-local (or YYYY-MM-DD when all-day) value read back as Vietnamese time, for the summary card. */
+function inputLabel(value: string, allDay = false, endOfDay = false): string {
+  const normalized =
+    allDay && value ? `${value.slice(0, 10)}T${endOfDay ? "23:59" : "00:00"}` : value;
+  const iso = fromVietnamInput(normalized);
   return iso ? formatDateTime(iso) : "Chưa chọn";
 }
 
@@ -341,6 +348,11 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
       ? fromVietnamInput(`${(form.endTime || form.startTime).slice(0, 10)}T23:59`)
       : fromVietnamInput(form.endTime);
 
+    const isClubOrganizer =
+      mode === "create"
+        ? form.organizer.startsWith("CLUB:")
+        : event?.organizer.type === "CLUB";
+
     const payload = {
       name: form.name.trim(),
       description: form.description.trim() ? form.description.trim() : null,
@@ -353,6 +365,7 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
       capacity: form.capacity.trim() ? Number(form.capacity) : null,
       trainingPoints: Number(form.trainingPoints),
       tagIds,
+      ...(isClubOrganizer ? { visibility: form.visibility } : {}),
     };
 
     try {
@@ -468,10 +481,18 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
         "Chưa chọn")
       : (event?.organizer.name ?? "—");
   const selectedTags = tags.filter((tag) => tagIds.includes(tag.id));
+  const isClubOrganizer =
+    mode === "create"
+      ? form.organizer.startsWith("CLUB:")
+      : event?.organizer.type === "CLUB";
   const summary: { label: string; value: string }[] = [
     { label: "Đơn vị", value: organizerName },
-    { label: "Bắt đầu", value: inputLabel(form.startTime) },
-    { label: "Kết thúc", value: inputLabel(form.endTime) },
+    {
+      label: "Phạm vi",
+      value: isClubOrganizer && form.visibility === "CLUB_MEMBERS" ? "Nội bộ CLB" : "Công khai",
+    },
+    { label: "Bắt đầu", value: inputLabel(form.startTime, form.allDay, false) },
+    { label: "Kết thúc", value: inputLabel(form.endTime || form.startTime, form.allDay, true) },
     { label: "Hạn đăng ký", value: inputLabel(form.registrationDeadline) },
     {
       label: "Sức chứa",
@@ -547,7 +568,12 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 </label>
                 <Select
                   value={form.organizer}
-                  onValueChange={(value) => update("organizer", value)}
+                  onValueChange={(value) => {
+                    update("organizer", value);
+                    if (!value.startsWith("CLUB:") && form.visibility === "CLUB_MEMBERS") {
+                      update("visibility", "PUBLIC");
+                    }
+                  }}
                 >
                   <SelectTrigger id="organizer" aria-label="Đơn vị tổ chức">
                     <SelectValue placeholder="Chọn CLB hoặc khoa" />
@@ -578,6 +604,55 @@ export default function EventFormPage({ mode }: { mode: "create" | "edit" }) {
                 </p>
               </div>
             )}
+
+            {(mode === "create"
+              ? form.organizer.startsWith("CLUB:")
+              : event?.organizer.type === "CLUB") ? (
+              <div className="space-y-2 rounded-control border border-border bg-muted/40 p-3">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-medium text-foreground">Phạm vi hiển thị</p>
+                  <p className="text-xs text-muted-foreground">
+                    Nội bộ CLB chỉ hiển thị và cho phép thành viên chính thức của câu lạc bộ đăng
+                    ký.
+                  </p>
+                </div>
+                <RadioChips
+                  ariaLabel="Phạm vi hiển thị sự kiện"
+                  value={form.visibility}
+                  onChange={(value) => {
+                    const next = value as EventVisibility;
+                    update("visibility", next);
+                    if (mode === "create" && next === "CLUB_MEMBERS") {
+                      update("trainingPoints", "0");
+                    }
+                  }}
+                  items={[
+                    { value: "PUBLIC", label: "Công khai" },
+                    { value: "CLUB_MEMBERS", label: "Nội bộ CLB" },
+                  ]}
+                />
+                {mode === "edit" &&
+                event &&
+                (event.status === "PUBLISHED" || event.status === "ONGOING") &&
+                (event.visibility ?? "PUBLIC") === "CLUB_MEMBERS" &&
+                form.visibility === "PUBLIC" ? (
+                  <p className="text-xs text-warning">
+                    Chú ý: Chuyển sang Công khai sẽ hiển thị sự kiện này cho toàn bộ sinh viên và
+                    khách.
+                  </p>
+                ) : null}
+                {mode === "edit" &&
+                event &&
+                (event.status === "PUBLISHED" || event.status === "ONGOING") &&
+                (event.visibility ?? "PUBLIC") === "PUBLIC" &&
+                form.visibility === "CLUB_MEMBERS" ? (
+                  <p className="text-xs text-warning">
+                    Chỉ có thể thu hẹp sang Nội bộ CLB khi chưa có sinh viên ngoài CLB giữ vé hoặc
+                    chờ duyệt chỗ.
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
             <TextField
               label="Tên sự kiện"

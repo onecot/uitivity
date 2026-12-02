@@ -21,6 +21,8 @@ const eventFields = {
   registrationDeadline: isoDateSchema,
   // Curated topics, at most three.
   tagIds: z.array(z.number().int().positive()).max(3).optional(),
+  // Optional: defaults to PUBLIC in the database; CLUB_MEMBERS restricts to active club members.
+  visibility: z.enum(["PUBLIC", "CLUB_MEMBERS"]).optional(),
 };
 
 function validateDateOrder(

@@ -4,7 +4,7 @@ import { findDepartmentStaff } from "../models/department-staff.model.ts";
 import * as eventModel from "../models/event.model.ts";
 import * as topicModel from "../models/topic.model.ts";
 import * as topicService from "./topic.service.ts";
-import { findMembership, isManagerPosition } from "../models/club-member.model.ts";
+import { findMembership, isManagerPosition, listActiveClubIdsForUser } from "../models/club-member.model.ts";
 import { isUniqueConstraintError } from "../models/prisma-errors.ts";
 import {
   findOrganizerForClub,
@@ -229,11 +229,21 @@ function assertClubCanPublishEvents(organizer: OrganizerRecord): void {
 
 export async function listEvents(
   query: ListEventsQuery,
+  actor?: EventActor,
 ): Promise<{ data: EventResponse[]; total: number }> {
   const tag = query.tag ? await topicModel.findTagBySlug(query.tag) : null;
   if (query.tag && !tag) {
     return { data: [], total: 0 };
   }
+
+  const viewer = actor
+    ? {
+        id: actor.id,
+        isAdmin: actor.role === "ADMIN",
+        activeClubIds:
+          actor.role === "ADMIN" ? [] : await listActiveClubIdsForUser(actor.id),
+      }
+    : undefined;
 
   const [events, total] = await eventModel.listPublicEvents({
     search: query.search,
@@ -241,6 +251,7 @@ export async function listEvents(
     timeframe: query.timeframe,
     skip: (query.page - 1) * query.limit,
     take: query.limit,
+    viewer,
   });
   const counts = await eventModel.getEventCounts(events.map((event) => event.id));
 
@@ -282,6 +293,16 @@ export async function getEvent(
     throw new ApiError(404, "NOT_FOUND", "Event not found");
   }
 
+  if (event.visibility === "CLUB_MEMBERS" && !canManage) {
+    if (!actor || event.organizer.type !== "CLUB" || event.organizer.clubId === null) {
+      throw new ApiError(404, "NOT_FOUND", "Event not found");
+    }
+    const membership = await findMembership(event.organizer.clubId, actor.id);
+    if (!membership || membership.status !== "ACTIVE") {
+      throw new ApiError(404, "NOT_FOUND", "Event not found");
+    }
+  }
+
   const counts = await eventModel.getEventCounts([event.id]);
   const changes = await eventModel.listEventChanges(event.id, 3);
 
@@ -299,6 +320,13 @@ export async function createEvent(
   await assertCanManageEvent({ organizer }, actor);
   assertClubCanPublishEvents(organizer);
 
+  const visibility = input.visibility ?? "PUBLIC";
+  if (visibility === "CLUB_MEMBERS" && organizer.type !== "CLUB") {
+    throw new ApiError(400, "VALIDATION_ERROR", "Only club events can be restricted to club members", [
+      { path: "visibility", message: "Only club events can be restricted to club members" },
+    ]);
+  }
+
   const created = await eventModel.createEvent(organizer.id, {
     name: input.name,
     description: input.description ?? null,
@@ -310,6 +338,7 @@ export async function createEvent(
     trainingPoints: input.trainingPoints,
     capacity: input.capacity ?? null,
     registrationDeadline: input.registrationDeadline,
+    visibility,
   });
 
   if (input.tagIds) {
@@ -373,6 +402,34 @@ export async function updateEvent(
       "EVENT_CAPACITY_BELOW_REGISTERED",
       `Capacity cannot be less than the ${registeredCount} active registrations`,
     );
+  }
+
+  if (
+    input.visibility === "CLUB_MEMBERS" &&
+    (event.organizer.type !== "CLUB" || event.organizer.clubId === null)
+  ) {
+    throw new ApiError(400, "VALIDATION_ERROR", "Only club events can be restricted to club members", [
+      { path: "visibility", message: "Only club events can be restricted to club members" },
+    ]);
+  }
+
+  if (
+    event.status !== "DRAFT" &&
+    event.visibility === "PUBLIC" &&
+    input.visibility === "CLUB_MEMBERS" &&
+    event.organizer.clubId !== null
+  ) {
+    const nonMembers = await eventModel.countNonMemberActiveRegistrations(
+      id,
+      event.organizer.clubId,
+    );
+    if (nonMembers > 0) {
+      throw new ApiError(
+        409,
+        "EVENT_HAS_NON_MEMBER_REGISTRATIONS",
+        `Cannot restrict this event to club members while ${nonMembers} non-member registrations are active`,
+      );
+    }
   }
 
   const { tagIds, ...data } = input;

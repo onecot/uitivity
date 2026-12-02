@@ -9,9 +9,31 @@ export const adminClubQuerySchema = z
 
 export const adminClubParamsSchema = z.object({ id }).strict();
 
-export const adminClubStatusSchema = z
-  .object({ status: z.enum(["APPROVED", "REJECTED"]) })
+export const adminClubUpdateSchema = z
+  .object({
+    status: z.enum(["APPROVED", "REJECTED"]).optional(),
+    logoUrl: z
+      .string()
+      .trim()
+      .max(500)
+      .refine((value) => value === "" || value.startsWith("https://"), "Logo must be an https URL")
+      .transform((value) => (value === "" ? null : value))
+      .nullable()
+      .optional(),
+  })
+  .strict()
+  .refine((value) => value.status !== undefined || value.logoUrl !== undefined, {
+    message: "At least one field is required",
+  });
+
+export const adminClubMemberBodySchema = z
+  .object({
+    email: z.string().trim().toLowerCase().email().max(191),
+    position: z.enum(["OWNER", "OFFICER", "MEMBER"]).default("OFFICER"),
+  })
   .strict();
+
+export const adminClubMemberParamsSchema = z.object({ id, userId: id }).strict();
 
 export const adminDepartmentParamsSchema = z.object({ id }).strict();
 

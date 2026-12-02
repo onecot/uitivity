@@ -47,8 +47,8 @@ import type {
 const SECTIONS = [
   {
     path: "/admin/clubs",
-    label: "CLB chờ duyệt",
-    description: "Câu lạc bộ mới gửi hồ sơ; duyệt hoặc từ chối kèm lý do.",
+    label: "CLB & quyền",
+    description: "Duyệt câu lạc bộ mới, đổi logo và gán quyền OWNER / OFFICER / MEMBER theo email.",
   },
   {
     path: "/admin/departments",
@@ -73,8 +73,8 @@ const SECTIONS = [
 ] as const;
 
 const CLUB_STATUS_LABEL: Record<AdminClub["status"], string> = {
-  PENDING: "Chờ duyệt",
-  APPROVED: "Đã duyệt",
+  PENDING: "Duyệt CLB",
+  APPROVED: "Đang hoạt động",
   REJECTED: "Đã từ chối",
 };
 
@@ -355,7 +355,7 @@ export default function AdminPage() {
 
 function ClubsSection() {
   const { toast } = useToast();
-  const [status, setStatus] = useState<AdminClub["status"]>("PENDING");
+  const [status, setStatus] = useState<AdminClub["status"]>("APPROVED");
   const [reload, setReload] = useState(0);
   const state = useApi<AdminClub[]>(`/admin/clubs?status=${status}`, reload);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -379,7 +379,7 @@ function ClubsSection() {
   return (
     <section className="space-y-4">
       <FilterStrip label="Lọc theo trạng thái câu lạc bộ">
-        {(["PENDING", "APPROVED", "REJECTED"] as const).map((value) => (
+        {(["APPROVED", "PENDING", "REJECTED"] as const).map((value) => (
           <FilterButton key={value} active={status === value} onClick={() => setStatus(value)}>
             {CLUB_STATUS_LABEL[value]}
           </FilterButton>
@@ -410,7 +410,16 @@ function ClubsSection() {
 
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate font-medium text-foreground">{club.name}</p>
+                    {club.status === "APPROVED" ? (
+                      <Link
+                        to={`/admin/clubs/${club.id}`}
+                        className="truncate font-medium text-foreground hover:text-primary"
+                      >
+                        {club.name}
+                      </Link>
+                    ) : (
+                      <p className="truncate font-medium text-foreground">{club.name}</p>
+                    )}
                     <Badge variant={CLUB_STATUS_VARIANT[club.status]}>
                       {CLUB_STATUS_LABEL[club.status]}
                     </Badge>
@@ -441,6 +450,12 @@ function ClubsSection() {
                       onClick={() => decide(club, "REJECTED")}
                     >
                       Từ chối
+                    </Button>
+                  </div>
+                ) : club.status === "APPROVED" ? (
+                  <div className="flex flex-wrap gap-2 sm:justify-end">
+                    <Button asChild variant="secondary" size="sm">
+                      <Link to={`/admin/clubs/${club.id}`}>Quản lý →</Link>
                     </Button>
                   </div>
                 ) : null}
@@ -911,6 +926,9 @@ function EventsSection() {
           <Button type="submit" variant="secondary" className="shrink-0">
             Tìm
           </Button>
+          <Button asChild className="shrink-0">
+            <Link to="/manage/events/new">Tạo sự kiện</Link>
+          </Button>
         </form>
       </div>
 
@@ -954,6 +972,9 @@ function EventsSection() {
                 </div>
 
                 <div className="col-span-2 flex flex-wrap items-center gap-2 sm:col-auto sm:justify-end">
+                  <Button asChild variant="secondary" size="sm">
+                    <Link to={`/manage/events/${event.id}`}>Quản lý</Link>
+                  </Button>
                   <Button asChild variant="secondary" size="sm">
                     <Link to={`/events/${event.id}`}>Xem</Link>
                   </Button>
@@ -1184,6 +1205,9 @@ function UsersSection() {
           </Select>
           <Button type="submit" variant="secondary" className="shrink-0">
             Tìm
+          </Button>
+          <Button asChild className="shrink-0">
+            <Link to="/manage/events/new">Tạo sự kiện</Link>
           </Button>
         </form>
       </div>

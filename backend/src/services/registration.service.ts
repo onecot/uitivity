@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Prisma, RegistrationStatus } from "../../generated/prisma/client.ts";
 import { prisma } from "../config/prisma.ts";
 import { ApiError } from "../middlewares/error-handler.ts";
+import { findMembership } from "../models/club-member.model.ts";
 import * as eventModel from "../models/event.model.ts";
 import * as registrationModel from "../models/registration.model.ts";
 import * as studentProfileModel from "../models/student-profile.model.ts";
@@ -101,6 +102,19 @@ export async function registerForEvent(
       const [event] = await eventModel.lockEventRow(eventId, tx);
       if (!event) {
         throw new ApiError(404, "NOT_FOUND", "Event not found");
+      }
+      if (event.visibility === "CLUB_MEMBERS") {
+        const organizer = await tx.organizer.findUnique({
+          where: { id: event.organizerId },
+          select: { type: true, clubId: true },
+        });
+        if (!organizer || organizer.type !== "CLUB" || organizer.clubId === null) {
+          throw new ApiError(404, "NOT_FOUND", "Event not found");
+        }
+        const membership = await findMembership(organizer.clubId, actor.id, tx);
+        if (!membership || membership.status !== "ACTIVE") {
+          throw new ApiError(404, "NOT_FOUND", "Event not found");
+        }
       }
       assertRegistrationOpen(event);
 

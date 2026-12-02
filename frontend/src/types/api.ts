@@ -52,6 +52,8 @@ export type EventTag = {
   sortOrder?: number;
 };
 
+export type EventVisibility = "PUBLIC" | "CLUB_MEMBERS";
+
 export type ApiEvent = {
   id: number;
   name: string;
@@ -59,6 +61,7 @@ export type ApiEvent = {
   coverUrl: string | null;
   speaker: string | null;
   status: EventStatus;
+  visibility?: EventVisibility;
   startTime: string;
   // Null when the announcement/creator left the end time open.
   endTime: string | null;
@@ -373,6 +376,14 @@ export type LeaveClubResponse = {
   data: { status: MemberStatus; leftAt: string | null };
 };
 
+export type AdminClubMember = {
+  userId: number;
+  name: string;
+  email: string;
+  studentId: string | null;
+  position: "OWNER" | "OFFICER" | "MEMBER";
+};
+
 export type AdminClub = {
   id: number;
   name: string;
@@ -381,6 +392,7 @@ export type AdminClub = {
   status: "PENDING" | "APPROVED" | "REJECTED";
   createdAt: string;
   memberCount: number;
+  members?: AdminClubMember[];
 };
 
 export type AdminDepartment = {
