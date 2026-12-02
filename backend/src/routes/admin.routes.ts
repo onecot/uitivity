@@ -4,6 +4,7 @@ import {
   assignClubMemberHandler,
   assignStaffHandler,
   createUserHandler,
+  getClubHandler,
   listClubsHandler,
   listDepartmentsHandler,
   listEventsHandler,
@@ -48,6 +49,7 @@ export const adminRouter = Router();
 adminRouter.use(authenticate, requireRole("ADMIN"));
 
 adminRouter.get("/clubs", validate({ query: adminClubQuerySchema }), listClubsHandler);
+adminRouter.get("/clubs/:id", validate({ params: adminClubParamsSchema }), getClubHandler);
 adminRouter.patch(
   "/clubs/:id",
   validate({ params: adminClubParamsSchema, body: adminClubUpdateSchema }),

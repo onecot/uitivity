@@ -31,6 +31,14 @@ export async function listClubs(status: "PENDING" | "APPROVED" | "REJECTED") {
   return rows.map(serializeAdminClub);
 }
 
+export async function getClub(id: number) {
+  const row = await adminModel.findAdminClubById(id);
+  if (!row) {
+    throw new ApiError(404, "NOT_FOUND", "Club not found");
+  }
+  return serializeAdminClub(row);
+}
+
 export async function updateClub(
   id: number,
   data: { status?: "APPROVED" | "REJECTED"; logoUrl?: string | null },

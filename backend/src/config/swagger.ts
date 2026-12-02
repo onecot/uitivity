@@ -57,6 +57,18 @@ export const openApiSpec: Record<string, unknown> = {
       },
     },
     "/admin/clubs/{id}": {
+      get: {
+        tags: ["Admin"],
+        summary: "Get one club with its active members",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "200": { description: "Club detail" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+        },
+      },
       patch: {
         tags: ["Admin"],
         summary: "Approve/reject a club or update its logo",
