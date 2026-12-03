@@ -53,7 +53,7 @@ export default function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-r from-background/85 via-background/45 to-background/80" />
         </div>
 
-        <section className="relative mx-auto grid w-full max-w-5xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:gap-14">
+        <section className="relative mx-auto grid w-full max-w-6xl gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:gap-14">
           <div className="min-w-0">
             <p className="text-caption font-semibold uppercase tracking-[0.18em] text-primary">
               Bản tin {school.shortName} · {monthLabel(new Date().toISOString())}
@@ -154,7 +154,7 @@ export default function LandingPage() {
         </section>
       </div>
 
-      <main className="mx-auto w-full max-w-5xl px-4 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         <section aria-labelledby="landing-programme" className="py-10">
           <div className="flex items-end justify-between gap-3">
             <h2 id="landing-programme" className="text-2xl font-semibold tracking-tight">
@@ -246,7 +246,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-border py-6">
-        <p className="mx-auto w-full max-w-5xl px-4 text-meta text-muted-foreground sm:px-6">
+        <p className="mx-auto w-full max-w-6xl px-4 text-meta text-muted-foreground sm:px-6">
           {school.footer}
         </p>
       </footer>

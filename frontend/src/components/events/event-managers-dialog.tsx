@@ -54,6 +54,7 @@ export function EventManagersDialog({
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [confirmingRemoveId, setConfirmingRemoveId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!event) {
@@ -64,6 +65,7 @@ export function EventManagersDialog({
     setState({ status: "loading" });
     setEmail("");
     setError(null);
+    setConfirmingRemoveId(null);
 
     api<{ data: EventManager[] }>(`/events/${event.id}/managers`, {
       signal: controller.signal,
@@ -112,6 +114,7 @@ export function EventManagersDialog({
     setError(null);
     try {
       await api(`/events/${event.id}/managers/${manager.id}`, { method: "DELETE" });
+      setConfirmingRemoveId(null);
       toast({ title: `Đã xoá ${manager.name}`, variant: "success" });
       setReloadToken((token) => token + 1);
     } catch (failure) {
@@ -175,14 +178,35 @@ export function EventManagersDialog({
                   <p className="truncate text-sm font-medium text-foreground">{manager.name}</p>
                   <p className="truncate text-meta text-muted-foreground">{manager.email}</p>
                 </div>
-                <Button
-                  variant="destructive-ghost"
-                  size="sm"
-                  disabled={busy !== null}
-                  onClick={() => handleRemove(manager)}
-                >
-                  {busy === `remove-${manager.id}` ? "Đang xoá…" : "Xoá"}
-                </Button>
+                {confirmingRemoveId === manager.id ? (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={busy !== null}
+                      onClick={() => setConfirmingRemoveId(null)}
+                    >
+                      Hủy
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={busy !== null}
+                      onClick={() => handleRemove(manager)}
+                    >
+                      {busy === `remove-${manager.id}` ? "Đang xoá…" : "Xác nhận xóa"}
+                    </Button>
+                  </div>
+                ) : (
+                  <Button
+                    variant="destructive-ghost"
+                    size="sm"
+                    disabled={busy !== null}
+                    onClick={() => setConfirmingRemoveId(manager.id)}
+                  >
+                    Xoá
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

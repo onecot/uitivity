@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/common/empty-state.tsx";
 import { Logo } from "@/components/common/logo.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
+import { Pagination } from "@/components/common/pagination.tsx";
 import { CalendarIcon, TagIcon, UsersIcon } from "@/components/icons.tsx";
 import { RescheduleDialog } from "@/components/events/reschedule-dialog.tsx";
 import LineSidebar from "@/components/reactbits/LineSidebar/LineSidebar.tsx";
@@ -359,6 +360,10 @@ function ClubsSection() {
   const [reload, setReload] = useState(0);
   const state = useApi<AdminClub[]>(`/admin/clubs?status=${status}`, reload);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    club: AdminClub;
+    next: "APPROVED" | "REJECTED";
+  } | null>(null);
 
   async function decide(club: AdminClub, next: "APPROVED" | "REJECTED") {
     setBusyId(club.id);
@@ -368,6 +373,7 @@ function ClubsSection() {
         title: next === "APPROVED" ? "Đã duyệt câu lạc bộ" : "Đã từ chối câu lạc bộ",
         variant: "success",
       });
+      setConfirmAction(null);
       setReload((value) => value + 1);
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
@@ -439,17 +445,17 @@ function ClubsSection() {
                     <Button
                       size="sm"
                       disabled={busyId === club.id}
-                      onClick={() => decide(club, "APPROVED")}
+                      onClick={() => setConfirmAction({ club, next: "APPROVED" })}
                     >
-                      Duyệt
+                      {busyId === club.id ? "Đang xử lý…" : "Duyệt"}
                     </Button>
                     <Button
                       variant="secondary"
                       size="sm"
                       disabled={busyId === club.id}
-                      onClick={() => decide(club, "REJECTED")}
+                      onClick={() => setConfirmAction({ club, next: "REJECTED" })}
                     >
-                      Từ chối
+                      {busyId === club.id ? "Đang xử lý…" : "Từ chối"}
                     </Button>
                   </div>
                 ) : club.status === "APPROVED" ? (
@@ -464,6 +470,52 @@ function ClubsSection() {
           ))}
         </ul>
       ) : null}
+
+      <Dialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open && busyId === null) setConfirmAction(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {confirmAction?.next === "APPROVED"
+                ? "Duyệt câu lạc bộ?"
+                : "Từ chối câu lạc bộ?"}
+            </DialogTitle>
+            <DialogDescription>
+              {confirmAction?.next === "APPROVED"
+                ? `“${confirmAction.club.name}” sẽ chuyển sang trạng thái đang hoạt động và hiển thị công khai.`
+                : `“${confirmAction?.club.name}” sẽ bị từ chối yêu cầu thành lập.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              onClick={() => setConfirmAction(null)}
+              disabled={busyId !== null}
+            >
+              Giữ lại
+            </Button>
+            <Button
+              variant={confirmAction?.next === "REJECTED" ? "destructive" : "default"}
+              disabled={busyId !== null}
+              onClick={() => {
+                if (confirmAction) {
+                  void decide(confirmAction.club, confirmAction.next);
+                }
+              }}
+            >
+              {busyId !== null
+                ? "Đang xử lý…"
+                : confirmAction?.next === "APPROVED"
+                  ? "Duyệt"
+                  : "Từ chối"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }
@@ -473,10 +525,20 @@ function DepartmentsSection() {
   const [reload, setReload] = useState(0);
   const state = useApi<AdminDepartment[]>("/admin/departments", reload);
   const [emails, setEmails] = useState<Record<number, string>>({});
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<
+    | { type: "add"; departmentId: number }
+    | { type: "remove"; departmentId: number; userId: number }
+    | null
+  >(null);
+  const [removeTarget, setRemoveTarget] = useState<{
+    departmentId: number;
+    departmentName: string;
+    user: AdminDepartment["staff"][number]["user"];
+  } | null>(null);
   const [logoBusyId, setLogoBusyId] = useState<number | null>(null);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const logoTarget = useRef<number | null>(null);
+  const busy = busyAction !== null;
 
   async function changeLogo(departmentId: number, file: File | undefined) {
     if (!file || logoBusyId !== null) {
@@ -512,7 +574,7 @@ function DepartmentsSection() {
     if (!email) {
       return;
     }
-    setBusy(true);
+    setBusyAction({ type: "add", departmentId });
     try {
       await api(`/admin/departments/${departmentId}/staff`, { method: "POST", body: { email } });
       toast({ title: "Đã gán quyền quản lý khoa", variant: "success" });
@@ -521,20 +583,21 @@ function DepartmentsSection() {
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
   async function removeStaff(departmentId: number, userId: number) {
-    setBusy(true);
+    setBusyAction({ type: "remove", departmentId, userId });
     try {
       await api(`/admin/departments/${departmentId}/staff/${userId}`, { method: "DELETE" });
       toast({ title: "Đã gỡ quyền quản lý khoa", variant: "success" });
+      setRemoveTarget(null);
       setReload((value) => value + 1);
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -621,9 +684,19 @@ function DepartmentsSection() {
                     variant="destructive-ghost"
                     size="sm"
                     disabled={busy}
-                    onClick={() => removeStaff(department.id, user.id)}
+                    onClick={() =>
+                      setRemoveTarget({
+                        departmentId: department.id,
+                        departmentName: department.name,
+                        user,
+                      })
+                    }
                   >
-                    Gỡ
+                    {busyAction?.type === "remove" &&
+                    busyAction.departmentId === department.id &&
+                    busyAction.userId === user.id
+                      ? "Đang gỡ…"
+                      : "Gỡ"}
                   </Button>
                 </li>
               ))}
@@ -646,12 +719,51 @@ function DepartmentsSection() {
               disabled={busy}
               onClick={() => addStaff(department.id)}
             >
-              Gán cán bộ
+              {busyAction?.type === "add" && busyAction.departmentId === department.id
+                ? "Đang xử lý…"
+                : "Gán cán bộ"}
             </Button>
           </div>
         </li>
       ))}
       </ul>
+
+      <Dialog
+        open={removeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !busy) setRemoveTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Gỡ quyền quản lý khoa?</DialogTitle>
+            <DialogDescription>
+              Gỡ quyền quản lý của {removeTarget?.user.name} ({removeTarget?.user.email}) khỏi{" "}
+              {removeTarget?.departmentName}.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              onClick={() => setRemoveTarget(null)}
+              disabled={busy}
+            >
+              Giữ lại
+            </Button>
+            <Button
+              variant="destructive"
+              disabled={busy}
+              onClick={() => {
+                if (removeTarget) {
+                  void removeStaff(removeTarget.departmentId, removeTarget.user.id);
+                }
+              }}
+            >
+              {busy ? "Đang gỡ…" : "Gỡ"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
@@ -663,7 +775,8 @@ function TagsSection() {
   const [names, setNames] = useState<Record<number, string>>({});
   const [editing, setEditing] = useState<number | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<TopicTag | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<"create" | "rename" | "remove" | null>(null);
+  const busy = busyAction !== null;
   const { toast } = useToast();
   const state = useApi<TopicTag[]>("/tags", reload);
 
@@ -677,7 +790,7 @@ function TagsSection() {
       toast({ title: "Nhập tên và mã chủ đề hợp lệ.", variant: "destructive" });
       return;
     }
-    setBusy(true);
+    setBusyAction("create");
     try {
       await api("/admin/tags", { method: "POST", body: { name: name.trim(), slug } });
       toast({ title: "Đã tạo chủ đề", variant: "success" });
@@ -687,7 +800,7 @@ function TagsSection() {
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -696,7 +809,7 @@ function TagsSection() {
     if (!next || next === tag.name || busy) {
       return;
     }
-    setBusy(true);
+    setBusyAction("rename");
     try {
       await api(`/admin/tags/${tag.id}`, { method: "PATCH", body: { name: next } });
       toast({ title: "Đã đổi tên chủ đề", variant: "success" });
@@ -704,7 +817,7 @@ function TagsSection() {
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -712,7 +825,7 @@ function TagsSection() {
     if (!deleteTarget || busy) {
       return;
     }
-    setBusy(true);
+    setBusyAction("remove");
     try {
       await api(`/admin/tags/${deleteTarget.id}`, { method: "DELETE" });
       toast({ title: "Đã xoá chủ đề", variant: "success" });
@@ -721,7 +834,7 @@ function TagsSection() {
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -745,7 +858,7 @@ function TagsSection() {
             onChange={(event) => setSlug(event.target.value.toLowerCase())}
           />
           <Button onClick={create} disabled={busy || !name.trim() || !slugLooksValid}>
-            Tạo
+            {busyAction === "create" ? "Đang tạo…" : "Tạo"}
           </Button>
         </div>
         <p className="mt-2 text-meta text-muted-foreground">
@@ -800,7 +913,7 @@ function TagsSection() {
                       }}
                       disabled={busy || (names[tag.id] ?? tag.name).trim() === tag.name}
                     >
-                      Lưu
+                      {busyAction === "rename" ? "Đang xử lý…" : "Lưu"}
                     </Button>
                     <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
                       Huỷ
@@ -960,6 +1073,23 @@ function EventsSection() {
           icon={<CalendarIcon className="size-5" />}
           title="Không có sự kiện"
           description="Thử từ khoá hoặc trạng thái khác."
+          action={
+            search || status !== "all" ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setSearch("");
+                  setStatus("all");
+                  setPage(1);
+                }}
+              >
+                Xoá bộ lọc
+              </Button>
+            ) : undefined
+          }
         />
       ) : null}
       {state.status === "ready" && state.data.data.length > 0 ? (
@@ -1036,27 +1166,11 @@ function EventsSection() {
       ) : null}
 
       {state.status === "ready" && state.data.meta.totalPages > 1 ? (
-        <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((value) => Math.max(1, value - 1))}
-          >
-            Trước
-          </Button>
-          <span className="tabular-nums">
-            Trang {state.data.meta.page}/{state.data.meta.totalPages}
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={page >= state.data.meta.totalPages}
-            onClick={() => setPage((value) => value + 1)}
-          >
-            Sau
-          </Button>
-        </div>
+        <Pagination
+          page={state.data.meta.page}
+          totalPages={state.data.meta.totalPages}
+          onChange={setPage}
+        />
       ) : null}
 
       <RescheduleDialog
@@ -1140,6 +1254,10 @@ function UsersSection() {
   });
   const [creating, setCreating] = useState(false);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [roleChangeTarget, setRoleChangeTarget] = useState<{
+    user: AdminUser;
+    nextRole: AdminUser["role"];
+  } | null>(null);
 
   async function createAccount() {
     setCreating(true);
@@ -1164,11 +1282,12 @@ function UsersSection() {
     }
   }
 
-  async function changeRole(user: AdminUser, next: string) {
+  async function changeRole(user: AdminUser, next: AdminUser["role"]) {
     setBusyId(user.id);
     try {
       await api(`/admin/users/${user.id}`, { method: "PATCH", body: { role: next } });
       toast({ title: "Đã đổi vai trò", variant: "success" });
+      setRoleChangeTarget(null);
       setReload((value) => value + 1);
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
@@ -1256,9 +1375,6 @@ function UsersSection() {
           <Button type="submit" variant="secondary" className="shrink-0">
             Tìm
           </Button>
-          <Button asChild className="shrink-0">
-            <Link to="/manage/events/new">Tạo sự kiện</Link>
-          </Button>
         </form>
       </div>
 
@@ -1271,6 +1387,22 @@ function UsersSection() {
           icon={<UsersIcon className="size-5" />}
           title="Không có tài khoản"
           description="Thử từ khoá khác."
+          action={
+            search || role !== "all" ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setSearch("");
+                  setRole("all");
+                }}
+              >
+                Xoá bộ lọc
+              </Button>
+            ) : undefined
+          }
         />
       ) : null}
       {state.status === "ready" && state.data.data.length > 0 ? (
@@ -1307,7 +1439,12 @@ function UsersSection() {
               </div>
               <Select
                 value={user.role}
-                onValueChange={(value) => changeRole(user, value)}
+                onValueChange={(value) => {
+                  const nextRole = value as AdminUser["role"];
+                  if (nextRole !== user.role) {
+                    setRoleChangeTarget({ user, nextRole });
+                  }
+                }}
                 disabled={busyId === user.id}
               >
                 <SelectTrigger aria-label={`Vai trò của ${user.name}`} className="sm:w-40">
@@ -1327,6 +1464,43 @@ function UsersSection() {
       <p className="text-meta text-muted-foreground">
         {state.status === "ready" ? `${state.data.meta.total} tài khoản` : ""}
       </p>
+
+      <Dialog
+        open={roleChangeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && busyId === null) setRoleChangeTarget(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Đổi vai trò tài khoản?</DialogTitle>
+            <DialogDescription>
+              Đổi vai trò của {roleChangeTarget?.user.name} ({roleChangeTarget?.user.email}) từ{" "}
+              {roleChangeTarget ? ROLE_LABEL[roleChangeTarget.user.role] : ""} sang{" "}
+              {roleChangeTarget ? ROLE_LABEL[roleChangeTarget.nextRole] : ""}.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              onClick={() => setRoleChangeTarget(null)}
+              disabled={busyId !== null}
+            >
+              Giữ lại
+            </Button>
+            <Button
+              disabled={busyId !== null}
+              onClick={() => {
+                if (roleChangeTarget) {
+                  void changeRole(roleChangeTarget.user, roleChangeTarget.nextRole);
+                }
+              }}
+            >
+              {busyId !== null ? "Đang xử lý…" : "Xác nhận"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </section>
   );
 }

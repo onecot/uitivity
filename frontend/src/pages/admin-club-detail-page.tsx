@@ -6,6 +6,14 @@ import { Logo } from "@/components/common/logo.tsx";
 import { ArrowLeftIcon, LinkIcon, UsersIcon } from "@/components/icons.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import {
   Select,
@@ -59,6 +67,11 @@ export default function AdminClubDetailPage() {
   const [search, setSearch] = useState("");
   const [positionFilter, setPositionFilter] = useState<"all" | ClubPosition>("all");
   const [memberBusy, setMemberBusy] = useState(false);
+  const [confirmAction, setConfirmAction] = useState<
+    | { type: "position"; member: AdminClubMember; nextPosition: ClubPosition }
+    | { type: "remove"; member: AdminClubMember }
+    | null
+  >(null);
   const [logoBusy, setLogoBusy] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
 
@@ -136,6 +149,7 @@ export default function AdminClubDetailPage() {
         body: { email: member.email, position: nextPosition },
       });
       toast({ title: `Đã đổi chức vụ của ${member.name}`, variant: "success" });
+      setConfirmAction(null);
       setReload((v) => v + 1);
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
@@ -149,6 +163,7 @@ export default function AdminClubDetailPage() {
     try {
       await api(`/admin/clubs/${clubId}/members/${member.userId}`, { method: "DELETE" });
       toast({ title: `Đã gỡ ${member.name} khỏi CLB`, variant: "success" });
+      setConfirmAction(null);
       setReload((v) => v + 1);
     } catch (error) {
       toast({ title: messageForError(error), variant: "destructive" });
@@ -238,7 +253,7 @@ export default function AdminClubDetailPage() {
                 Thành lập {formatDate(club.createdAt)}
               </span>
             </div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               {club.name}
             </h1>
             {club.description ? (
@@ -316,7 +331,7 @@ export default function AdminClubDetailPage() {
               </SelectContent>
             </Select>
             <Button type="submit" disabled={memberBusy || !email.trim()} className="shrink-0">
-              Gán quyền
+              {memberBusy && !confirmAction ? "Đang xử lý…" : "Gán quyền"}
             </Button>
           </form>
         </section>
@@ -363,6 +378,21 @@ export default function AdminClubDetailPage() {
                 ? "CLB này chưa có thành viên đang hoạt động."
                 : "Không tìm thấy thành viên khớp với bộ lọc hiện tại."
             }
+            action={
+              members.length > 0 && (search.trim() !== "" || positionFilter !== "all") ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setSearch("");
+                    setPositionFilter("all");
+                  }}
+                >
+                  Xoá bộ lọc
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
           <ul className="divide-y divide-border rounded-card border border-border bg-card">
@@ -386,7 +416,12 @@ export default function AdminClubDetailPage() {
                   <Select
                     value={member.position}
                     disabled={memberBusy}
-                    onValueChange={(value) => void handleChangePosition(member, value as ClubPosition)}
+                    onValueChange={(value) => {
+                      const nextPosition = value as ClubPosition;
+                      if (nextPosition !== member.position) {
+                        setConfirmAction({ type: "position", member, nextPosition });
+                      }
+                    }}
                   >
                     <SelectTrigger
                       aria-label={`Đổi chức vụ của ${member.name}`}
@@ -405,9 +440,13 @@ export default function AdminClubDetailPage() {
                     variant="destructive-ghost"
                     size="sm"
                     disabled={memberBusy}
-                    onClick={() => void handleRemoveMember(member)}
+                    onClick={() => setConfirmAction({ type: "remove", member })}
                   >
-                    Gỡ
+                    {memberBusy &&
+                    confirmAction?.type === "remove" &&
+                    confirmAction.member.userId === member.userId
+                      ? "Đang gỡ…"
+                      : "Gỡ"}
                   </Button>
                 </div>
               </li>
@@ -415,6 +454,59 @@ export default function AdminClubDetailPage() {
           </ul>
         )}
       </section>
+
+      <Dialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => {
+          if (!open && !memberBusy) setConfirmAction(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {confirmAction?.type === "remove"
+                ? "Gỡ thành viên khỏi CLB?"
+                : "Đổi chức vụ thành viên?"}
+            </DialogTitle>
+            <DialogDescription>
+              {confirmAction?.type === "remove"
+                ? `Gỡ ${confirmAction.member.name} (${confirmAction.member.email}) khỏi danh sách thành viên hoạt động của ${club.name}.`
+                : confirmAction?.type === "position"
+                  ? `Đổi chức vụ của ${confirmAction.member.name} từ ${POSITION_LABEL[confirmAction.member.position]} sang ${POSITION_LABEL[confirmAction.nextPosition]}.`
+                  : null}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="secondary"
+              onClick={() => setConfirmAction(null)}
+              disabled={memberBusy}
+            >
+              Giữ lại
+            </Button>
+            <Button
+              variant={confirmAction?.type === "remove" ? "destructive" : "default"}
+              disabled={memberBusy}
+              onClick={() => {
+                if (!confirmAction) return;
+                if (confirmAction.type === "remove") {
+                  void handleRemoveMember(confirmAction.member);
+                } else {
+                  void handleChangePosition(confirmAction.member, confirmAction.nextPosition);
+                }
+              }}
+            >
+              {memberBusy
+                ? confirmAction?.type === "remove"
+                  ? "Đang gỡ…"
+                  : "Đang xử lý…"
+                : confirmAction?.type === "remove"
+                  ? "Gỡ"
+                  : "Xác nhận"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

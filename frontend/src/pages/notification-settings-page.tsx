@@ -4,7 +4,13 @@ import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
 import { PrimaryCta } from "@/components/ui/primary-cta.tsx";
 import { Button } from "@/components/ui/button.tsx";
-import { GlideSelect } from "@/components/ui/glide-select.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select.tsx";
 import { Switch } from "@/components/ui/switch.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
@@ -129,16 +135,21 @@ export default function NotificationSettingsPage() {
                   <span className="block text-sm font-medium text-foreground">
                     Nhắc trước khi sự kiện bắt đầu
                   </span>
-                  <GlideSelect
-                    ariaLabel="Nhắc trước khi sự kiện bắt đầu"
-                    options={HOUR_CHOICES.map((hours) => ({
-                      value: String(hours),
-                      label: hours === 24 ? "24 giờ (1 ngày)" : `${hours} giờ`,
-                    }))}
+                  <Select
                     value={String(settings.reminderHoursBefore)}
-                    onChange={(value) => patch({ reminderHoursBefore: Number(value) })}
-                    className="w-full [&>button]:w-full [&>button]:justify-between"
-                  />
+                    onValueChange={(value) => patch({ reminderHoursBefore: Number(value) })}
+                  >
+                    <SelectTrigger aria-label="Nhắc trước khi sự kiện bắt đầu" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {HOUR_CHOICES.map((hours) => (
+                        <SelectItem key={hours} value={String(hours)}>
+                          {hours === 24 ? "24 giờ (1 ngày)" : `${hours} giờ`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <p className="text-meta text-muted-foreground">
                     Mặc định 24 giờ trước giờ bắt đầu.
                   </p>
@@ -148,16 +159,21 @@ export default function NotificationSettingsPage() {
                   <span className="block text-sm font-medium text-foreground">
                     Nhắc lặp lại
                   </span>
-                  <GlideSelect
-                    ariaLabel="Nhắc lặp lại"
-                    options={REPEAT_CHOICES.map((count) => ({
-                      value: String(count),
-                      label: count === 0 ? "Chỉ nhắc 1 lần" : `Thêm ${count} lần, cách 1 giờ`,
-                    }))}
+                  <Select
                     value={String(settings.reminderRepeats)}
-                    onChange={(value) => patch({ reminderRepeats: Number(value) })}
-                    className="w-full [&>button]:w-full [&>button]:justify-between"
-                  />
+                    onValueChange={(value) => patch({ reminderRepeats: Number(value) })}
+                  >
+                    <SelectTrigger aria-label="Nhắc lặp lại" className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {REPEAT_CHOICES.map((count) => (
+                        <SelectItem key={count} value={String(count)}>
+                          {count === 0 ? "Chỉ nhắc 1 lần" : `Thêm ${count} lần, cách 1 giờ`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <p className="text-meta text-muted-foreground">
                     Các lần nhắc lặp cách nhau 1 giờ và dừng khi sự kiện bắt đầu.
                   </p>
