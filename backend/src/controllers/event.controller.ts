@@ -3,6 +3,7 @@ import { ApiError } from "../middlewares/error-handler.ts";
 import {
   cancelEvent,
   createEvent,
+  deleteEvent,
   getEvent,
   listEvents,
   publishEvent,
@@ -80,4 +81,11 @@ export const rescheduleEventHandler: RequestHandler = async (req, res) => {
     actorFrom(req),
   );
   res.json({ data: event });
+};
+
+/** DELETE /api/v1/events/:id */
+export const deleteEventHandler: RequestHandler = async (req, res) => {
+  const { id } = req.params as unknown as EventIdParams;
+  await deleteEvent(id, actorFrom(req));
+  res.status(204).send();
 };

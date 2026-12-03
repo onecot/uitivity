@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { AnnouncementDialog } from "@/components/events/announcement-dialog.tsx";
@@ -15,6 +15,7 @@ import {
   LinkIcon,
   MapPinIcon,
   PencilIcon,
+  TrashIcon,
   UsersIcon,
   XIcon,
 } from "@/components/icons.tsx";
@@ -34,6 +35,7 @@ import { EventStatusMark } from "@/components/ui/status-mark.tsx";
 import { TextTabs } from "@/components/ui/text-tabs.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { AUTH_EXPIRED_EVENT, ApiError, api, getStoredToken, storeToken } from "@/lib/api.ts";
+import { useAuth } from "@/lib/auth-context.tsx";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDateTime, formatEventTime } from "@/lib/format.ts";
 import { subscribeCheckIn } from "@/lib/realtime.ts";
@@ -79,7 +81,9 @@ function attendeeBadge(row: EventAttendee) {
 
 export default function ManageEventDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const eventId = Number(id);
+  const { user } = useAuth();
   const { toast } = useToast();
 
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -92,6 +96,7 @@ export default function ManageEventDetailPage() {
   const [managersOpen, setManagersOpen] = useState(false);
   const [announceOpen, setAnnounceOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<EventAttendee | null>(null);
   const [busy, setBusy] = useState(false);
@@ -188,6 +193,20 @@ export default function ManageEventDetailPage() {
     }
   }
 
+  async function handleDeleteEvent() {
+    if (state.status !== "ready") return;
+    setBusy(true);
+    try {
+      await api(`/events/${state.event.id}`, { method: "DELETE" });
+      toast({ title: "Đã xoá sự kiện vĩnh viễn", variant: "success" });
+      navigate("/manage/events");
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleRemoveAttendee() {
     if (!removeTarget || busy) return;
     setBusy(true);
@@ -274,6 +293,8 @@ export default function ManageEventDetailPage() {
     (event.status === "PUBLISHED" || event.status === "ONGOING") &&
     new Date(event.startTime).getTime() > Date.now();
   const canCancel = event.status === "PUBLISHED" || event.status === "ONGOING";
+  const canDelete =
+    user?.role === "ADMIN" || event.status === "DRAFT" || event.status === "CANCELLED";
 
   const needle = query.trim().toLowerCase();
   const filteredAttendees = attendees.filter((row) => {
@@ -399,6 +420,18 @@ export default function ManageEventDetailPage() {
             >
               <XIcon className="size-3.5" />
               Huỷ sự kiện
+            </Button>
+          ) : null}
+          {canDelete ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => setDeleteOpen(true)}
+              className="border-destructive/30 bg-destructive-soft text-destructive hover:bg-destructive/15"
+            >
+              <TrashIcon className="size-3.5" />
+              Xoá sự kiện
             </Button>
           ) : null}
         </div>
@@ -594,6 +627,31 @@ export default function ManageEventDetailPage() {
               disabled={busy}
             >
               {busy ? "Đang huỷ…" : "Huỷ sự kiện"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xoá vĩnh viễn sự kiện?</DialogTitle>
+            <DialogDescription>
+              Thao tác này không thể hoàn tác. “{event.name}” cùng toàn bộ{" "}
+              {report.registered + report.waitlisted} lượt đăng ký/chờ và lịch sử điểm rèn luyện
+              liên quan sẽ bị xoá vĩnh viễn.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleteOpen(false)} disabled={busy}>
+              Giữ lại
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => void handleDeleteEvent()}
+              disabled={busy}
+            >
+              {busy ? "Đang xoá…" : "Xoá vĩnh viễn"}
             </Button>
           </DialogFooter>
         </DialogContent>

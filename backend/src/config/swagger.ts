@@ -1333,6 +1333,23 @@ export const openApiSpec: Record<string, unknown> = {
           "500": { $ref: "#/components/responses/InternalError" },
         },
       },
+      delete: {
+        tags: ["Events"],
+        summary: "Permanently delete an event",
+        description:
+          "ADMIN may delete events in any status (cascading registrations and training point logs). Organizers may delete DRAFT or CANCELLED events.",
+        operationId: "deleteEvent",
+        security: [{ bearerAuth: [] }],
+        parameters: [{ name: "id", in: "path", required: true, schema: { type: "integer" } }],
+        responses: {
+          "204": { description: "Deleted" },
+          "401": { $ref: "#/components/responses/Unauthenticated" },
+          "403": { $ref: "#/components/responses/Forbidden" },
+          "404": { $ref: "#/components/responses/NotFound" },
+          "409": { $ref: "#/components/responses/EventStateConflict" },
+          "500": { $ref: "#/components/responses/InternalError" },
+        },
+      },
     },
     "/events/{id}/publish": {
       post: {

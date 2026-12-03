@@ -645,3 +645,21 @@ export async function removeEventManager(
     throw new ApiError(404, "NOT_FOUND", "This user does not manage the event");
   }
 }
+
+export async function deleteEvent(id: number, actor: EventActor): Promise<void> {
+  const event = await eventModel.findEventById(id);
+  if (!event) {
+    throw new ApiError(404, "NOT_FOUND", "Event not found");
+  }
+  await assertCanManageEvent(event, actor);
+
+  if (actor.role !== "ADMIN" && event.status !== "DRAFT" && event.status !== "CANCELLED") {
+    throw new ApiError(
+      409,
+      "EVENT_STATE_CONFLICT",
+      "Only administrators can delete published or ended events",
+    );
+  }
+
+  await eventModel.deleteEventById(id);
+}
