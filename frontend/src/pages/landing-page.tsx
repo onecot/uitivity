@@ -207,15 +207,15 @@ export default function LandingPage() {
             >
               Chủ đề
             </h2>
-            <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            <ul className="mt-3 flex flex-wrap gap-2 text-sm">
               {data.topics.map((topic) => (
                 <li key={topic.id}>
                   <Link
                     to={`/events?tag=${encodeURIComponent(topic.slug)}`}
-                    className="underline decoration-border underline-offset-4 hover:decoration-primary"
+                    className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-sm transition-colors hover:border-primary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                   >
-                    {topic.name}
-                    <span className="ml-1 text-meta text-muted-foreground">{topic.eventCount}</span>
+                    <span>{topic.name}</span>
+                    <span className="text-meta text-muted-foreground">{topic.eventCount}</span>
                   </Link>
                 </li>
               ))}
