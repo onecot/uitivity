@@ -533,7 +533,7 @@ export default function ClubDetailPage() {
 
       <Link
         to="/clubs"
-        className="inline-flex items-center gap-1.5 rounded-control text-meta font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-control text-meta font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       >
         <ArrowLeftIcon className="size-4" />
         Danh sách câu lạc bộ

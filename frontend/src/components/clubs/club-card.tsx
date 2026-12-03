@@ -19,7 +19,7 @@ export function ClubCard({ club }: { club: ClubSummary }) {
         "focus-visible:ring-2 focus-visible:ring-primary/20 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
       )}
     >
-      <Card className="flex h-full flex-col gap-3 p-5 transition-colors hover:border-primary/40">
+      <Card className="flex h-full flex-col gap-3 border border-border p-5 transition-colors hover:border-primary/40">
         <div className="flex items-start gap-3">
           {club.logoUrl ? (
             <Logo src={club.logoUrl} className="size-11" />

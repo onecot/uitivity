@@ -3,9 +3,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { EmptyState } from "@/components/common/empty-state.tsx";
 import { ErrorState } from "@/components/common/error-state.tsx";
 import { PageHeader } from "@/components/common/page-header.tsx";
-import { EventListSkeleton } from "@/components/common/loaders.tsx";
 import { SlowServerNotice } from "@/components/common/slow-server-notice.tsx";
 import { PageBackdrop } from "@/components/layout/page-backdrop.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EventCover } from "@/components/events/event-cover.tsx";
 import {
   CalendarIcon,
@@ -96,6 +96,11 @@ export default function EventsPage() {
   const [reloadToken, setReloadToken] = useState(0);
   const [timeframe, setTimeframe] = useState<Timeframe>("upcoming");
   const [selectedTags, setSelectedTags] = useState<string[]>(() => searchParams.getAll("tag"));
+  const tagParamsKey = searchParams.getAll("tag").join("\0");
+
+  useEffect(() => {
+    setSelectedTags(tagParamsKey ? tagParamsKey.split("\0") : []);
+  }, [tagParamsKey]);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
   const [host, setHost] = useState<string>("all");
   const [query, setQuery] = useState("");
@@ -317,7 +322,7 @@ export default function EventsPage() {
           </details>
           )}
 
-          {state.status === "loading" ? <EventListSkeleton /> : null}
+          {state.status === "loading" ? <EventRowSkeleton /> : null}
 
           {state.status === "error" ? (
             <ErrorState
@@ -417,6 +422,31 @@ export default function EventsPage() {
         </aside>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+function EventRowSkeleton({ count = 4 }: { count?: number }) {
+  return (
+    <div className="mt-6 space-y-3" aria-hidden="true">
+      {Array.from({ length: count }).map((_, index) => (
+        <div
+          key={index}
+          className="flex gap-4 rounded-card border border-border bg-card p-4"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <Skeleton className="h-3.5 w-28" />
+            <Skeleton className="h-5 w-3/4" />
+            <Skeleton className="h-4 w-1/2" />
+            <Skeleton className="h-4 w-2/5" />
+            <div className="mt-auto flex gap-2 pt-2">
+              <Skeleton className="h-5 w-20 rounded-chip" />
+              <Skeleton className="h-5 w-16" />
+            </div>
+          </div>
+          <Skeleton className="hidden aspect-[4/3] w-44 shrink-0 rounded-control sm:block" />
+        </div>
+      ))}
     </div>
   );
 }

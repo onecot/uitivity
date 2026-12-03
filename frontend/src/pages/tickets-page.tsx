@@ -408,8 +408,9 @@ export default function TicketsPage() {
 
   return (
     <div className="w-full space-y-8">
-      <div className="flex items-start justify-between gap-4">
       <PageBackdrop />
+
+      <div className="flex items-start justify-between gap-4">
         <PageHeader
           eyebrow="Sinh viên"
           title="Vé của tôi"

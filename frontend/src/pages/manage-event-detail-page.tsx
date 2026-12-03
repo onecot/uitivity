@@ -261,7 +261,7 @@ export default function ManageEventDetailPage() {
   const backLink = (
     <Link
       to="/manage/events"
-      className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+      className="inline-flex min-h-11 items-center gap-1.5 rounded-control text-meta font-medium text-muted-foreground hover:text-foreground"
     >
       <ArrowLeftIcon className="size-4" />
       Quản lý sự kiện
@@ -326,7 +326,7 @@ export default function ManageEventDetailPage() {
             ) : null}
             <Badge variant="outline">{event.organizer.name}</Badge>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {event.name}
           </h1>
           <div className="flex flex-wrap gap-x-5 gap-y-1 text-meta text-muted-foreground">
@@ -531,6 +531,21 @@ export default function ManageEventDetailPage() {
                 attendees.length === 0
                   ? "Chưa có sinh viên nào đăng ký sự kiện này."
                   : "Thử đổi từ khoá hoặc bộ lọc trạng thái."
+              }
+              action={
+                attendees.length > 0 && (query.trim() !== "" || statusFilter !== "all") ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setQuery("");
+                      setStatusFilter("all");
+                    }}
+                  >
+                    Xóa bộ lọc
+                  </Button>
+                ) : undefined
               }
             />
           ) : (
