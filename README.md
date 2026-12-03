@@ -11,12 +11,16 @@
 
 ---
 
-## Live Links
+## Try It Live
 
 - **Web App:** [https://uitivity.id.vn](https://uitivity.id.vn)
 - **Swagger API Docs:** [https://uitivity.onrender.com/api/docs/](https://uitivity.onrender.com/api/docs/)
 
-*(Hosted on Render Free tier — if the API is asleep, the first request takes ~45s to wake.)*
+| Role | Email | Password | What to try |
+|---|---|---|---|
+| **Student** | `25520001@gm.uit.edu.vn` | `UitDemo@2026` | Browse events, register/waitlist, view QR tickets & training points |
+
+*(Organizer & Admin credentials are omitted intentionally. Hosted on Render Free tier — if asleep, the first request takes ~45s to wake.)*
 
 ---
 
