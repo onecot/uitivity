@@ -270,6 +270,10 @@ export function updateDraftEvent(
   });
 }
 
+export function deleteEventById(id: number, db: Prisma.TransactionClient = prisma) {
+  return db.event.delete({ where: { id }, select: { id: true } });
+}
+
 export async function updateEventWithOptionalChange(
   id: number,
   data: Partial<EventWriteData>,

@@ -12,6 +12,7 @@ import {
   cancelEventHandler,
   rescheduleEventHandler,
   createEventHandler,
+  deleteEventHandler,
   getEventHandler,
   listEventsHandler,
   publishEventHandler,
@@ -94,6 +95,12 @@ eventRouter.patch(
   authenticate,
   validate({ params: eventIdParamsSchema, body: eventUpdateSchema }),
   updateEventHandler,
+);
+eventRouter.delete(
+  "/:id",
+  authenticate,
+  validate({ params: eventIdParamsSchema }),
+  deleteEventHandler,
 );
 eventRouter.post(
   "/:id/publish",

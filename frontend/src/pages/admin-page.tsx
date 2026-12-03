@@ -859,8 +859,10 @@ function EventsSection() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [cancelTarget, setCancelTarget] = useState<AdminEventRow | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<AdminEventRow | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<AdminEventRow | null>(null);
   const [cancelling, setCancelling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const { toast } = useToast();
   const state = usePagedApi<AdminEventRow>(
     `/admin/events?page=${page}&limit=20${search ? `&search=${encodeURIComponent(search)}` : ""}${
@@ -883,6 +885,23 @@ function EventsSection() {
       toast({ title: messageForError(error), variant: "destructive" });
     } finally {
       setCancelling(false);
+    }
+  }
+
+  async function deleteEvent() {
+    if (!deleteTarget) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await api(`/events/${deleteTarget.id}`, { method: "DELETE" });
+      toast({ title: "Đã xoá sự kiện vĩnh viễn", variant: "success" });
+      setDeleteTarget(null);
+      setReload((value) => value + 1);
+    } catch (error) {
+      toast({ title: messageForError(error), variant: "destructive" });
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -1002,6 +1021,13 @@ function EventsSection() {
                       Huỷ
                     </Button>
                   ) : null}
+                  <Button
+                    variant="destructive-ghost"
+                    size="sm"
+                    onClick={() => setDeleteTarget(event)}
+                  >
+                    Xoá
+                  </Button>
                 </div>
               </div>
             </li>
@@ -1060,6 +1086,30 @@ function EventsSection() {
             </Button>
             <Button variant="destructive" onClick={cancelEvent} disabled={cancelling}>
               {cancelling ? "Đang huỷ…" : "Huỷ sự kiện"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => (open ? null : setDeleteTarget(null))}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Xoá vĩnh viễn sự kiện?</DialogTitle>
+            <DialogDescription>
+              Thao tác này không thể hoàn tác. “{deleteTarget?.name}” cùng toàn bộ{" "}
+              {deleteTarget?.registeredCount ?? 0} lượt đăng ký và lịch sử điểm rèn luyện liên
+              quan sẽ bị xoá vĩnh viễn.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
+              Giữ lại
+            </Button>
+            <Button variant="destructive" onClick={deleteEvent} disabled={deleting}>
+              {deleting ? "Đang xoá…" : "Xoá vĩnh viễn"}
             </Button>
           </DialogFooter>
         </DialogContent>
