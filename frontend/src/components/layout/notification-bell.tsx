@@ -139,6 +139,7 @@ export function NotificationBell() {
           <Button
             variant="ghost"
             size="icon"
+            className="relative size-11 md:size-9"
             onClick={() => setOpen((value) => !value)}
             aria-label={`Thông báo. ${unreadLabel(unread)}.`}
             aria-haspopup="dialog"

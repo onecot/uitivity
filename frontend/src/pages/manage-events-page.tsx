@@ -28,13 +28,13 @@ import {
 } from "@/components/ui/dropdown-menu.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { EventStatusMark } from "@/components/ui/status-mark.tsx";
+import { TextTabs } from "@/components/ui/text-tabs.tsx";
 import { useToast } from "@/components/ui/toast.tsx";
 import { ApiError, api, getStoredToken, storeToken, AUTH_EXPIRED_EVENT } from "@/lib/api.ts";
 import { useDocumentTitle } from "@/lib/use-document-title.ts";
 import { messageForError } from "@/lib/error-messages.ts";
 import { formatDayMonth, formatTime } from "@/lib/format.ts";
 import { subscribeCheckIn } from "@/lib/realtime.ts";
-import { cn } from "@/lib/utils.ts";
 import type {
   EventStatus,
   ManagedEvent,
@@ -186,7 +186,7 @@ function EventRow({
               variant="secondary"
               size="icon"
               aria-label={`Thao tác khác cho ${event.name}`}
-              className="size-8"
+              className="size-10 md:size-8"
             >
               <MoreVerticalIcon className="size-4" />
             </Button>
@@ -380,34 +380,19 @@ export default function ManageEventsPage() {
       </div>
 
       {state.status === "ready" ? (
-        <div
-          role="group"
-          aria-label="Lọc theo giai đoạn"
-          className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0"
-        >
-          {FILTERS.map((filter) => {
-            const statuses = GROUPS.find((group) => group.key === filter.key)?.statuses;
-            const active = stage === filter.key;
-            return (
-              <button
-                key={filter.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setStage(filter.key)}
-                className={cn(
-                  "inline-flex shrink-0 items-baseline gap-1.5 border-b-2 px-3 pb-2.5 pt-2 text-sm font-medium transition-colors",
-                  active
-                    ? "border-primary text-foreground"
-                    : "border-transparent text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {filter.label}
-                <span className="text-meta tabular-nums text-muted-foreground">
-                  {countFor(statuses)}
-                </span>
-              </button>
-            );
-          })}
+        <div className="-mx-4 overflow-x-auto border-b border-border px-4 sm:mx-0 sm:px-0">
+          <TextTabs<StageKey>
+            ariaLabel="Lọc theo giai đoạn"
+            value={stage}
+            onChange={setStage}
+            items={FILTERS.map((filter) => {
+              const statuses = GROUPS.find((group) => group.key === filter.key)?.statuses;
+              return {
+                value: filter.key,
+                label: `${filter.label} (${countFor(statuses)})`,
+              };
+            })}
+          />
         </div>
       ) : null}
 

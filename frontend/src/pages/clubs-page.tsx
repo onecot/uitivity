@@ -223,12 +223,19 @@ export default function ClubsPage() {
               label="Tìm câu lạc bộ"
               placeholder="Tìm câu lạc bộ…"
               value={searchInput}
-              onChange={setSearchInput}
+              onChange={(value) => {
+                setSearchInput(value);
+                if (value === "" && search !== "") {
+                  setSearch("");
+                  setPage(1);
+                }
+              }}
               onSubmit={() => {
                 setPage(1);
                 setSearch(searchInput.trim());
                 setReloadToken((token) => token + 1);
               }}
+              className="h-10 md:h-9 [&>button]:size-10 md:[&>button]:size-9 has-[[aria-expanded=false]]:w-10 has-[[aria-expanded=false]]:md:w-9"
             />
           ) : (
             <p className="text-meta text-muted-foreground">

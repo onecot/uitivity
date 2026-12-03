@@ -34,7 +34,7 @@ export function TicketCard({ ticket, onOpenQr, onCancel }: TicketCardProps) {
   return (
     <div
       className={cn(
-        "rounded-card bg-card",
+        "rounded-card border border-border bg-card",
         openable && "cursor-pointer transition-colors hover:border-primary/40",
       )}
       onClick={openable ? () => onOpenQr(ticket) : undefined}
