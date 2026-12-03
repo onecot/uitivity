@@ -15,6 +15,7 @@
 
 - **Web App:** [https://uitivity.id.vn](https://uitivity.id.vn)
 - **Swagger API Docs:** [https://uitivity.onrender.com/api/docs/](https://uitivity.onrender.com/api/docs/)
+- **Presentation Slides:** [UIT_Presentation_Slides.pdf](./UIT_Presentation_Slides.pdf)
 
 | Role | Email | Password | What to try |
 |---|---|---|---|
