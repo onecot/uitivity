@@ -243,7 +243,7 @@ export default function EventsPage() {
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start">
         <div className="min-w-0">
-          <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 pb-3 backdrop-blur">
+          <div className="sticky top-16 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-border bg-background/95 pb-3 backdrop-blur sm:gap-3">
             <TextTabs<string>
               ariaLabel="Khoảng thời gian"
               value={selectedDate ? "none" : timeframe}
@@ -257,14 +257,14 @@ export default function EventsPage() {
               ]}
             />
 
-            <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto">
+            <div className="flex items-center gap-1.5 has-[[aria-expanded=true]]:w-full sm:has-[[aria-expanded=true]]:w-auto">
               <div className="flex items-center gap-0.5 rounded-full bg-muted/70 p-1">
                 <Button
                   variant={mode === "card" ? "secondary" : "ghost"}
                   size="icon"
                   aria-label="Xem dạng thẻ"
                   aria-pressed={mode === "card"}
-                  className="size-9 rounded-full"
+                  className="size-10 rounded-full md:size-9"
                   onClick={() => setMode("card")}
                 >
                   <GridIcon className="size-4" />
@@ -274,7 +274,7 @@ export default function EventsPage() {
                   size="icon"
                   aria-label="Xem dạng danh sách"
                   aria-pressed={mode === "list"}
-                  className="size-9 rounded-full"
+                  className="size-10 rounded-full md:size-9"
                   onClick={() => setMode("list")}
                 >
                   <ListIcon className="size-4" />
@@ -286,6 +286,7 @@ export default function EventsPage() {
                 placeholder="Tìm sự kiện…"
                 value={query}
                 onChange={setQuery}
+                className="h-10 md:h-9 [&>button]:size-10 md:[&>button]:size-9 has-[[aria-expanded=false]]:w-10 has-[[aria-expanded=false]]:md:w-9 has-[[aria-expanded=true]]:flex-1 sm:has-[[aria-expanded=true]]:flex-none"
               />
             </div>
           </div>
@@ -353,7 +354,7 @@ export default function EventsPage() {
               <div className="mt-6 space-y-8">
                 {visibleGroups.map(([key, events]) => (
                   <section key={key} aria-label={dayLabel(events[0].startTime)}>
-                    <h2 className="sticky top-44 z-10 bg-background/95 py-2 text-sm font-semibold capitalize backdrop-blur sm:top-30">
+                    <h2 className="sticky top-30 z-10 bg-background/95 py-2 text-sm font-semibold capitalize backdrop-blur">
                       {dayLabel(events[0].startTime)}
                     </h2>
 
@@ -468,13 +469,13 @@ function EventCardRow({ event }: { event: ApiEvent }) {
           <h3 className="mt-1 line-clamp-2 text-lg font-semibold leading-snug tracking-tight text-foreground group-hover:text-primary">
             {event.name}
           </h3>
-          <p className="mt-2 flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+          <p className="mt-2 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
             <UsersIcon className="size-4 shrink-0" />
-            {event.organizer.name}
+            <span className="min-w-0 truncate">{event.organizer.name}</span>
           </p>
-          <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-muted-foreground">
+          <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">
             <MapPinIcon className="size-4 shrink-0" />
-            {event.location}
+            <span className="min-w-0 truncate">{event.location}</span>
           </p>
           <div className="mt-auto flex flex-wrap items-center gap-2 pt-3 text-meta">
             {event.phase !== "ENDED" && event.isFull ? (
@@ -611,7 +612,7 @@ function MiniMonth({
             type="button"
             onClick={() => shift(-1)}
             aria-label="Tháng trước"
-            className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground md:size-8"
           >
             ‹
           </button>
@@ -619,7 +620,7 @@ function MiniMonth({
             type="button"
             onClick={() => shift(1)}
             aria-label="Tháng sau"
-            className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex size-10 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground md:size-8"
           >
             ›
           </button>
@@ -653,7 +654,7 @@ function MiniMonth({
               aria-pressed={isSelected}
               aria-label={`${day}/${preview.month}${hasEvents ? ", có sự kiện" : ""}`}
               className={cn(
-                "relative flex size-8 items-center justify-center rounded-full text-meta transition-colors",
+                "relative mx-auto flex size-10 items-center justify-center rounded-full text-meta transition-colors md:size-8",
                 hasEvents ? "font-semibold text-foreground" : "text-muted-foreground/60",
                 isSelected
                   ? "bg-primary-fill text-primary-foreground"

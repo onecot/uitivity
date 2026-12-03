@@ -188,7 +188,7 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
           {authenticated ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="px-3">
+                <Button variant="ghost" className="h-11 px-3 md:h-9">
                   {user?.avatarUrl ? (
                     <img
                       src={user.avatarUrl}
@@ -236,10 +236,10 @@ export function SiteHeader({ showMobileNav = false }: SiteHeaderProps) {
             </DropdownMenu>
           ) : (
             <>
-              <Button asChild variant="secondary" className="hidden sm:inline-flex">
+              <Button asChild variant="secondary" className="hidden h-11 sm:inline-flex md:h-9">
                 <Link to="/login">Đăng nhập</Link>
               </Button>
-              <Button asChild>
+              <Button asChild className="h-11 md:h-9">
                 <Link to="/register">Đăng ký</Link>
               </Button>
             </>

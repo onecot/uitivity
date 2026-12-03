@@ -62,6 +62,7 @@ export function ThemeToggle() {
         <Button
           variant="ghost"
           size="icon"
+          className="size-11 md:size-9"
           onClick={cycle}
           aria-label={`Giao diện: ${label}. Nhấn để đổi.`}
         >

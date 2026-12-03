@@ -678,7 +678,7 @@ export default function EventDetailPage() {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur md:bottom-0 lg:hidden [@media(max-height:500px)]:static [@media(max-height:500px)]:mt-6 [@media(max-height:500px)]:border-t-0 [@media(max-height:500px)]:px-0 [@media(max-height:500px)]:py-0">
         <RegistrationPanel
           compact
           event={event}
