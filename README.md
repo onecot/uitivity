@@ -1,6 +1,6 @@
 # UITivity
 
-Club, event, QR check-in, and training point web app for students and organizers at UIT (BCU × UIT).
+Club, event, QR check-in, and training point web app for students and organizers at UIT.
 
 [![Live App](https://img.shields.io/badge/Live_App-uitivity.id.vn-155EEF?style=flat-square)](https://uitivity.id.vn)
 [![Swagger API](https://img.shields.io/badge/API_Docs-Swagger_UI-067647?style=flat-square)](https://uitivity.onrender.com/api/docs/)
@@ -60,6 +60,17 @@ npm run db:migrate                     # apply Prisma migrations
 npm run dev                            # API :3000 + Vite :5173
 ```
 
+### Environment Variables
+
+| File | Variable | Required | Description |
+| --- | --- | --- | --- |
+| `.env` | `MYSQL_ROOT_PASSWORD`, `MYSQL_DATABASE`, `MYSQL_PORT` | Yes | Local Docker Compose MySQL credentials |
+| `backend/.env` | `DATABASE_URL` | Yes | MySQL connection string |
+| `backend/.env` | `JWT_SECRET` | Yes | Signing secret (at least 32 characters) |
+| `backend/.env` | `CORS_ORIGIN` | Prod | Allowed frontend origin (no trailing slash) |
+| `backend/.env` | `DATABASE_SSL_CA` | Prod | CA cert path or PEM for verified MySQL TLS |
+| `backend/.env` | `BLOB_READ_WRITE_TOKEN` | Optional | Vercel Blob token for image uploads |
+
 ### Verification
 
 ```bash
@@ -77,7 +88,7 @@ npm test            # backend Jest/Supertest suite (uitivity_test DB) + frontend
 
 ## Course & Team
 
-- **Course:** CSBU109 — Database and Web Application Development (BCU × UIT · Year 2, Semester 3)
+- **Course:** CSBU109 — Database and Web Application Development (BCU × UIT · Term 3)
 - **Lecturer:** Dr. Nguyen Thanh Binh
 - **Teaching Assistant:** BSc. Nguyen Phan Thao Nguyen
 - **Team:**
