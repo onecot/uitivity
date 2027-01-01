@@ -40,7 +40,7 @@
 | Layer | Technologies | Hosting |
 |---|---|---|
 | **Frontend** | React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router, ReactBits | Vercel (`uitivity.id.vn`) |
-| **Backend API** | Node.js (>= 22), Express 5, TypeScript (MVC), Zod, JWT + bcrypt, SSE | Render (Singapore) |
+| **Backend API** | Node.js (>= 22.18), Express 5, TypeScript (MVC), Zod, JWT + bcrypt, SSE | Render (Singapore) |
 | **Database** | MySQL 8.4, Prisma 7 ORM | Azure Database for MySQL (TLS) |
 | **QA & Tooling** | Jest, Supertest, Swagger UI (`swagger-ui-express`), Docker Compose | GitHub PR workflow |
 
@@ -48,10 +48,13 @@
 
 ## Quick Start (Local Development)
 
+Requires Node.js >= 22.18 (see [`.nvmrc`](./.nvmrc)) and Docker Compose.
+
 ```bash
 cp .env.example .env
 cp backend/.env.example backend/.env   # set JWT_SECRET (>= 32 chars)
 npm install
+npm run prisma:generate                # generate Prisma client
 npm run db:up                          # start MySQL 8 via Docker Compose
 npm run db:migrate                     # apply Prisma migrations
 npm run dev                            # API :3000 + Vite :5173
@@ -85,5 +88,5 @@ npm test            # Backend Jest + Supertest suite (uses uitivity_test DB) + f
 - **Lecturer:** Dr. Nguyen Thanh Binh
 - **Teaching Assistant:** BSc. Nguyen Phan Thao Nguyen
 - **Team:**
-  - **Le Minh Tan** (`25560052`) — [@onecot](https://github.com/onecot)
-  - **Vu Hoang Long** (`25560034`) — [@CoastVu](https://github.com/CoastVu)
+  - **Le Minh Tan** — [@onecot](https://github.com/onecot)
+  - **Vu Hoang Long** — [@CoastVu](https://github.com/CoastVu)
