@@ -11,9 +11,9 @@ Club, event, QR check-in, and training point web app for students and organizers
 
 > **Status:** Live at [uitivity.id.vn](https://uitivity.id.vn). Hosted on Render Free tier; the first request after idle takes ~45s to wake.
 
-[Demo](#demo) · [Features](#features) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Project Structure](#project-structure) · [Course & Team](#course--team)
+[Demo & Screenshots](#demo--screenshots) · [Features](#features) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Project Structure](#project-structure) · [Course & Team](#course--team)
 
-## Demo
+## Demo & Screenshots
 
 - **Web App:** [uitivity.id.vn](https://uitivity.id.vn)
 - **API Docs:** [Swagger UI](https://uitivity.onrender.com/api/docs/)
@@ -24,6 +24,10 @@ Club, event, QR check-in, and training point web app for students and organizers
 | Student | `25520001@gm.uit.edu.vn` | `UitDemo@2026` | Browse events, register or join waitlist, view QR tickets and training points |
 
 Organizer and admin credentials are omitted.
+
+| Events & Calendar | Organizer QR Check-in |
+| --- | --- |
+| ![Events and Calendar](screenshots/events.jpg) | ![Organizer QR Check-in](screenshots/qr-checkin.jpg) |
 
 ## Features
 
