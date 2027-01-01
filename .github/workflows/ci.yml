@@ -49,7 +49,7 @@ jobs:
         run: npm --prefix backend run typecheck
 
       - name: Test
-        run: npm test
+        run: npm --prefix backend test
 
       - name: Seed the disposable database
         run: npm run db:seed
@@ -67,7 +67,7 @@ jobs:
         run: npm --prefix backend run build
 
   frontend:
-    name: Frontend (typecheck + build)
+    name: Frontend (typecheck + tests + build)
     runs-on: ubuntu-latest
 
     steps:
@@ -82,6 +82,9 @@ jobs:
 
       - name: Typecheck
         run: npm --prefix frontend run typecheck
+
+      - name: Test
+        run: npm --prefix frontend test
 
       - name: Build
         run: npm --prefix frontend run build

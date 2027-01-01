@@ -3,6 +3,9 @@
 .env.local
 .env.*.local
 
+# database dumps hold real user data
+/*.sql
+
 # deps & build
 node_modules/
 dist/

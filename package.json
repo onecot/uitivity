@@ -16,7 +16,7 @@
     "dev:frontend": "npm --prefix frontend run dev",
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
     "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
-    "test": "npm --prefix backend test",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
     "prisma:generate": "npm --prefix backend run prisma:generate",
     "db:up": "docker compose up -d mysql",
     "db:down": "docker compose down",
