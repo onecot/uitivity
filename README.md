@@ -62,7 +62,7 @@ npm run dev                            # API :3000 + Vite :5173
 ```bash
 npm run typecheck   # TypeScript check across frontend & backend
 npm run build       # Production build (tsc + Vite)
-npm test            # Backend Jest + Supertest suite (uses uitivity_test DB)
+npm test            # Backend Jest + Supertest suite (uses uitivity_test DB) + frontend helper tests
 ```
 
 ---
@@ -86,4 +86,4 @@ npm test            # Backend Jest + Supertest suite (uses uitivity_test DB)
 - **Teaching Assistant:** BSc. Nguyen Phan Thao Nguyen
 - **Team:**
   - **Le Minh Tan** (`25560052`) — [@onecot](https://github.com/onecot)
-  - **Vu Hoang Long** (`25560034`)
+  - **Vu Hoang Long** (`25560034`) — [@CoastVu](https://github.com/CoastVu)
