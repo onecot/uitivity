@@ -11,6 +11,8 @@ Club, event, QR check-in, and training point web app for students and organizers
 
 > **Status:** Live at [uitivity.id.vn](https://uitivity.id.vn). Hosted on Render Free tier; the first request after idle takes ~45s to wake.
 
+[Demo](#demo) · [Features](#features) · [Tech Stack](#tech-stack) · [Getting Started](#getting-started) · [Project Structure](#project-structure) · [Course & Team](#course--team)
+
 ## Demo
 
 - **Web App:** [uitivity.id.vn](https://uitivity.id.vn)
