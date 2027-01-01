@@ -1,6 +1,6 @@
 # UITivity
 
-**A full-stack club, event, QR check-in, and training point platform built for students and organizers at the University of Information Technology (BCU × UIT).**
+Club, event, QR check-in, and training point web app for students and organizers at UIT (BCU × UIT).
 
 [![Live App](https://img.shields.io/badge/Live_App-uitivity.id.vn-155EEF?style=flat-square)](https://uitivity.id.vn)
 [![Swagger API](https://img.shields.io/badge/API_Docs-Swagger_UI-067647?style=flat-square)](https://uitivity.onrender.com/api/docs/)
@@ -9,44 +9,38 @@
 [![Express 5](https://img.shields.io/badge/Express-5-101828?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
 [![Prisma 7](https://img.shields.io/badge/Prisma-7-2D3748?style=flat-square&logo=prisma&logoColor=white)](https://www.prisma.io/)
 
----
+> **Status:** Live at [uitivity.id.vn](https://uitivity.id.vn). Hosted on Render Free tier; the first request after idle takes ~45s to wake.
 
-## Try It Live
+## Demo
 
-- **Web App:** [https://uitivity.id.vn](https://uitivity.id.vn)
-- **Swagger API Docs:** [https://uitivity.onrender.com/api/docs/](https://uitivity.onrender.com/api/docs/)
-- **Presentation Slides:** [UIT_Presentation_Slides.pdf](./UIT_Presentation_Slides.pdf)
+- **Web App:** [uitivity.id.vn](https://uitivity.id.vn)
+- **API Docs:** [Swagger UI](https://uitivity.onrender.com/api/docs/)
+- **Slides:** [UIT_Presentation_Slides.pdf](./UIT_Presentation_Slides.pdf)
 
-| Role | Email | Password | What to try |
-|---|---|---|---|
-| **Student** | `25520001@gm.uit.edu.vn` | `UitDemo@2026` | Browse events, register/waitlist, view QR tickets & training points |
+| Role | Email | Password | Actions |
+| --- | --- | --- | --- |
+| Student | `25520001@gm.uit.edu.vn` | `UitDemo@2026` | Browse events, register or join waitlist, view QR tickets and training points |
 
-*(Organizer & Admin credentials are omitted intentionally. Hosted on Render Free tier — if asleep, the first request takes ~45s to wake.)*
+Organizer and admin credentials are omitted.
 
----
+## Features
 
-## Key Engineering Highlights
+- **Registration & waitlist:** Locks event rows in a Prisma transaction with unique `(user_id, event_id)` to prevent overbooking; cancellations promote the next waitlisted student and issue a QR token.
+- **QR check-in & training points:** Issues random QR tokens (`crypto.randomBytes`) for registered tickets; semester points are summed directly from `training_point_logs` to avoid balance drift.
+- **Roles & organizers:** Events can belong to individuals, clubs, or departments with role checks (`STUDENT`, `CLUB OFFICER`, `STAFF`, `ADMIN`).
+- **Notifications & UI:** Server-Sent Events (SSE) notifications, camera QR scanner, light/dark themes, and mobile layout from `375px`.
+- **Validation & tests:** Zod request validation, OpenAPI/Swagger docs, and Jest + Supertest integration tests against a dedicated `uitivity_test` MySQL database.
 
-- **Concurrency-Safe Registration & Auto-Waitlist:** Enforces unique `(user_id, event_id)` and locks event rows inside a single Prisma database transaction to prevent overbooking; cancellations atomically promote the oldest waitlisted student and issue a QR token.
-- **Cryptographic QR Check-in & Derived Points:** Generates unique `crypto.randomBytes` tokens exclusively for `REGISTERED` tickets (`NULL` otherwise). Training points are dynamically aggregated via `SUM(training_point_logs.points)` per academic semester to guarantee zero balance drift.
-- **Polymorphic Organizers & RBAC:** Supports events owned by individuals, clubs, or university departments with service-layer XOR invariants and role-based access (`STUDENT`, `CLUB OFFICER`, `STAFF`, `ADMIN`).
-- **Real-Time & Responsive UX:** Server-Sent Events (SSE) for live notifications, camera-based QR scanner, Light/Dark theme tokens, and mobile-first layout from `375px` up.
-- **Automated Testing & API Contract:** Zod runtime validation on all inputs, OpenAPI/Swagger documentation, and Jest + Supertest integration tests running against an isolated `uitivity_test` MySQL database.
-
----
-
-## Tech Stack & Cloud Architecture
+## Tech Stack
 
 | Layer | Technologies | Hosting |
-|---|---|---|
-| **Frontend** | React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router, ReactBits | Vercel (`uitivity.id.vn`) |
-| **Backend API** | Node.js (>= 22.18), Express 5, TypeScript (MVC), Zod, JWT + bcrypt, SSE | Render (Singapore) |
-| **Database** | MySQL 8.4, Prisma 7 ORM | Azure Database for MySQL (TLS) |
-| **QA & Tooling** | Jest, Supertest, Swagger UI (`swagger-ui-express`), Docker Compose | GitHub PR workflow |
+| --- | --- | --- |
+| Frontend | React 19, Vite, TypeScript, Tailwind CSS, shadcn/ui, React Router, ReactBits | Vercel (`uitivity.id.vn`) |
+| Backend | Node.js (>= 22.18), Express 5, TypeScript, Zod, JWT, bcrypt, SSE | Render (Singapore) |
+| Database | MySQL 8.4, Prisma 7 | Azure Database for MySQL (TLS) |
+| Testing | Jest, Supertest, Swagger UI, Docker Compose | GitHub Actions |
 
----
-
-## Quick Start (Local Development)
+## Getting Started
 
 Requires Node.js >= 22.18 (see [`.nvmrc`](./.nvmrc)) and Docker Compose.
 
@@ -54,33 +48,26 @@ Requires Node.js >= 22.18 (see [`.nvmrc`](./.nvmrc)) and Docker Compose.
 cp .env.example .env
 cp backend/.env.example backend/.env   # set JWT_SECRET (>= 32 chars)
 npm install
-npm run prisma:generate                # generate Prisma client
+npm run prisma:generate
 npm run db:up                          # start MySQL 8 via Docker Compose
 npm run db:migrate                     # apply Prisma migrations
 npm run dev                            # API :3000 + Vite :5173
 ```
 
-### Verification Commands
+### Verification
 
 ```bash
-npm run typecheck   # TypeScript check across frontend & backend
-npm run build       # Production build (tsc + Vite)
-npm test            # Backend Jest + Supertest suite (uses uitivity_test DB) + frontend helper tests
+npm run typecheck   # frontend and backend TypeScript checks
+npm run build       # tsc + Vite production build
+npm test            # backend Jest/Supertest suite (uitivity_test DB) + frontend tests
 ```
-
----
 
 ## Project Structure
 
-```text
-.
-├── backend/       # Express 5 MVC API, Prisma schema & migrations, Jest tests
-├── frontend/      # React 19 + Vite SPA, shadcn/ui & ReactBits components
-├── docs/          # Architecture specs, ADRs, API contract & design guides
-└── docker-compose.yml
-```
-
----
+- `backend/` — Express 5 API, Prisma schema and migrations, Jest tests
+- `frontend/` — React 19 + Vite client
+- `docs/` — Architecture notes, ADRs, and API contract
+- `docker-compose.yml` — Local MySQL 8 service
 
 ## Course & Team
 
@@ -88,5 +75,5 @@ npm test            # Backend Jest + Supertest suite (uses uitivity_test DB) + f
 - **Lecturer:** Dr. Nguyen Thanh Binh
 - **Teaching Assistant:** BSc. Nguyen Phan Thao Nguyen
 - **Team:**
-  - **Le Minh Tan** — [@onecot](https://github.com/onecot)
-  - **Vu Hoang Long** — [@CoastVu](https://github.com/CoastVu)
+  - Le Minh Tan — [@onecot](https://github.com/onecot)
+  - Vu Hoang Long — [@CoastVu](https://github.com/CoastVu)
